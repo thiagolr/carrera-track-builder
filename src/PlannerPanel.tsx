@@ -1,0 +1,405 @@
+import { CollectionUsage } from "./CollectionUsage";
+import { useEffect, useState } from "react";
+import {
+  ChevronRight,
+  ChevronLeft,
+  Dices,
+  Check,
+  AlertTriangle,
+  LoaderCircle,
+} from "lucide-react";
+import type { Project } from "./data";
+import { family } from "./catalog";
+import { collectionUsage, inventory } from "./boxes";
+import { layout, counts } from "./engine";
+import { search, type Plan, type Style } from "./planner";
+import { Rail, Start, transform } from "./Track";
+import "./planner.css";
+
+const styles: Record<Style, string> = {
+  any: "Variado",
+  flat: "Clássico",
+  technical: "Técnico",
+  eight: "Em 8",
+};
+const cm = (mm: number) =>
+  (Math.ceil(mm - 1e-6) / 10).toLocaleString("pt-BR") + " cm";
+const meters = (mm: number) => (mm / 1000).toFixed(2).replace(".", ",") + " m";
+const seed = () => String(Math.floor(Math.random() * 1000000));
+const key = "trackbuilder.table.v1";
+function table() {
+  try {
+    const [width, depth] = JSON.parse(localStorage.getItem(key) || "[]");
+    return { width: String(width ?? ""), depth: String(depth ?? "") };
+  } catch {
+    return { width: "", depth: "" };
+  }
+}
+type Props = {
+  project: Project;
+  limited: boolean;
+  bridge: boolean;
+  apply: (plan: Plan, limit: boolean) => void;
+};
+export function Planner({ project, limited, bridge, apply }: Props) {
+  const { line, profile } = project;
+  const stock = inventory(project);
+  const { parts, w, gap } = family(line, profile);
+  const totalDegrees = parts
+    .filter((a) => a.r)
+    .reduce((total, a) => total + a.angle * (stock[a.id] || 0), 0);
+  const haveCurves = parts.some((p) => p.r && !p.turn && stock[p.id] > 0);
+  const [form, set] = useState(() => ({
+    ...table(),
+    limit: limited || haveCurves,
+    maximize: false,
+    digital: false,
+    style: (bridge ? "eight" : "any") as Style,
+    seed: seed(),
+    target: "",
+  }));
+  const [plans, show] = useState<Plan[]>([]),
+    [index, choose] = useState(0),
+    [running, busy] = useState(true),
+    [stopped, stop] = useState(false);
+  const patch = (values: Partial<typeof form>) => {
+    show([]);
+    choose(0);
+    busy(true);
+    stop(false);
+    set({ ...form, ...values });
+  };
+  const width = Number(form.width) * 10 || undefined,
+    depth = Number(form.depth) * 10 || undefined;
+  const invalid =
+    [form.width, form.depth, form.target].some(
+      (v) => v !== "" && (!Number.isFinite(Number(v)) || Number(v) <= 0),
+    ) || !/^\d{1,9}$/.test(form.seed);
+  useEffect(() => {
+    if (stopped || invalid) {
+      busy(false);
+      return;
+    }
+    const iterator = search({
+      line,
+      stock: inventory(project),
+      profile,
+      limit: form.limit,
+      maximize: form.maximize,
+      seed: Number(form.seed),
+      style: form.style,
+      width,
+      depth,
+      digital: form.digital,
+      target: Number(form.target) * 1000 || undefined,
+    });
+    let timer: number;
+    function run() {
+      const start = performance.now();
+      do {
+        const item = iterator.next();
+        if (item.done) {
+          show(item.value);
+          busy(false);
+          return;
+        }
+      } while (performance.now() - start < 10);
+      timer = window.setTimeout(run, 0);
+    }
+    timer = window.setTimeout(run, 160);
+    return () => window.clearTimeout(timer);
+  }, [form, project, stopped, invalid, width, depth, line, profile]);
+  const plan = plans[index];
+  const t = plan && layout(line, plan.steps, plan.angle, profile);
+  const used = counts(plan?.steps ?? []);
+  const usage = collectionUsage(stock, used, project.extras);
+  const missing = Object.entries(used).reduce(
+    (sum, [id, n]) => sum + Math.max(0, n - (stock[id] || 0)),
+    0,
+  );
+  const W = width ?? plan?.width,
+    H = depth ?? plan?.depth;
+  const pad = Math.max(W || 0, H || 0) * 0.055;
+  function accept() {
+    try {
+      localStorage.setItem(key, JSON.stringify([form.width, form.depth]));
+    } catch {}
+    apply(plan, form.limit);
+  }
+  return (
+    <div className="planner">
+      <div className="constraints">
+        <b>Espaço disponível</b>
+        <div className="fields">
+          {(["width", "depth"] as const).map((k) => (
+            <label key={k}>
+              {k === "width" ? "Largura" : "Profundidade"} (cm)
+              <input
+                type="number"
+                min="1"
+                step="any"
+                inputMode="decimal"
+                placeholder="Sem limite"
+                value={form[k]}
+                onChange={(e) => patch({ [k]: e.target.value })}
+              />
+            </label>
+          ))}
+        </div>
+        <b>Traçado</b>
+        <div className="kinds">
+          {(Object.keys(styles) as Style[]).map((style) => (
+            <button
+              key={style}
+              aria-pressed={style === form.style}
+              onClick={() => patch({ style })}
+            >
+              {styles[style]}
+            </button>
+          ))}
+        </div>
+        <small>
+          {
+            {
+              any: "Combina circuitos planos e elevados.",
+              flat: "Curvas no mesmo sentido, sem ponte.",
+              technical: "Curvas e contracurvas, sem ponte.",
+              eight: "Dois laços com uma passagem elevada.",
+            }[form.style]
+          }
+        </small>
+        <label className="switch">
+          <input
+            type="checkbox"
+            checked={form.limit}
+            onChange={() => patch({ limit: !form.limit, maximize: false })}
+          />
+          Só minha coleção
+        </label>
+        <small>
+          {line} · {usage.total} peças cadastradas
+        </small>
+        <label className="switch">
+          <input
+            type="checkbox"
+            checked={form.maximize}
+            onChange={() => patch({ maximize: !form.maximize, limit: true })}
+          />
+          Usar o máximo de peças
+        </label>
+        {form.maximize && (
+          <small>
+            A pista com mais peças da coleção entre as encontradas aparece
+            primeiro. A volta ideal desempata.
+          </small>
+        )}
+        {parts.some((p) => p.exit) && (
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={form.digital}
+              onChange={() => patch({ digital: !form.digital })}
+            />
+            Incluir módulos digitais adicionais
+          </label>
+        )}
+        <div className="fields">
+          <label>
+            Volta ideal (m)
+            <input
+              type="number"
+              step="any"
+              min="0.01"
+              placeholder="Opcional"
+              value={form.target}
+              onChange={(e) => patch({ target: e.target.value })}
+            />
+          </label>
+          <label>
+            Semente
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={9}
+              value={form.seed}
+              onChange={(e) => patch({ seed: e.target.value })}
+            />
+          </label>
+        </div>
+        <button className="shuffle" onClick={() => patch({ seed: seed() })}>
+          <Dices />
+          Nova busca
+        </button>
+      </div>
+      <div className="results">
+        {plan && t ? (
+          <>
+            <div className="planHead">
+              <b>
+                {styles[plan.style]} ·{" "}
+                {Object.values(used).reduce((n, q) => n + q, 0)} peças
+              </b>
+              <div>
+                <button
+                  title="Anterior"
+                  disabled={!index}
+                  onClick={() => choose(index - 1)}
+                >
+                  <ChevronLeft />
+                </button>
+                {index + 1} / {plans.length}
+                <button
+                  title="Próxima pista"
+                  disabled={index === plans.length - 1}
+                  onClick={() => choose(index + 1)}
+                >
+                  <ChevronRight />
+                </button>
+              </div>
+            </div>
+            <svg
+              className="blueprint"
+              aria-label="Prévia da pista"
+              viewBox={[
+                (t.left + t.right - W) / 2 - pad,
+                (t.top + t.bottom - H) / 2 - pad,
+                W + pad * 2,
+                H + pad * 2,
+              ].join(" ")}
+            >
+              {(width || depth) && (
+                <rect
+                  x={(t.left + t.right - W) / 2}
+                  y={(t.top + t.bottom - H) / 2}
+                  width={W}
+                  height={H}
+                  fill="#e4edf877"
+                  stroke="#7692b8"
+                  vectorEffect="non-scaling-stroke"
+                  strokeDasharray="5 4"
+                />
+              )}
+              {[...t.pieces]
+                .sort(
+                  (a, b) =>
+                    Number(!!plan.steps[a.i].elevated) -
+                    Number(!!plan.steps[b.i].elevated),
+                )
+                .map(({ at, p, i, dir }) => (
+                  <g key={i} transform={transform(at)}>
+                    <Rail
+                      {...{ p, dir, w, gap }}
+                      addons={plan.steps[i].attachments?.map((id) =>
+                        parts.find((a) => a.id === id)!,
+                      )}
+                      flip={Math.cos(at.a) < 0}
+                      elevated={plan.steps[i].elevated}
+                    />
+                  </g>
+                ))}
+              <g transform={transform(t.start)}>
+                <Start w={w} />
+              </g>
+            </svg>
+            <div className="numbers">
+              <span>
+                <small>Dimensões</small>
+                {cm(t.width)} × {cm(t.height)}
+              </span>
+              <span>
+                <small>Trilho 1{t.lanes[0] === 1 && " → 2"}</small>
+                {t.estimated[0] && "≈ "}
+                {meters(t.one)}
+              </span>
+              <span>
+                <small>Trilho 2{t.lanes[1] === 0 && " → 1"}</small>
+                {t.estimated[1] && "≈ "}
+                {meters(t.two)}
+              </span>
+            </div>
+            {plan.style === "eight" && (
+              <small className="warning">
+                Ponte em azul. Confira suportes, rampas e altura livre antes da
+                montagem.
+              </small>
+            )}
+            <CollectionUsage usage={usage} parts={parts} />
+            <details key={index} className="requiredParts">
+              <summary>
+                {missing
+                  ? missing + " peças faltantes"
+                  : "Todas as peças em estoque"}{" "}
+                · Ver lista
+              </summary>
+              {parts
+                .filter((p) => used[p.id])
+                .map((p) => (
+                  <div key={p.id}>
+                    #{p.id} {p.name} · {used[p.id]} usadas / {stock[p.id] || 0}{" "}
+                    disponíveis
+                  </div>
+                ))}
+            </details>
+            <div className="actions">
+              <button
+                disabled={plans.length < 2}
+                onClick={() => choose((index + 1) % plans.length)}
+              >
+                Outra
+              </button>
+              <button className="primary" onClick={accept}>
+                <Check />
+                Usar pista
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className="searchState" role="status">
+            {running ? (
+              <>
+                <LoaderCircle />
+                Procurando circuitos fechados…
+                <button
+                  onClick={() => {
+                    stop(true);
+                    busy(false);
+                  }}
+                >
+                  Cancelar busca
+                </button>
+              </>
+            ) : stopped ? (
+              "Busca cancelada. Sua pista foi preservada."
+            ) : invalid ? (
+              "Use medidas positivas e uma semente numérica."
+            ) : (
+              <>
+                <AlertTriangle />
+                <b>Nenhum traçado encontrado nesta busca.</b>
+                <span>
+                  {form.limit &&
+                  parts.some((p) => p.id === "30352") &&
+                  !stock["30352"]
+                    ? "Falta a Control Unit #30352. Cadastre a peça ou desative “Só minha coleção”."
+                    : form.limit && !haveCurves
+                      ? "Cadastre curvas ou desative “Só minha coleção”."
+                      : form.limit &&
+                          form.style === "eight" &&
+                          totalDegrees < 720
+                        ? "Esta coleção soma " +
+                          totalDegrees +
+                          "° em curvas. Para este modelo em 8 são necessários 720°. Tente o traçado variado."
+                        : form.style === "eight"
+                          ? "Experimente ampliar a área ou usar o traçado variado. O oito precisa de curvas para dois laços completos."
+                          : form.digital
+                            ? "Tente desativar os módulos digitais ou aumentar a área."
+                            : "Aumente o espaço, troque a semente ou revise a coleção."}
+                </span>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

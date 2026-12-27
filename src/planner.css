@@ -1,0 +1,204 @@
+.planning article {
+  width: min(920px, 96vw);
+  padding: 22px 26px;
+  max-height: 95dvh;
+}
+.planner {
+  display: grid;
+  grid-template-columns: 275px minmax(0, 1fr);
+  gap: 28px;
+}
+.constraints,
+.results,
+.searchState {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.constraints {
+  padding-right: 24px;
+  border-right: 1px solid #e2e6ed;
+}
+.constraints .switch {
+  font-weight: 600;
+}
+.constraints small {
+  margin-top: -6px;
+  line-height: 1.4;
+}
+.planner .fields,
+.kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.planner .fields label {
+  font-size: 12px;
+  color: #586577;
+  font-weight: 500;
+}
+.planner .fields input {
+  display: block;
+  margin-top: 6px;
+  width: 100%;
+  padding: 9px 6px;
+  border: 1px solid #cdd5e0;
+  border-radius: 7px;
+  background: #fff;
+  color: #182639;
+  font-size: 14px;
+}
+.kinds button,
+.shuffle {
+  border: 1px solid #dbe1ea;
+  color: #35425a;
+  font-size: 13px;
+}
+.kinds button[aria-pressed="true"] {
+  color: #1259a9;
+  background: #e5f0ff;
+  border-color: #77acec;
+}
+.planHead,
+.numbers,
+.planner .actions,
+.planHead div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.planHead div {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.blueprint {
+  width: 100%;
+  height: clamp(195px, 31vh, 325px);
+  background:
+    radial-gradient(#cdd6e3 1px, transparent 1px) 0 0/15px 15px,
+    #f5f8fc;
+  border-radius: 10px;
+  border: 1px solid #dbe3ef;
+}
+.numbers {
+  font-weight: 650;
+  font-size: 15px;
+}
+.numbers small {
+  margin-bottom: 4px;
+}
+.planner details,
+.collectionUsage details {
+  font-size: 13px;
+  color: #536178;
+  line-height: 1.7;
+}
+.planner summary,
+.collectionUsage summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #235c9c;
+}
+.collectionUsage {
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f2f7fc;
+  font-size: 13px;
+  color: #35425a;
+}
+.collectionUsage > div,
+.collectionUsage li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.collectionUsage strong {
+  color: #1259a9;
+  font-size: 16px;
+}
+.collectionUsage progress {
+  width: 100%;
+  height: 9px;
+  accent-color: #1575df;
+}
+.collectionUsage ul {
+  margin: 4px 0 0;
+  padding: 0;
+}
+.collectionUsage li {
+  border-top: 1px solid #dbe4ef;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
+.collectionUsage li b {
+  white-space: nowrap;
+}
+.planner .warning {
+  color: #97570c;
+}
+.planner .actions {
+  margin-top: auto;
+}
+.searchState {
+  align-items: center;
+  text-align: center;
+  justify-content: center;
+  margin: auto;
+  max-width: 340px;
+  line-height: 1.6;
+  min-height: 185px;
+}
+.searchState svg {
+  color: #d92a38;
+  width: 28px;
+  height: 28px;
+}
+.searchState button {
+  color: #15569d;
+}
+@media (max-width: 760px) {
+  .planning article {
+    padding: 12px 16px;
+  }
+  .planner {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .planning h2 {
+    font-size: 18px;
+    margin-bottom: 8px;
+  }
+  .constraints {
+    border-right: 0;
+    padding: 0;
+    gap: 9px;
+  }
+  .constraints > b {
+    display: none;
+  }
+  .planner .fields input {
+    margin-top: 3px;
+    padding: 6px;
+  }
+  .kinds {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+  .kinds button,
+  .shuffle {
+    padding: 7px 3px;
+    font-size: 12px;
+  }
+  .results {
+    gap: 8px;
+  }
+  .numbers {
+    font-size: 13px;
+  }
+  .blueprint {
+    height: 21vh;
+  }
+}
