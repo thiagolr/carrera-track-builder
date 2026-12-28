@@ -41,8 +41,12 @@ try {
     await click('[title="Girar 15° à direita"]');
     assert.ok((await state()).free[1].a > 0);
     await click('[title="Desfazer"]');
-    const pos=await loc('[data-index="1"]:not([data-turn])').evaluate(el=>{const p=new DOMPoint(172.5,0).matrixTransform(el.getScreenCTM());const q=new DOMPoint(517.5,0).matrixTransform(document.querySelector('[data-index="0"]').getScreenCTM());return [p.x,p.y,q.x,q.y]}); await drag(pos[0],pos[1],pos[2],pos[3]);
+    await drag(x, y + dy, x + 3, y + 2);
     await shot("joined");
+    const joined = await state();
+    assert.equal(joined.free[0].next, 1);
+    assert.equal(joined.free[1].next, 2);
+    assert.equal(await loc(".badge").innerText(), "Circuito fechado");
     await click('[title="Desconectar somente a saída"]');
     assert.equal(await loc(".badge").innerText(), "Pista aberta");
     await page.getByText("Fechar", { exact: true }).click();
@@ -105,7 +109,4 @@ try {
 } finally {
   await browser.close();
 }
-
-
-
 
