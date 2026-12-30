@@ -25,6 +25,7 @@ export const measured = z
   );
 const project = z
   .object({
+    equipmentUpdated: z.boolean().optional(),
     profile: measured.optional(),
     boxes: z.record(z.string(), qty).optional(),
     customBoxes: z

@@ -50,6 +50,7 @@ import {
 } from "lucide-react";
 import { family, lines, unitsPerStep, type Part } from "./catalog";
 import { Planner } from "./PlannerPanel";
+import { upgradeSaved } from "./upgradeSaved";
 import { equipment } from "./equipment";
 import { point, replaceSpan, counts, layout, type Step } from "./engine";
 import { Rail, Start, Thumb, transform } from "./Track";
@@ -71,7 +72,9 @@ const m = (n: number) =>
   }) + " m";
 function read() {
   try {
-    return schema.parse(JSON.parse(localStorage.getItem(key) || "null"));
+    return upgradeSaved(
+      schema.parse(JSON.parse(localStorage.getItem(key) || "null")),
+    );
   } catch {
     return initial;
   }
@@ -104,6 +107,19 @@ function App() {
     { parts, w, gap, scale: ratio } = family(p.line, p.profile);
   const stock = inventory(p);
   const kit = equipment(parts, stock);
+  const pendingModules = kit.required.filter(
+    (id) => p.steps.length && !p.steps.some((s) => s.id === id),
+  );
+  useEffect(() => {
+    if (pendingModules.length)
+      say(
+        "Sem espaço para " +
+          pendingModules
+            .map((id) => parts.find((a) => a.id === id)?.name)
+            .join(" e ") +
+          ". Reserve uma reta padrão livre por módulo.",
+      );
+  }, [data.active, pendingModules.join(",")]);
   const assembly = useAssembly(p, sel, select, left, commitFree);
   const free = assembly.track;
   const steps = free ? assembly.current.steps : p.steps,
@@ -1545,6 +1561,12 @@ function App() {
                     onClick={() => reset({ ...data, active: i })}
                   >
                     {q.name} · {q.line}
+                    {i === data.active && pendingModules.length > 0 && (
+                      <small>
+                        Falta encaixar{" "}
+                        {pendingModules.map((id) => "#" + id).join(", ")}
+                      </small>
+                    )}
                     {i === data.active && <CheckCircle2 />}
                   </button>
                 ))}
@@ -1634,7 +1656,7 @@ function App() {
                               "Substituir todas as coleções e pistas pelo backup?",
                             )
                           )
-                            reset(d);
+                            reset(upgradeSaved(d));
                         } catch {
                           say("Backup inválido. Nenhum projeto foi alterado.");
                         }
