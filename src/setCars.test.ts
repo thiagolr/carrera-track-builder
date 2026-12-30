@@ -2,7 +2,7 @@ import { it, expect } from "vitest";
 import { boxedCars, carsInBox, boxes } from "./boxes";
 import { initial, schema } from "./data";
 import sets from "./setCars.json";
-it("resolve os modelos das caixas e não duplica variantes", () => {
+it("resolves car models from sets without duplicating variants", () => {
   expect(Object.keys(sets).sort()).toEqual(
     boxes
       .filter((b) => b.year !== undefined)
@@ -15,7 +15,7 @@ it("resolve os modelos das caixas e não duplica variantes", () => {
   }
   expect(carsInBox("30126")).toHaveLength(2);
 });
-it("restaura carros por caixa sem alterar avulsos", () => {
+it("restores cars from packs without changing loose cars", () => {
   const cars = [{ name: "Ford GT", code: "30913", q: 1 }];
   const p = schema.parse({
     ...initial,

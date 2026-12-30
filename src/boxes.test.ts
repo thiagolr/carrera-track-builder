@@ -1,6 +1,6 @@
 import { it, expect } from "vitest";
 import { inventory, boxes, collectionUsage } from "./boxes";
-it("conta só unidades possuídas e separa sobras de faltantes", () => {
+it("counts owned units and distinguishes surplus from shortages", () => {
   const extras = [{ id: "20509", name: "Acessório manual", q: 1 }];
   const stock = { "20509": 2, "20516": 3, "20517": 0 };
   const used = { "20509": 5, "20516": 2, "20571": 6 };
@@ -17,7 +17,7 @@ it("conta só unidades possuídas e separa sobras de faltantes", () => {
 import { family } from "./catalog";
 import { empty, initial, schema } from "./data";
 it.each(["Digital 132", "Digital 124"])(
-  "restaura as cinco embalagens e soma componentes em %s",
+  "restores five packs and totals their components for %s",
   (line) => {
     const stock = {
       20611: 1,
@@ -61,7 +61,7 @@ it.each([
   "GO!!!",
   "GO!!! Plus",
   "Digital 143",
-])("restaura caixas de suportes e avulsas em %s", (line) => {
+])("restores support packs and loose items for %s", (line) => {
   const mini = family(line).mini;
   const id = mini ? "61642" : "85219";
   const stock: Record<string, number> = mini
@@ -80,7 +80,7 @@ it.each([
   ).toEqual(stock);
 });
 it.each(["Digital 132", "Digital 124", "Evolution"])(
-  "separa caixas e avulsas em %s",
+  "tracks packs separately from loose items for %s",
   (line) => {
     const stock = { 20571: 1, 20577: 2, 20612: 3 };
     const project = {
@@ -95,7 +95,7 @@ it.each(["Digital 132", "Digital 124", "Evolution"])(
     expect(inventory({ ...saved, boxes: {} })).toEqual(stock);
   },
 );
-it("restringe o suporte 61642 às linhas compactas", () => {
+it("restricts support 61642 to compact lines", () => {
   for (const line of ["GO!!!", "GO!!! Plus", "Digital 143", "Digital 132"]) {
     const support = family(line).parts.find((part) => part.id === "61642");
     if (line === "Digital 132") expect(support).toBeUndefined();
@@ -103,7 +103,7 @@ it("restringe o suporte 61642 às linhas compactas", () => {
   }
 });
 it.each(["Digital 132", "Digital 124", "Evolution", "Exclusiv"])(
-  "conta as 12 peças físicas por caixa #26956 em %s",
+  "counts 12 physical pieces per #26956 pack for %s",
   (line) => {
     const project = {
       ...initial.projects[0],
@@ -122,7 +122,7 @@ it.each(["Digital 132", "Digital 124", "Evolution", "Exclusiv"])(
     expect(inventory({ ...saved, boxes: {} })).toEqual({ 20516: 1 });
   },
 );
-it.each(["Digital 132", "Digital 124"])("restaura o Duo em %s", (line) => {
+it.each(["Digital 132", "Digital 124"])("restores Duo for %s", (line) => {
   const project = {
     ...initial.projects[0],
     line,
@@ -141,7 +141,7 @@ it.each(["Digital 132", "Digital 124"])("restaura o Duo em %s", (line) => {
     "trava-10109": 16,
   });
 });
-it("soma caixas, avulsas e personalizadas sem alterar o projeto", () => {
+it("combines packs, loose parts and custom sets without changing the project", () => {
   const p = {
     ...initial.projects[0],
     stock: { "20509": 2 },
@@ -163,7 +163,7 @@ it("soma caixas, avulsas e personalizadas sem alterar o projeto", () => {
   expect(inventory({ ...p, boxes: {}, customBoxes: [] })).toEqual({ 20509: 2 });
   expect(p.stock).toEqual({ 20509: 2 });
 });
-it("valida a linha de cada componente", () => {
+it("checks each component's product line", () => {
   for (const box of boxes)
     for (const line of box.lines)
       for (const id of Object.keys(box.items))
@@ -180,7 +180,7 @@ it("valida a linha de cada componente", () => {
       }).success,
     ).toBe(false);
 });
-it("preserva os sets de 2007 a 2026 e as peças históricas", () => {
+it("preserves sets from 2007 through 2026 and legacy parts", () => {
   expect(new Set(boxes.map((b) => b.id)).size).toBe(boxes.length);
   expect(boxes.length).toBeGreaterThanOrEqual(131);
   for (const b of boxes) {
@@ -203,7 +203,7 @@ it("preserva os sets de 2007 a 2026 e as peças históricas", () => {
       .success,
   ).toBe(false);
 });
-it("conta os componentes dos oito sets revisados", () => {
+it("counts components in all eight reviewed sets", () => {
   const get = (code: string) =>
     inventory({ ...initial.projects[0], boxes: { [code]: 1 } });
   expect(get("30168")["20509"]).toBe(4);
@@ -238,7 +238,7 @@ it("conta os componentes dos oito sets revisados", () => {
     ],
   ).toBe(3);
 });
-it("usa imagens diretas para todas as caixas", () => {
+it("uses direct image links for every pack", () => {
   for (const box of boxes)
     expect(box.photo).toMatch(/^https:\/\/.+\.(?:jpe?g|webp)(?:\?.*)?$/i);
 });

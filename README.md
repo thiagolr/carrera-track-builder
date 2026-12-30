@@ -1,77 +1,68 @@
 # Carrera Track Builder
 
-Aplicação estática em português. Abra dist/CarreraTrackBuilder.html no Chrome após o build, ou use o servidor local. O aplicativo começa com uma pista de exemplo Digital 132 e nenhuma peça atribuída ao usuário.
+This static app runs in Brazilian Portuguese. After building it, open `dist/CarreraTrackBuilder.html` in Chrome or start the development server. The sample Digital 132 layout starts with an empty inventory.
 
-## Uso
+## Getting started
 
-- Em **Minha coleção**, registre quantidades físicas. Para outra linha, clique no nome da linha e crie uma coleção. A opção **Outra linha** aceita nomes livres.
-- Em **Minha coleção** ou no menu de três pontos, clique em **Exportar biblioteca e pistas (JSON)**. O arquivo `carrera-biblioteca-e-pistas.json` inclui todas as pistas e o estoque independente de cada projeto, com peças avulsas, sets e caixas personalizadas. Para restaurar, use **Importar backup** no menu de três pontos. A confirmação substitui todas as coleções e pistas atuais.
-- Limpe o exemplo com a lixeira. Clique em uma peça da biblioteca para encaixar na ponta ou arraste até o ponto vermelho (55 pixels). Escolha a direção das curvas abaixo da biblioteca. Selecione uma peça no desenho para inserir depois dela, inverter a curva ou excluir. O restante da sequência acompanha a edição.
-- Pontos amarelos indicam itens faltantes. Clique na contagem de peças para ver a lista. **Só minha coleção** restringe novas inclusões e a geração. Não remove peças já colocadas.
-- **Gerar pista** abre uma busca com prévia. Somente **Usar pista** substitui o traçado atual. Você pode desfazer essa alteração.
-- O navegador salva automaticamente. Exporte backup antes de mudar de navegador, endereço ou arquivo. O armazenamento local de arquivos HTML pode variar entre navegadores.
+- Enter physical quantities in **Minha coleção**. Click the product line name to create another collection. **Outra linha** accepts a custom name.
+- Choose **Exportar biblioteca e pistas (JSON)** in **Minha coleção** or the three-dot menu. The file `carrera-biblioteca-e-pistas.json` includes all tracks and each project's separate inventory of loose items, sets and custom packs. Confirming **Importar backup** in the menu replaces all collections and layouts.
+- The browser saves automatically. Export before changing browsers, addresses or HTML files. Local file storage varies across browsers.
+- Clear the example with the trash button. Click a library piece to append it or drag it within 55 pixels of the red endpoint. Set the turn direction below the library. Select a placed piece to insert after it, reverse a turn or delete it. The rest of the sequence follows.
+- Yellow dots flag shortages. Click the piece count for details. **Só minha coleção** limits additions and generation while keeping existing pieces.
 
-## Gerar uma pista para a mesa
+## Fitting a layout to a table
 
-1. Selecione **Gerar pista**. Preencha a largura e a profundidade úteis em centímetros, descontando margens de segurança. Deixe um campo vazio para não restringir aquela direção. O navegador lembra as dimensões depois que você aceita uma pista.
-2. **Só minha coleção** usa o estoque do projeto, somando peças avulsas, caixas e conjuntos personalizados. A opção começa ativa quando já há curvas cadastradas ou a restrição está ligada no editor. Desative para explorar opções e consultar faltantes. Ao confirmar, o editor adota a restrição escolhida.
-   **Usar o máximo de peças** ativa **Só minha coleção** e faz uma busca adicional com preferência por peças curtas. Mostra primeiro o circuito válido com mais peças físicas entre os encontrados na área indicada. Uma chicane conta como duas metades. A volta ideal, se informada, desempata os resultados. Desmarcar **Só minha coleção** desativa essa prioridade.
-3. **Variado** mistura formatos. **Clássico** usa curvas no mesmo sentido, **Técnico** acrescenta contracurvas e **Em 8** exige cruzamento com um trecho elevado. A saída ideal depende das peças disponíveis. Por exemplo, com 12 curvas 20571 e quatro retas 20509, teste 180 × 140 cm, Em 8, semente 41.
-4. **Volta ideal** em metros ordena as soluções pela proximidade do comprimento médio dos dois trilhos. As dimensões e o estoque são limites obrigatórios quando informados. A busca considera orientações em intervalos de 15°. O retângulo tracejado mostra o espaço informado.
-5. Navegue pelas opções com as setas ou **Outra**. Confira as medidas e abra **Ver lista** antes de confirmar. A mesma semente com o mesmo catálogo, estoque e opções reproduz a lista na mesma ordem. **Nova busca** muda a semente.
-6. A busca local usa modelos geométricos com combinações aleatórias e retrocesso para encaixar as peças. Ela é limitada, pode ser cancelada e não esgota as possibilidades. Se não houver resultados, tente outra semente ou reveja os limites.
+1. Open **Gerar pista**. Enter usable width and depth in centimeters after allowing clearance. Leave either blank for an unrestricted dimension. Accepting a layout saves the dimensions and stock setting.
+2. **Só minha coleção** includes loose parts, packs and custom sets. It starts enabled if you own turns or already limit stock in the editor. Disable it to explore layouts with missing pieces.
+3. **Usar o máximo de peças** enables the stock limit and adds a search favoring short parts. Results prioritize physical piece count within the table bounds, counting both chicane halves. Target lap length breaks ties. Disabling the stock limit clears this preference.
+4. **Variado** mixes shapes. **Clássico** turns in one direction, **Técnico** adds reverse turns and **Em 8** requires an overpass. Try **Em 8** with twelve 20571 turns, four 20509 straights, a 180 × 140 cm table and seed 41.
+5. **Volta ideal** ranks results by how close the average lane length comes to the target in meters. Enabled size and stock limits are mandatory. The search tests orientations every 15°. The dashed rectangle represents the table.
+6. Browse with the arrows or **Outra**. Review measurements and **Ver lista**. Only **Usar pista** replaces the layout. You can undo it. Identical seeds, catalogs, stock and options reproduce the same order. **Nova busca** changes the seed.
 
-Os modelos de oito usam 720° de curvas no conjunto dos dois laços. Essa soma é necessária para estes modelos, mas não garante encaixe. O espaço calculado é a projeção das peças de pista, sem folgas externas, rampas, suportes, bordas extras ou carcaças dos periféricos. As medidas físicas são nominais.
+The local search combines geometric templates with randomized backtracking. It has a limit and supports cancellation. If it finds nothing, try another seed or relax the constraints. Figure-eight templates require 720° of turns across both loops. That alone cannot guarantee a fit. Nominal footprints omit external clearances, ramps, supports, extra borders and peripheral housings.
 
-## Montagem livre
+## Free assembly
 
-Clique em **Sequencial** na barra do editor para alternar para **Livre**. Projetos antigos abrem em modo sequencial. O modo e a posição de cada peça ficam gravados no projeto e no backup.
+Click **Sequencial** to switch to **Livre**. Older projects open in sequential mode. Projects and backups retain the mode and placement of each piece.
 
-- Arraste da biblioteca para a área de montagem ou escolha uma peça e toque no ponto de destino. Para criar outro trecho, posicione a primeira peça longe dos conectores da pista atual.
-- Em **Peça**, arrastar ou girar solta apenas a peça escolhida. Em **Trecho**, o movimento inclui todas as peças conectadas. Segurar Shift ao começar a arrastar também move o trecho.
-- Arraste a alça azul para girar ao redor do centro da peça selecionada ou use os botões de 15°. A rotação é independente do encaixe. Arraste a peça após girá-la para encaixar.
-- **Soltar** desfaz as conexões dos dois lados da peça. **Dividir** abre somente a saída. Num circuito fechado, faça dois cortes para formar dois trechos. **Fechar** reconecta as pontas já alinhadas de um circuito aberto.
-- Com **Snap** ligado, aproxime a saída vermelha de uma entrada azul livre ou vice-versa. A prévia verde indica a ligação ao soltar. A tolerância visual é de 26 pixels. Se a outra ponta também coincidir depois do alinhamento, as duas se conectam. Use Alt ao arrastar para suspender o encaixe ou Esc para cancelar o movimento.
-- O botão **Trecho** no canto inferior esquerdo lista as distâncias por trecho. Os comprimentos do rodapé são do trecho selecionado. A área e o consumo de peças consideram o projeto inteiro.
-- Para voltar, clique em **Livre**. Um trecho único vira uma sequência na ordem das conexões. Com vários trechos, escolha um para criar uma cópia sequencial. O original permanece disponível em Projetos.
+- Drag from the library or select a piece and tap its destination. Start a separate section away from existing connectors.
+- **Peça** detaches just the piece you move or rotate. **Trecho** moves the connected section. Holding Shift when starting a drag also moves the section.
+- Drag the blue handle to rotate around the selected piece's center or use the 15° buttons. Drag again after rotating to snap.
+- **Soltar** disconnects both ends. **Dividir** opens only the exit. Cut twice to split a loop into two sections. **Fechar** joins aligned endpoints.
+- With **Snap** enabled, bring a red exit within 26 pixels of a free blue entrance or vice versa. Green previews the connection on release. Both ends connect if aligned. Hold Alt to suspend snapping or press Esc to cancel.
+- **Trecho** at bottom left lists section lengths. The footer measures the selection. Area and parts usage cover the entire project.
+- Click **Livre** to return. A single section follows connection order. With multiple sections, choose one for a sequential copy. The original remains in **Projetos**.
 
-Para verificar o editor em Chrome depois do build, execute `node free-smoke.mjs`.
+## Catalog and accuracy
 
-## Catálogo e precisão
+- Digital 132, Digital 124, Evolution and Exclusiv share basic geometry. See the [Carrera reference track](https://backend.carrera-toys.com/api/cms/download/333684) and [2009–2010 catalog](https://www.slotcar-union.com/img/cms/gallery/catalogues/Anciens/CARRERA%20Catalog%202009-2010.pdf#page=32). Product codes identify kits. Count individual segments except for complete digital modules.
+- Planning assumes 198 mm width and [99 mm slot spacing](https://www.freeslotter.de/index.php?thread/941716-adapterschiene-digital132-zu-profi-wie-am-besten-umsetzen/). Estimated center radii of 297, 495, 693 and 891 mm follow from width and the [198 cm R4 outer diameter](https://www.slotcarscheune.de/?cat=c234_Carrera-Evolution-Carrera-Evolution-234.html). Allow extra room for borders and assembly.
+- GO!!!, GO!!! Plus and Digital 143 use [catalog codes](https://www.carreraclub.com/fileadmin/user_upload/downloads/Carrera_Catalogue_US_2012.pdf#page=122) and [community measurements](https://www.go143.de/technische-daten-der-go/), with approximately 114 mm width and 60 mm spacing.
+- [FIRST](https://www.slotcar-union.com/en/straights/26499-carrera-first-track-pack-4007486670020.html) has initial inventory support. For lines without built-in two-slot geometry, enter a measured straight and turn to replace the project's default list. [HYBRID](https://carrera-hybrid.co.uk/track) is slotless and inventory-only.
+- Sequential positions follow piece order. Free placement stores millimeters, heading in radians and the next piece index. Y increases downward and positive angles rotate clockwise. Closure requires less than 0.01 mm error and angular difference cosine above 1 − 10⁻¹⁰. Collision checks approximate arcs with quadrilaterals spanning up to 3°. Lane one is on the left facing forward. Open tracks show partial distances.
+- Projects support up to 250 pieces and internal module diversions. Free branching and electrical validation are unavailable. Closure measures geometric continuity only.
 
-- Digital 132, Digital 124, Evolution e Exclusiv compartilham a geometria básica de pista. Códigos de [pista de referência Carrera](https://backend.carrera-toys.com/api/cms/download/333684) e [catálogo 2009–2010](https://www.slotcar-union.com/img/cms/gallery/catalogues/Anciens/CARRERA%20Catalog%202009-2010.pdf#page=32). O código comercial identifica o modelo do kit. Estoque por segmento. Consulte a seção de módulos digitais abaixo para a contagem de conjuntos.
-- Para planejamento, adotamos largura nominal de 198 mm, centros de ranhura separados por [99 mm](https://www.freeslotter.de/index.php?thread/941716-adapterschiene-digital132-zu-profi-wie-am-besten-umsetzen/) e raios centrais estimados de 297, 495, 693 e 891 mm, derivados da largura e do [diâmetro externo de 198 cm do R4](https://www.slotcarscheune.de/?cat=c234_Carrera-Evolution-Carrera-Evolution-234.html). As dimensões são aproximadas, sem bordas adicionais ou folgas de montagem.
-- GO!!!, GO!!! Plus e Digital 143 usam [códigos de catálogo](https://www.carreraclub.com/fileadmin/user_upload/downloads/Carrera_Catalogue_US_2012.pdf#page=122) e [medidas técnicas da comunidade](https://www.go143.de/technische-daten-der-go/). Aproximação de largura 114 mm e espaçamento de 60 mm.
-- [FIRST](https://www.slotcar-union.com/en/straights/26499-carrera-first-track-pack-4007486670020.html) tem cadastro inicial de inventário. Para FIRST e outras famílias sem geometrias prontas de dois trilhos, é possível cadastrar uma reta e uma curva medidas pelo usuário. Essa dupla substitui a lista padrão do projeto. [HYBRID](https://carrera-hybrid.co.uk/track) não tem ranhuras e fica somente no inventário.
-- No modo sequencial, a posição de cada peça deriva da sequência ordenada. No livre, cada peça salva coordenadas em milímetros, direção em radianos e o índice da peça ligada à sua saída. O eixo Y cresce para baixo e os ângulos positivos são horários. Fechamento com erro inferior a 0,01 mm e cosseno da diferença angular superior a 1 − 10⁻¹⁰. Colisão aproximada por quadriláteros de até 3°. O primeiro trilho fica à esquerda no sentido de montagem. O segundo fica à direita. Pista aberta exibe distâncias parciais.
-- Limites atuais de 250 peças por projeto, com desvios internos aos módulos, sem ramificações livres, pontes ou validação elétrica. O fechamento indica apenas continuidade geométrica.
+## Digital 132 and Digital 124 modules
 
-## Módulos Digital 132 e Digital 124
+In Digital 132, **Abrir exemplo digital** creates a separate project with empty stock. Enable **Incluir módulos digitais** in the preview to combine straight modules and curved lane changers according to stock. The generator rechecks geometry after assembly. You can add external accessories and borders manually.
 
-Em Digital 132, **Abrir exemplo digital** cria um projeto independente com o estoque zerado. Para incluir peças especiais ao gerar um circuito, marque **Incluir módulos digitais** na prévia. O gerador combina módulos retos e trocas em curvas com os demais segmentos conforme o estoque. Revalida a geometria após a montagem. Acessórios externos e bordas são de inserção manual.
+- Click to insert on an open track. On a closed track, select a module and its replacement section. Eligible sections contain contiguous standard straights without accessories or, for curved lane changers, a standard straight and matching 1/60° curve. Replacements cannot cross the start line.
+- **Percursos** selects direct or alternate travel per module for every car entering the compatible lane on every lap. The panel shows the arrival lane and distance back to the start, or indicates that return is impossible. The checkered line sets the start independently of the Control Unit.
+- Active 30347 swaps both lanes. Parts 30343 and 30345 exit left and right respectively. Directional parts 30362–30365 combine a straight and a 1/60° curve. See the [Carrera catalog](https://www.toy.cz/db/downloads/370_carrera_katalog_2023_original.pdf#page=90), [curve components](https://www.carreraslots.com/slot-car/30362.html) and [assembly direction](https://www.gokarli.de/Carrera-Digital-124-132-Spurwechselkurve-links-innen-nach-aussen-30362).
+- [Pit Lane 30356](https://www.slotcar-union.com/en/digital-tracks/778-carrera-digital-30356-pit-lane-4007486303560.html) spans three standard straights. The model branches left along the arrows and rejoins the same lane. One optional [30341 extension](https://www.slotcar-union.com/en/digital-tracks/777-carrera-digital-30341-single-lane-straight-4007486303416.html) uses an additional 20509 straight and adds 345 mm. The pit border approximates the full drawing length.
+- Count complete digital modules even when sold in sections. The included 30361 counts once. Record spares separately.
+- Estimated alternate paths carry ≈. Drawing and measurement share cubic lateral interpolation. Integration doubles resolution until the difference falls below 0.001 mm or reaches 4096 segments. Physical accuracy may differ.
+- Select a library accessory and a compatible piece. Repeat to remove it. The lap counter and AppConnect attach to the Control Unit. Driver Display, Position Tower and Start Light use the Adapter Unit. Symbols omit housing dimensions, port checks and electronic simulation. Check [display requirements](https://carrera-toys.com/en-eu/products/20030353-driver-display) before assembly.
+- Nominal 100 mm borders affect collision checks. Straights accept one reversible border. Standard turns accept inner and outer borders. **Inventário** lists unsupported accessories and geometries such as banked curves.
 
-- Em pista aberta, clique na peça para inserir. Em pista fechada, escolha um módulo digital e indique o trecho que ele substituirá. O editor oferece somente sequências contíguas de retas padrão sem acessórios ou, para uma troca em curva, uma reta padrão e a curva 1/60° no sentido correspondente. A substituição não atravessa a linha de partida.
-- **Percursos** alterna entre passagem direta e desvio em cada módulo. A decisão vale para todos os carros que chegam pelo trilho compatível em cada volta. O painel mostra o trilho de chegada, a distância até retornar à origem ou a impossibilidade de retorno com essas decisões. A linha quadriculada define a origem, independentemente da localização da Control Unit.
-- A troca dupla 30347 inverte ambos os caminhos quando ativa. A 30343 sai à esquerda e a 30345 à direita. As 30362–30365 têm sentido fixo e combinam uma reta com uma curva 1/60°. Referências no [catálogo Carrera](https://www.toy.cz/db/downloads/370_carrera_katalog_2023_original.pdf#page=90), na [composição da curva](https://www.carreraslots.com/slot-car/30362.html) e no [sentido de montagem](https://www.gokarli.de/Carrera-Digital-124-132-Spurwechselkurve-links-innen-nach-aussen-30362).
-- O [Pit Lane 30356](https://www.slotcar-union.com/en/digital-tracks/778-carrera-digital-30356-pit-lane-4007486303560.html) ocupa três retas padrão. O desenho assume o desvio à esquerda no sentido das setas. A saída retorna ao mesmo trilho. A [extensão 30341](https://www.slotcar-union.com/en/digital-tracks/777-carrera-digital-30341-single-lane-straight-4007486303416.html) usa uma reta adicional 20509 e alonga o conjunto em 345 mm. Uma extensão por módulo nesta versão. A borda de boxes usa a extensão completa do desenho como aproximação.
-- A contagem usa módulos digitais completos, mesmo quando vendidos em várias seções. O 30361 incluído no kit de boxes não é descontado novamente. Ele tem cadastro separado para unidades sobressalentes.
-- Os caminhos alternativos são modelos geométricos estimados, identificados por ≈. O desenho e o cálculo usam a mesma interpolação cúbica de deslocamento lateral. A integração dobra a resolução até a diferença cair abaixo de 0,001 mm ou atingir 4096 segmentos. Essa tolerância numérica não representa a precisão física da peça.
-- Para associar um acessório, selecione-o na biblioteca e escolha uma peça compatível. Repita para remover. O editor associa o conta-voltas e o AppConnect à Control Unit e o painel, a torre e o semáforo à Adapter Unit. Os símbolos são indicativos, sem dimensões dos equipamentos externos, validação de portas ou simulação eletrônica. Consulte os [requisitos do painel](https://carrera-toys.com/en-eu/products/20030353-driver-display) antes da montagem.
-- Bordas de retas e curvas usam 100 mm nominais e entram no contorno de colisão. Cada reta aceita uma borda, com lado reversível. Cada curva padrão permite uma interna e uma externa. A categoria **Inventário** contém acessórios e geometrias ainda sem montagem no editor, como estreitamentos, chicane e curvas inclinadas.
+## Figure eights
 
-## Desenvolvimento
+Choose **Pista em 8** and confirm with **Usar pista**. For a manual bridge, select each upper piece and click **Elevar**. Blue outlines indicate raised pieces. **Baixar** restores ground level.
 
-Com Node.js 24, execute `npm ci` e `npm run dev`. Use `npm test` para o motor, `npm run build` para tipos e distribuição e `npm run smoke` após o build para testar no Chrome instalado. Execute também `node planner-smoke.mjs` para verificar o gerador no HTML portátil.
+Levels are symbolic. Crossings leave lanes disconnected and overlap warnings apply within each level. Measurements remain planar. Check ramps, supports and clearance before assembly.
 
-## GitHub Pages
+## Development and GitHub Pages
 
-Em um repositório GitHub, configure Settings → Pages → Source → GitHub Actions. O workflow em .github/workflows/pages.yml testa e compila pull requests e publica dist a partir de main. Os caminhos relativos funcionam em subpastas.
+Use Node.js 24. Run `npm ci`, then `npm run dev`. Run `npm test` for unit tests and `npm run build` for type checking and distribution. After building, use installed Chrome with `npm run smoke`, `node planner-smoke.mjs` and `node free-smoke.mjs`.
 
-
-## Pista em 8
-
-Na biblioteca, escolha **Pista em 8** e confirme em **Usar pista**. Para criar uma ponte manualmente, selecione cada peça que passa por cima e clique em **Elevar**. O contorno azul indica o nível superior. **Baixar** devolve a peça ao nível da base.
-
-Os dois níveis são simbólicos. O cruzamento não conecta trilhos e só há alerta de sobreposição no mesmo nível. As distâncias seguem a geometria plana. Confira rampas, apoios e altura livre antes da montagem física.
-
-
+Select Settings → Pages → Source → GitHub Actions. The workflow in `.github/workflows/pages.yml` tests and builds pull requests and deploys `dist` from `main`. Relative paths support subdirectories.

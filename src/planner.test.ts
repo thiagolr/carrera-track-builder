@@ -17,7 +17,7 @@ function solve(opts: Partial<Options>) {
     if (a.done) return a.value;
   }
 }
-it("gera um 8 para 12 curvas de 60° com quatro retas e valida o cruzamento", () => {
+it("builds a figure eight with twelve 60° turns and four straights and validates the crossing", () => {
   const stock = { "20571": 12, "20509": 3, "30352": 1 };
   const plans = solve({
     stock,
@@ -41,7 +41,7 @@ it("gera um 8 para 12 curvas de 60° com quatro retas e valida o cruzamento", ()
     ).toBe(false);
   }
 });
-it("usa caixas e retas fracionárias, respeita área, estoque e semente", () => {
+it("uses packs and fractional straights while respecting area, stock and seed", () => {
   const p = { ...empty(base.line, "teste"), boxes: { "30012": 1 } };
   const stock = inventory(p);
   const opts = { stock, limit: true, width: 2500, depth: 1200 };
@@ -62,13 +62,13 @@ it("usa caixas e retas fracionárias, respeita área, estoque e semente", () => 
   });
   expect(counts(short[0].steps)["20611"]).toBe(2);
 });
-it("retorna vários formatos e ordena pelo comprimento médio", () => {
+it("returns multiple shapes sorted by average length", () => {
   const plans = solve({ target: 8500 });
   expect(new Set(plans.map((p) => p.style)).size).toBe(3);
   const errors = plans.map((p) => Math.abs((p.one + p.two) / 2 - 8500));
   expect(errors[0]).toEqual(Math.min(...errors));
 });
-it("não aceita pista plana em vez do oito nem extrapola a mesa", () => {
+it("rejects flat substitutes for figure eights and layouts beyond table bounds", () => {
   expect(
     solve({
       style: "eight",
@@ -80,7 +80,7 @@ it("não aceita pista plana em vez do oito nem extrapola a mesa", () => {
   expect(solve({ width: 300, depth: 300 })).toEqual([]);
 });
 it.each(["Digital 132", "GO!!!"])(
-  "seleciona apenas oitos com passagem elevada em %s",
+  "selects only elevated figure eights for %s",
   (line) => {
     const plans = solve({ line, style: "eight", seed: 34 });
     expect(plans.length).toBeGreaterThan(2);
@@ -91,20 +91,20 @@ it.each(["Digital 132", "GO!!!"])(
     }
   },
 );
-it("combina curvas de mesmo raio de 30 e 60 graus", () => {
+it("combines 30° and 60° turns of equal radius", () => {
   const stock = { "20571": 10, "20577": 4, "20509": 3, "30352": 1 };
   const plans = solve({ style: "eight", stock, limit: true });
   expect(plans.length).toBeGreaterThan(0);
   expect(counts(plans[0].steps)).toEqual(stock);
 });
-it("faz a busca em etapas e permite interromper a iteração", () => {
+it("searches incrementally and supports early termination", () => {
   const it = search(base);
   expect(it.next().done).toBe(false);
   it.return([]);
   expect(it.next().done).toBe(true);
 });
 
-it("usa cruzamentos e chicanes da caixa 26956 sem exigir módulos digitais", () => {
+it("uses crossings and chicanes from pack 26956 without requiring digital modules", () => {
   const stock = inventory({
     ...empty(base.line, "Kit"),
     boxes: { "26956": 1 },
@@ -130,7 +130,7 @@ it("usa cruzamentos e chicanes da caixa 26956 sem exigir módulos digitais", () 
   }
   expect(solve({ ...opts, digital: true })).toEqual([]);
 });
-it("descarta a metade avulsa e usa um único cruzamento digital", () => {
+it("skips the loose half and uses one digital crossing", () => {
   const stock = { "20571": 6, "20516": 1, "20517": 1, "20509": 1, "30352": 1 };
   const opts = { stock, limit: true, style: "flat" as const };
   const plans = solve(opts);
@@ -148,7 +148,7 @@ it("descarta a metade avulsa e usa um único cruzamento digital", () => {
 const physicalCount = (steps: Parameters<typeof counts>[0]) =>
   Object.values(counts(steps)).reduce((sum, n) => sum + n, 0);
 
-it("maximiza peças dentro da mesa mesmo com volta ideal curta e modo livre inicial", () => {
+it("maximizes pieces on the table even with a short target lap and free mode initially enabled", () => {
   const opts = {
     line: "Evolution",
     stock: { "20571": 6, "20509": 2, "20611": 6 },
@@ -171,7 +171,7 @@ it("maximiza peças dentro da mesa mesmo com volta ideal curta e modo livre inic
   }
 });
 
-it("ordena por peças físicas incluindo as duas metades e desempata pela volta ideal", () => {
+it("counts both halves when ranking by piece count and breaks ties by target lap length", () => {
   const stock = inventory({
     ...empty(base.line, "Kit"),
     boxes: { "26956": 1 },
@@ -199,7 +199,7 @@ it("ordena por peças físicas incluindo as duas metades e desempata pela volta 
 });
 
 it.each(["Digital 132", "Digital 124"])(
-  "exige a central e conecta os acessórios em %s",
+  "requires a control unit and connects accessories for %s",
   (line) => {
     const stock = {
       30352: 1,

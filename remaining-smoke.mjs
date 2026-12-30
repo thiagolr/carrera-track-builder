@@ -67,7 +67,7 @@ try {
       assert.equal(await card(20509).count(), 0);
       await library(false);
       await page.getByTitle("Limpar pista").click();
-      console.log(width, free ? "livre" : "sequencial", "ok");
+      console.log(width, free ? "free" : "sequential", "ok");
     }
     await page.close();
   }

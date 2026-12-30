@@ -13,5 +13,5 @@ const inline = html
     (_, src) => "<style>" + readFileSync("dist/" + src, "utf8") + "</style>",
   );
 if (inline.includes('="./assets/'))
-  throw Error("Recursos externos no HTML portátil");
+  throw Error("External resources found in standalone HTML");
 writeFileSync("dist/CarreraTrackBuilder.html", inline);

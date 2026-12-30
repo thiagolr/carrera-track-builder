@@ -1,92 +1,84 @@
 # Carrera Track Builder
 
-## Objetivo
+## Project language and purpose
 
-Criar uma aplicação web em português do Brasil para planejar circuitos de autorama Carrera. O usuário deve poder cadastrar sua coleção, montar um circuito manualmente ou gerar um traçado aleatório, conferir a distância de cada trilho e descobrir quais peças faltam para montar o projeto físico.
+Use English for commit subjects and bodies, code comments, identifiers, test descriptions, developer diagnostics, documentation, pull requests and review comments. Keep the interface and user-facing messages in Brazilian Portuguese. Use English catalog item names and preserve user-entered names, existing data keys and literal UI strings in tests.
 
-Este arquivo orienta o trabalho em todo o projeto. Atualize-o quando uma decisão do usuário mudar as regras abaixo.
+Build a web app for planning Carrera slot car circuits. Users can record collections, build manually or generate layouts, compare lane distances and identify missing physical parts. These instructions apply throughout the project. Update them when user decisions change the rules.
 
-## Arquitetura e publicação
+## Architecture and deployment
 
-- Priorizar uma aplicação estática publicável no GitHub Pages, sem exigir conta, servidor próprio ou chaves de API para as funções principais.
-- Para iniciar o projeto do zero, preferir TypeScript, React, Vite, SVG para o editor 2D e Vitest para testes. Manter os cálculos geométricos, o inventário e o gerador independentes da interface e do DOM.
-- Separar os dados do catálogo do código. Acrescentar uma peça com geometria já suportada deve exigir apenas dados e testes.
-- Salvar coleção e projetos localmente no navegador. Permitir exportar e importar JSON versionado, validando o arquivo antes de alterar dados existentes. Informar que os dados ficam naquele navegador e oferecer backup.
-- Configurar os caminhos de recursos para funcionar em uma subpasta como /CarreraTrackBuilder/. Evitar rotas que exijam redirecionamento no servidor.
-- Preparar GitHub Actions para validar alterações e publicar a versão estática da branch principal no GitHub Pages após os testes e o build. Documentar no README os comandos locais e a configuração necessária no repositório.
+- Prioritize a static GitHub Pages app. Core features must work without accounts, custom servers or API keys.
+- For a new project prefer TypeScript, React, Vite, SVG for the 2D editor and Vitest. Keep geometry, inventory and generation independent of the UI and DOM.
+- Separate catalog data from code. Adding parts with supported geometry should require only data and tests.
+- Save collections and projects locally in the browser. Explain browser-local storage and offer backups. Support versioned JSON import and export. Validate before modifying existing data.
+- Support asset paths under subdirectories such as /CarreraTrackBuilder/. Avoid routes requiring server redirects.
+- Use GitHub Actions to validate changes and deploy the static main branch build to GitHub Pages after tests and compilation. Document local commands and repository configuration in the README.
 
-## Catálogo Carrera
+## Carrera catalog
 
-- Exibir os nomes dos itens do catálogo em inglês. Manter a interface em português do Brasil e preservar os nomes cadastrados pelo usuário.
+- Support every Carrera line and allow line selection for each collection. Start with Digital 132. Never assume compatibility across lines, scales or electrical systems. Keep lines without verified geometry available for inventory.
+- Use stable internal IDs. Store manufacturer codes as strings with leading zeros, names, families, scales, categories, variants, compatibilities and sources. Distinguish package codes from individual physical parts.
+- Cover straights, curves of different radii and angles, junctions, adapters, lane changers, crossings, switches, pit lanes, control units and accessories. Support accessories without lanes and record attachment points where applicable.
+- Verify codes and dimensions against manufacturer documentation, technical drawings or attributed measurements. Record provenance and confidence. Never invent codes, measurements or connections. Keep incomplete items in inventory and identify what prevents snapping or measurement.
+- Model physical outlines, connectors, slot positions and outward directions, permitted travel directions and possible internal paths in local coordinates. Use millimeters internally and document angle conventions.
+- Show real package photos directly in the library, loaded on demand from external sources. Exclude copies from builds and keep inventory usable offline.
+- Generate drawings from geometry. Use external images only with permission.
 
-- Suportar todas as linhas Carrera e permitir selecionar a linha ao cadastrar cada coleção. Usar Digital 132 como referência inicial. Não presumir compatibilidade entre linhas, escalas ou sistemas elétricos. Manter disponíveis para inventário as linhas ainda sem geometria verificada.
-- Usar identificador interno estável. Guardar código do fabricante como texto, preservando zeros iniciais, nome, família, escala, categoria, variantes, compatibilidades e fonte dos dados. Distinguir o código de uma embalagem da identificação de cada peça física.
-- Cobrir retas, curvas de diferentes raios e ângulos, junções, adaptadores, trocas de pista, cruzamentos, desvios, pit lane, unidades de controle e acessórios. Permitir acessórios sem trilhos e registrar seus pontos de fixação quando aplicável.
-- Verificar códigos e dimensões em documentação do fabricante, desenhos técnicos ou medições identificadas. Registrar a origem e o grau de certeza. Não inventar códigos, medidas ou conexões. Conservar itens incompletos no inventário e sinalizar o que falta para habilitar o encaixe ou o cálculo.
-- Representar em coordenadas locais o contorno físico, os conectores, a posição e a direção de saída de cada trilho, os sentidos permitidos e os caminhos internos possíveis. Usar milímetros internamente e uma convenção documentada para os ângulos.
-- Exibir a foto real de cada caixa diretamente na biblioteca, carregada sob demanda na fonte externa, sem redistribuir cópias no build. Manter o inventário utilizável sem conexão.
-- Gerar desenhos a partir da geometria. Usar imagens externas apenas quando houver autorização de uso.
+## Collections and planning
 
-## Coleção e planejamento
+- Store cars per project and include them in backups separately from track stock. Offer a searchable car catalog by line, name and code with on-demand external photos. Preserve manual entry.
+- Allow packs and sets in the library. Multiply known component and car counts by package quantity. Keep loose parts separate and preserve loose cars when reducing or removing packs.
+- Support code and name searches, family and category filters and nonnegative integer quantities. Count physical parts. Expand only known set compositions.
+- Keep the catalog, owned quantities and placed instances separate. Editing layouts must never modify collections.
+- Unrestricted stock allows missing or excess pieces. Highlight shortages on the drawing and list code, name, used, available and missing quantities. Calculate missing per item as max(0, used − available).
+- Offer stock limits for both manual assembly and generation. Distinguish shortages from physical incompatibility.
 
-- Permitir cadastrar carros na coleção de cada projeto e incluí-los no backup, separados do estoque de peças da pista.
-- Oferecer catálogo de carros por linha com busca por nome ou código e fotos externas carregadas sob demanda. Preservar o cadastro manual.
+## Editor and snapping
 
-- Permitir adicionar caixas e sets à biblioteca. Somar os componentes conhecidos à coleção conforme a quantidade de caixas, mantendo as peças avulsas separadas.
-- Somar automaticamente os carros de composição conhecida conforme a quantidade de caixas. Preservar os carros avulsos ao reduzir ou remover caixas.
+- Support sequential and free assembly independently of stock limits. In free mode allow manipulation of individual pieces or entire sections and snap sections together. Preserve all sections when returning to sequential mode.
+- Provide a top view with zoom, pan, optional grid and scale. Support insertion, movement, rotation, connection, disconnection, deletion, undo and redo with mouse and touch.
+- Find nearby compatible free connectors within a visual pixel tolerance adjusted for zoom. Preview snapping and allow cancellation.
+- Apply rigid rotation and translation to align positions and oppose outward directions. Check slot alignment and correspondence. Never deform or mirror pieces to force a fit.
+- Record confirmed connections explicitly. Validate every affected joint including final closure using documented geometric tolerances independent of zoom.
+- Detect collisions from physical outlines, allowing edge contact. Handle designed crossings and different elevations according to part data. Flag invalid overlaps, open ends and isolated sections.
 
-- Permitir busca por código e nome, filtros por família e categoria e edição de quantidades inteiras não negativas. Contar peças físicas, expandindo conjuntos apenas quando a composição for conhecida.
-- Manter separados o catálogo, as quantidades possuídas e as instâncias colocadas no projeto. Editar um traçado nunca altera a coleção.
-- No modo livre, permitir peças ausentes ou acima do estoque. Destacar essas ocorrências no desenho e em uma lista com código, nome, quantidade usada, disponível e faltante. Calcular faltante por item como max(0, usada − disponível).
-- Oferecer também um modo limitado à coleção. Aplicar a mesma regra na montagem manual e na geração aleatória. Diferenciar falta de estoque de incompatibilidade física.
+## Distances and validation
 
-## Editor e encaixe automático
+- Trace each slot centerline through connections from a start line. Preserve route identity through lane changes.
+- Use path length for straights and slot radius times absolute angle in radians for arcs. For special paths use documented length or error-controlled integration. Round only for display in meters.
+- Distinguish direct and alternative paths at switches and forks. Identify each reported route and allow alternatives. Never sum mutually exclusive paths or assign a single distance to ambiguous routes.
+- Show each lane length and differences between comparable routes. Report lane changes at lap end and distinguish one lap from the full return to the starting lane.
+- Show partial lengths per connected open section. Identify missing geometry by part and mark totals incomplete. Never treat unknown lengths as zero.
 
-- Manter o modo sequencial e o modo de montagem livre. Na montagem livre, permitir manipular peças ou trechos inteiros e unir trechos por encaixe. Preservar todos os trechos ao retornar ao modo sequencial. A opção de restringir o estoque é independente do modo de montagem.
+## Random generation
 
-- Oferecer vista superior com zoom, deslocamento, grade opcional e indicação de escala. Permitir inserir, mover, girar, conectar, desconectar, excluir, desfazer e refazer. Suportar mouse e toque.
-- Ao aproximar uma peça, localizar conectores livres compatíveis dentro de uma tolerância visual em pixels convertida conforme o zoom. Mostrar uma prévia do encaixe e permitir cancelá-lo.
-- Calcular rotação e translação rígidas para coincidir as posições e opor as direções de saída. Verificar alinhamento e correspondência dos trilhos. Nunca deformar ou espelhar uma peça para forçar o encaixe.
-- Registrar explicitamente as conexões confirmadas. Validar todos os encaixes afetados pela operação, inclusive o último ao fechar um circuito. Usar tolerâncias geométricas documentadas, independentes do zoom.
-- Detectar colisões pelo contorno físico, admitindo contato nas bordas. Tratar cruzamentos próprios e passagens em níveis distintos conforme os dados das peças. Sinalizar sobreposições inválidas, pontas abertas e trechos isolados.
+- Run “Gerar pista” in the browser. Accept stock mode, compatible family and optional area, target length and reproducible seed.
+- Use randomized search with backtracking. Prune collisions, incompatible parts, stock overruns in limited mode and out-of-bounds candidates early.
+- Reuse editor validation. Report closure only after checking geometric closure and slot continuity. Preview dimensions, distances and shortages before replacing the current project.
+- Bound search, support cancellation and keep the UI responsive. On exhaustion explain that no solution was found within the attempts, suggest constraints to review and preserve the previous project.
 
-## Distâncias e validação
+## Implementation order
 
-- Modelar cada trilho como um caminho pelo centro da respectiva ranhura. Percorrer as conexões a partir de uma linha de partida, preservando a identidade do percurso mesmo quando ele muda de lado.
-- Para retas, usar o comprimento do caminho. Para arcos, usar o raio daquele trilho multiplicado pelo ângulo absoluto em radianos. Para trajetórias especiais, usar comprimento documentado ou integração da curva com erro controlado. Arredondar somente na apresentação em metros.
-- Em trocas e bifurcações, distinguir caminhos diretos e alternativos. Identificar a rota usada em cada resultado e permitir escolher alternativas. Nunca somar caminhos mutuamente exclusivos nem atribuir uma distância única a uma rota ambígua.
-- Mostrar a distância de cada trilho e a diferença entre percursos comparáveis. Se uma volta terminar em outro trilho, informar a troca e distinguir uma volta do percurso completo até retornar ao trilho inicial.
-- Para circuitos abertos, exibir comprimentos parciais por trecho conectado. Se faltar geometria, identificar a peça e marcar o total como incompleto. Não tratar medidas desconhecidas como zero.
+1. Confirm the first family, collect sources and validate a minimal straight and curve catalog against a reference circuit.
+2. Implement collections, persistence, snapping, shortages and lane measurements.
+3. Add special parts, alternative routes and accessories as data becomes verified.
+4. Implement generation under the same rules and validate GitHub Pages deployment.
 
-## Geração aleatória
+## Acceptance criteria
 
-- Disponibilizar uma ação “Gerar pista” executada no navegador. Aceitar modo de estoque, família compatível e, opcionalmente, área disponível, comprimento desejado e semente para reproduzir o resultado.
-- Construir sequências de encaixes válidos com busca aleatória e retrocesso. Descartar cedo candidatos com colisões, peças incompatíveis, excesso de estoque no modo limitado ou dimensões fora da área.
-- Reutilizar a validação do editor. Só apresentar como circuito fechado uma solução com fechamento geométrico e continuidade dos trilhos verificados. Exibir dimensões, distâncias e peças faltantes antes de substituir o projeto atual.
-- Limitar a busca, permitir cancelamento e manter a interface responsiva. Se o limite for atingido, informar que nenhuma solução foi encontrada nas tentativas feitas e sugerir quais restrições rever. Preservar o projeto anterior.
+- Test a synthetic circle with four 90° turns. Radii of 300 and 400 mm must yield 600π and 800π mm respectively under rotation and translation.
+- Test snapping at different zoom levels, misaligned closure, occupied connectors, incompatibility, collisions, open tracks, lane changes and forks.
+- With two owned and three used, show one missing in unrestricted mode and block the third in limited mode. Check deletion, undo and redo.
+- Test fixed seeds, insufficient stock, cancellation and validation of each solution. Verify that saving and reopening preserves connections, routes and quantities.
+- Before completing code changes run relevant tests, type checks and the build. Verify visual changes on small and large screens. Report verification and outstanding limitations.
 
-## Ordem de implementação
+## Overpasses
 
-1. Confirmar a família inicial, reunir fontes e validar um catálogo mínimo de retas e curvas com um circuito de referência.
-2. Implementar coleção, persistência, editor com encaixe, contagem de faltantes e cálculo por trilho.
-3. Incorporar peças especiais, percursos alternativos e acessórios conforme os dados forem verificados.
-4. Implementar a geração aleatória usando as mesmas regras e validar a publicação no GitHub Pages.
+- Allow raising and lowering pieces for figure eights. Persist levels across saves and reloads. Crossings on different levels never connect slots.
 
-## Critérios de entrega
+## Digital equipment
 
-- Testar uma circunferência sintética formada por quatro curvas de 90°. Para raios de 300 e 400 mm, esperar respectivamente 600π e 800π mm. Girar ou deslocar o conjunto não pode alterar os resultados.
-- Testar encaixes em diferentes níveis de zoom, fechamento com desalinhamento, conectores ocupados, incompatibilidades, colisões, pistas abertas, troca de trilho e bifurcação.
-- Com duas peças disponíveis e três usadas, mostrar uma faltante no modo livre e impedir a terceira no modo limitado. Verificar atualização após excluir, desfazer e refazer.
-- Testar geração com semente fixa, estoque insuficiente, cancelamento e validação de cada solução. Verificar que salvar e reabrir preserva conexões, rotas e quantidades.
-- Antes de concluir mudanças de código, executar os testes relevantes, a verificação de tipos e o build. Para mudanças visuais, verificar o fluxo em telas pequenas e grandes. Relatar o que foi verificado e qualquer limitação pendente.
-
-
-## Passagens elevadas
-
-- Permitir elevar e baixar peças para montar pistas em 8. Preservar os níveis ao salvar e reabrir. Cruzar em níveis distintos não cria conexão entre os trilhos.
-
-
-## Equipamentos digitais
-
-- Em Digital 132 e Digital 124, incluir uma Control Unit (#30352) em cada nova pista. Respeitar o estoque no modo limitado.
-- Conectar automaticamente os acessórios disponíveis conforme os encaixes do catálogo. Usar a Adapter Unit disponível para Position Tower, Driver Display e Start Light.
+- Include a Control Unit (#30352) in each new Digital 132 or Digital 124 layout. Respect stock in limited mode.
+- Automatically attach available accessories according to catalog mounts. Use an available Adapter Unit for Position Tower, Driver Display and Start Light.
+- When opening saved digital layouts or importing legacy backups, install compatible equipment, prioritizing equivalent straights. Preserve closed circuits, connections, elevations and existing accessories. Warn when space is insufficient.

@@ -18,7 +18,7 @@ function straight(n: number): Board {
   const steps = Array.from({ length: n }, () => ({ id: "20509", dir: 1 }));
   return { line, steps, free: fromSequence(line, steps, 0) };
 }
-it("encaixa o trecho inteiro com rotação e preserva suas conexões", () => {
+it("rotates and snaps an entire section while preserving connections", () => {
   const b = straight(4);
   b.free = split(b.free, 1, true);
   b.free = rigid(b.free, [2, 3], b.free[2], { x: 699, y: 4, a: 1.3 });
@@ -33,14 +33,14 @@ it("encaixa o trecho inteiro com rotação e preserva suas conexões", () => {
   expect(b.free[3].y).toBeCloseTo(0);
   expect(freeLayout(b, 0).two).toBe(1380);
 });
-it("liga duas extremidades e não fecha uma lacuna desalinhada", () => {
+it("joins both ends and leaves a misaligned gap open", () => {
   const b = straight(3);
   b.free = split(b.free, 1);
   expect(snap(b, [1], 26).marks).toHaveLength(2);
   b.free[2].x += 0.05;
   expect(snap(b, [1], 26).marks).toHaveLength(1);
 });
-it("preserva percursos digitais e fecha a última peça do circuito", () => {
+it("preserves digital routes and connects the final piece", () => {
   const p = digitalDemo();
   const b = { ...p, free: fromSequence(line, p.steps, 47) };
   const original = layout(line, p.steps);
@@ -54,7 +54,7 @@ it("preserva percursos digitais e fecha a última peça do circuito", () => {
   expect(result.one).toBeCloseTo(original.one);
   expect(result.two).toBeCloseTo(original.two);
 });
-it("rejeita ligações inválidas no backup e mantém os projetos antigos", () => {
+it("rejects invalid backup links and retains legacy projects", () => {
   const data = structuredClone(initial),
     p = data.projects[0];
   expect(schema.parse(data)).toEqual(data);
@@ -69,7 +69,7 @@ it("rejeita ligações inválidas no backup e mantém os projetos antigos", () =
   b.free[2] = { ...b.free[0] };
   expect(validBoard(b)).toBe(false);
 });
-it("reindexa após exclusão e detecta colisões entre trechos", () => {
+it("reindexes after deletion and detects collisions between sections", () => {
   const b = straight(5);
   b.free = remove(b.free, 1);
   b.steps.splice(1, 1);
@@ -78,7 +78,7 @@ it("reindexa após exclusão e detecta colisões entre trechos", () => {
   b.free[0].x = b.free[1].x;
   expect(freeLayout(b, 0).collisions.size).toBe(2);
 });
-it("mede na ordem de encaixe, mesmo se as peças foram criadas ao contrário", () => {
+it("measures in connection order even when pieces were created in reverse", () => {
   const b = straight(2);
   b.free = [
     { ...b.free[1], next: null },

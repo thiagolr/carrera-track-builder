@@ -11,7 +11,7 @@ const profile = {
   straight: "001",
   curve: "002",
 };
-it("preserva os comprimentos da circunferência ao girar", () => {
+it("preserves circle lengths under rotation", () => {
   for (const angle of [0, 15, 90, 180]) {
     const arc = layout(
       "Teste",
@@ -24,11 +24,11 @@ it("preserva os comprimentos da circunferência ao girar", () => {
     expect(arc.two).toBeCloseTo(600 * Math.PI);
   }
 });
-it("rejeita geometria inválida", () => {
+it("rejects invalid geometry", () => {
   expect(measured.safeParse({ ...profile, gap: 230 }).success).toBe(false);
   expect(measured.safeParse({ ...profile, angle: 37 }).success).toBe(false);
 });
-it("separa as famílias e preserva a sequência no backup", () => {
+it("separates families and preserves sequence order in backups", () => {
   expect(schema.parse(JSON.parse(JSON.stringify(initial)))).toEqual(initial);
   expect(
     schema.safeParse({
@@ -37,7 +37,7 @@ it("separa as famílias e preserva a sequência no backup", () => {
     }).success,
   ).toBe(false);
 });
-it("rejeita sobreposição mesmo quando as pontas coincidem", () => {
+it("rejects overlap even when endpoints coincide", () => {
   const s = circuit("Digital 132", 0, 0, 0);
   expect(layout("Digital 132", [...s, ...s]).closed).toBe(false);
   expect(layout("Digital 132", s.slice(1)).joined).toBe(false);
@@ -45,7 +45,7 @@ it("rejeita sobreposição mesmo quando as pontas coincidem", () => {
   expect(fits(origin, { ...origin, a: 0.1 })).toBe(false);
 });
 it.each([...small, ...large])(
-  "gera circuitos reproduzíveis para %s",
+  "generates reproducible circuits for %s",
   (line) => {
     for (const seed of [1, 18, 20, 51, 400]) {
       const s = generate(line, {}, false, seed)!;
@@ -56,13 +56,13 @@ it.each([...small, ...large])(
     expect(generate(line, {}, false, 42, 10, 10)).toBeNull();
   },
 );
-it("limita pelas quantidades físicas", () => {
+it("enforces physical stock limits", () => {
   expect(generate("Digital 132", { "20571": 5 }, true, 7)).toBeNull();
   expect(counts(generate("Evolution", { "20571": 6 }, true, 7)!)).toEqual({
     "20571": 6,
   });
 });
-it("valida o exemplo inicial", () => {
+it("validates the starter layout", () => {
   const result = layout("Digital 132", initial.projects[0].steps);
   expect(result.closed).toBe(true);
   expect(result.one - result.two).toBeCloseTo(2 * Math.PI * 99);

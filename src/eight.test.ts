@@ -4,7 +4,7 @@ import { large, small } from "./catalog";
 import { figureEight } from "./eight";
 import { schema, initial } from "./data";
 
-it.each([...large, ...small])("Ponte em 8 · %s", (line) => {
+it.each([...large, ...small])("builds a figure-eight bridge for %s", (line) => {
   const steps = figureEight(line);
   const t = layout(line, steps, 37);
   expect(t.closed).toBe(true);

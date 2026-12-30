@@ -6,7 +6,7 @@ const line = "Digital 132";
 const { parts } = family(line);
 const moduleFor = (id: string) => parts.find((a) => a.id === id)!;
 const run = (...steps: Step[]) => layout(line, steps);
-it("preserva compatibilidade com o backup original e valida os conectores digitais", () => {
+it("supports the original backup and validates digital connectors", () => {
   const demo = digitalDemo();
   const copy = { ...initial, projects: [demo, ...initial.projects] };
   expect(schema.parse(JSON.parse(JSON.stringify(copy)))).toEqual(copy);
@@ -14,7 +14,7 @@ it("preserva compatibilidade com o backup original e valida os conectores digita
   demo.steps[0].attachments = ["30341"];
   expect(schema.safeParse(copy).success).toBe(false);
 });
-it("mantém a identidade dos trilhos na curva após a troca", () => {
+it("preserves lane identity through a turn after a lane change", () => {
   const swap = { id: "30347", dir: 1, divert: true };
   const straight = run({ ...swap, divert: false });
   expect(straight.one).toBe(690);
@@ -25,7 +25,7 @@ it("mantém a identidade dos trilhos na curva após a troca", () => {
   expect(run(swap).one).toBeGreaterThan(Math.hypot(690, 99));
 });
 it.each(["30343", "30345", "30362", "30363", "30364", "30365"])(
-  "respeita o sentido da troca %s",
+  "respects the direction of lane changer %s",
   (id) => {
     const a = moduleFor(id),
       dir = a.turn ?? 1;
@@ -42,7 +42,7 @@ it.each(["30343", "30345", "30362", "30363", "30364", "30365"])(
     expect(result.end.a).toBeCloseTo(equivalent.end.a);
   },
 );
-it("contabiliza pit lane, extensão, adaptador incluído e borda sem duplicar a rota", () => {
+it("counts the pit lane, extension, included adapter and border without duplicating the route", () => {
   const pit = { id: "30356", dir: 1, divert: true };
   const r = run(pit);
   expect(r.two).toBe(1035);
@@ -62,7 +62,7 @@ it("contabiliza pit lane, extensão, adaptador incluído e borda sem duplicar a 
     "terminal-20602": 2,
   });
 });
-it("não apaga acessórios na substituição de um trecho", () => {
+it("keeps accessories when replacing a section", () => {
   const base = [
     { id: "20509", dir: 1 },
     { id: "20509", dir: 1, attachments: ["20560"] },
@@ -70,7 +70,7 @@ it("não apaga acessórios na substituição de um trecho", () => {
   expect(replaceSpan(base, 0, moduleFor("30347"))).toBe(0);
   expect(run(...base).height).toBe(298);
 });
-it("gera módulos digitais apenas dentro do estoque disponível", () => {
+it("generates digital modules within available stock", () => {
   const stock = { "20571": 6, "20509": 1, "30352": 1, "30347": 1, "30356": 1 };
   const steps = generate(
     line,
@@ -92,7 +92,7 @@ it("gera módulos digitais apenas dentro do estoque disponível", () => {
 });
 
 it.each(["Digital 132", "Digital 124", "Evolution", "Exclusiv"])(
-  "encaixa as peças do kit 26956 em %s sem mudar o fechamento",
+  "fits kit 26956 on %s without changing closure",
   (line) => {
     const cross = { id: "20517", dir: 1 };
     const narrow = { id: "20516", dir: 1 };
