@@ -1,6 +1,7 @@
 import {
   edgeSide,
   pitShoulders,
+  hairpinItems,
   family,
   unitsPerStep,
   type Profile,
@@ -17,21 +18,35 @@ export type Stock = Record<string, number>;
 export type Pose = { x: number; y: number; a: number };
 export const rad = Math.PI / 180;
 export const origin = { x: 0, y: 0, a: 0 };
+export const hairpinLead = (345 * 3) / 4;
+// The two leads occupy the first and last quarter of the parameter range.
+// Estimated apex spacing from the #20613 package photo (see README).
+export function hairpinOffset(t: number, offset: number) {
+  const u = Math.min(1, 4 * t, 4 * (1 - t));
+  return offset * (1 - (1 - 9 / 25) * u * u * (3 - 2 * u));
+}
 export function point(start: Pose, p: Part, d: number, t = 1, offset = 0) {
   const split = p.l && p.r ? 0.5 : 1;
   const straight = Math.min(t / split, 1);
-  const arc = split === 1 ? t : Math.max(0, 2 * t - 1);
+  const arc = p.hairpin
+    ? Math.max(0, Math.min(1, 2 * t - 0.5))
+    : split === 1
+      ? t
+      : Math.max(0, 2 * t - 1);
+  const run = p.hairpin
+    ? hairpinLead * Math.min(1, 4 * t, 4 * (1 - t))
+    : p.l * straight;
   const a = start.a + p.angle * d * rad * arc;
   const r = p.r * d;
   return {
     x:
       start.x +
-      p.l * straight * Math.cos(start.a) +
+      run * Math.cos(start.a) +
       r * (Math.sin(a) - Math.sin(start.a)) -
       offset * Math.sin(a),
     y:
       start.y +
-      p.l * straight * Math.sin(start.a) +
+      run * Math.sin(start.a) +
       r * (Math.cos(start.a) - Math.cos(a)) +
       offset * Math.cos(a),
     a,
@@ -46,8 +61,10 @@ export function counts(steps: Step[]) {
   const result: Stock = {};
   for (const s of steps) {
     for (const id of [s.id, ...(s.attachments ?? [])]) {
-      if (id === "20602") {
-        for (const [piece, qty] of Object.entries(pitShoulders))
+      if (id === "20602" || id === "20613") {
+        for (const [piece, qty] of Object.entries(
+          id === "20613" ? hairpinItems : pitShoulders,
+        ))
           result[piece] = (result[piece] || 0) + qty;
       } else result[id] = (result[id] || 0) + unitsPerStep(id);
     }
@@ -59,6 +76,22 @@ export function counts(steps: Step[]) {
 // Fixed paths are symmetric. Reuse the integration across search candidates.
 const fixedLengths = new WeakMap<Part, { gap: number; distance: number }>();
 export function lengths(p: Part, d: number, gap: number) {
+  if (p.hairpin) {
+    // Simpson integration of the cubic approach, followed by an exact arc.
+    const delta = gap / 2 - hairpinOffset(0.5, gap / 2);
+    let sum = 0;
+    for (let i = 0; i <= 64; i++) {
+      const t = i / 64;
+      sum +=
+        (i === 0 || i === 64 ? 1 : i % 2 ? 4 : 2) *
+        Math.hypot(hairpinLead, 6 * delta * t * (1 - t));
+    }
+    return [-1, 1].map(
+      (side) =>
+        (2 * sum) / (3 * 64) +
+        Math.PI * (p.r - d * side * hairpinOffset(0.5, gap / 2)),
+    );
+  }
   if (p.fixed) {
     const cached = fixedLengths.get(p);
     const distance =
@@ -174,6 +207,7 @@ export function layout(
     end = point(at, p, dir);
     const direct = lengths(p, dir, gap);
     const [a, b] = lanes.map((lane, j) => {
+      if (p.hairpin) estimated[j] = true;
       if (p.fixed) {
         estimated[j] = true;
         if (p.fixed === "cross") lanes[j] = 1 - lane;
@@ -186,7 +220,10 @@ export function layout(
     });
     one += a;
     two += b;
-    const n = Math.max(1, Math.ceil(p.angle / 3) * (p.turn ? 2 : 1));
+    const n = Math.max(
+      1,
+      Math.ceil(p.angle / 3) * (p.turn || p.hairpin ? 2 : 1),
+    );
     const sides = attachments.map((id) =>
       edgeSide(
         parts.find((a) => a.id === id)!,
@@ -197,12 +234,13 @@ export function layout(
     if (p.angle) {
       const startDeg = (at.a / rad) % 360;
       for (
-        let i = Math.floor(startDeg / 90) - 1;
-        i <= Math.floor(startDeg / 90) + 1;
+        let i = Math.floor(startDeg / 90) - 2;
+        i <= Math.floor(startDeg / 90) + 2;
         i++
       ) {
         const u = (90 * i - startDeg) / (dir * p.angle);
-        if (u > 0 && u < 1) fractions.push(p.l ? (1 + u) / 2 : u);
+        if (u > 0 && u < 1)
+          fractions.push(p.hairpin ? 0.25 + u / 2 : p.l ? (1 + u) / 2 : u);
       }
     }
     const edges = [
@@ -213,7 +251,9 @@ export function layout(
         [
           (p.exit === "pit" ? -w : -w / 2) - (sides.includes(-1) ? 100 : 0),
           w / 2 + (sides.includes(1) ? 100 : 0),
-        ].map((o) => point(at, p, dir, t, o)),
+        ].map((o) =>
+          point(at, p, dir, t, p.hairpin ? o + Math.sign(o) * 100 : o),
+        ),
       );
     const strips = edges.slice(1).map(([a, b], k) => [...edges[k], b, a]);
     return { at, p, dir, i, attachments, divert, strips, ...box(edges.flat()) };

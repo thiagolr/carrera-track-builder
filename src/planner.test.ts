@@ -228,3 +228,133 @@ it.each(["Digital 132", "Digital 124"])(
     }
   },
 );
+it.each([1, 2])("generates layouts with %i hairpin kits and counts physical parts", (n) => {
+  const stock = inventory({
+    ...empty(base.line, "Teste"),
+    boxes: { 20613: n },
+    stock: { 30352: 1, 20509: 1, ...(n === 1 ? { 20571: 3 } : {}) },
+  });
+  const options = { stock, limit: true, style: "flat" as const };
+  const plans = solve(options);
+  expect(plans.length).toBeGreaterThan(0);
+  expect(solve(options)[0]).toEqual(plans[0]);
+  for (const plan of plans) {
+    expect(plan.steps.filter((s) => s.id === "20613")).toHaveLength(n);
+    expect(counts(plan.steps)).toEqual(stock);
+    expect(layout(base.line, plan.steps, plan.angle).closed).toBe(true);
+  }
+  expect(solve({ ...options, width: 3000, depth: 900, rotate: false })).toEqual(
+    [],
+  );
+});
+it("limits hairpins to complete kits even with unrestricted stock", () => {
+  const stock = inventory({
+    ...empty(base.line, "Teste"),
+    boxes: { 20613: 2 },
+  });
+  for (const ends of [3, 7]) {
+    const plans = solve({ style: "flat", stock: { ...stock, 20598: ends } });
+    expect(plans.length).toBeGreaterThan(0);
+    expect(
+      Math.max(
+        ...plans.map((p) => p.steps.filter((s) => s.id === "20613").length),
+      ),
+    ).toBe(Math.floor(ends / 4));
+  }
+});
+it("maximizes parts with hairpins while retaining standard turn options", () => {
+  const stock = inventory({
+    ...empty("Evolution", "Teste"),
+    boxes: { 20613: 2 },
+    stock: { 20571: 6 },
+  });
+  const plans = solve({
+    line: "Evolution",
+    style: "flat",
+    stock,
+    maximize: true,
+  });
+  expect(plans[0].steps.filter((s) => s.id === "20613")).toHaveLength(2);
+  expect(plans.some((p) => p.steps.every((s) => s.id !== "20613"))).toBe(true);
+});
+it.each([true, false])(
+  "requires a hairpin and a straight in every layout (stock limit %s)",
+  (limit) => {
+    const stock = inventory({
+      ...empty(base.line, "Teste"),
+      boxes: { 20613: 1 },
+      stock: { 30352: 1, 20509: 5, 20571: 9 },
+    });
+    const opts = {
+      stock,
+      limit,
+      required: ["20613", "20509"],
+      style: "flat" as const,
+    };
+    const plans = solve(opts);
+    expect(plans.length).toBeGreaterThan(0);
+    for (const p of plans) {
+      expect(p.steps.filter((s) => s.id === "20613")).toHaveLength(1);
+      expect(counts(p.steps)["20509"]).toBeGreaterThan(0);
+      expect(layout(base.line, p.steps, p.angle).closed).toBe(true);
+    }
+    expect(solve({ ...opts, stock: { ...stock, 20598: 3 } })).toEqual([]);
+    expect(solve({ ...opts, required: ["desconhecida"] })).toEqual([]);
+  },
+);
+it("includes required accessories and their mounts", () => {
+  const stock = { 30352: 1, 20509: 5, 20571: 6, 20561: 1, 30353: 1, 30360: 1 };
+  const opts = {
+    stock,
+    limit: true,
+    required: ["20561", "30353"],
+    style: "flat" as const,
+  };
+  const plans = solve(opts);
+  expect(plans.length).toBeGreaterThan(0);
+  for (const p of plans) {
+    expect(
+      p.steps.some((s) => s.id === "20571" && s.attachments?.includes("20561")),
+    ).toBe(true);
+    expect(
+      p.steps.some((s) => s.id === "30360" && s.attachments?.includes("30353")),
+    ).toBe(true);
+  }
+  expect(solve({ ...opts, stock: { ...stock, 30360: 0 } })).toEqual([]);
+});
+it("searches for the requested module even when additional modules are disabled", () => {
+  const plans = solve({
+    limit: true,
+    stock: { 30352: 1, 30347: 1, 20509: 8, 20571: 6 },
+    required: ["30347"],
+    maximize: true,
+  });
+  expect(plans.length).toBeGreaterThan(0);
+  expect(plans.every((p) => counts(p.steps)["30347"] === 1)).toBe(true);
+});
+it("accepts a required border included in the hairpin kit", () => {
+  const stock = inventory({
+    ...empty(base.line, "Teste"),
+    boxes: { 20613: 2 },
+    stock: { 30352: 1, 20509: 1 },
+  });
+  const plans = solve({
+    stock,
+    limit: true,
+    required: ["20613", "20561"],
+    style: "flat",
+  });
+  expect(plans.length).toBeGreaterThan(0);
+  for (const p of plans) expect(counts(p.steps)).toEqual(stock);
+});
+it("sizes the pit lane when the extension is required", () => {
+  const stock = { 30352: 1, 30356: 1, 30341: 1, 20509: 4, 20571: 6 };
+  const plans = solve({
+    stock,
+    limit: true,
+    style: "flat",
+    required: ["30341"],
+  });
+  expect(plans.length).toBeGreaterThan(0);
+  for (const p of plans) expect(counts(p.steps)).toEqual(stock);
+});

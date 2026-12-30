@@ -20,6 +20,7 @@ const book =
 const go =
   "https://www.carreraclub.com/fileadmin/user_upload/downloads/Carrera_Catalogue_US_2012.pdf#page=122";
 type Options = {
+  hairpin?: boolean;
   fixed?: "cross" | "narrow";
   edge?: number;
   exit?: "both" | "left" | "right" | "pit";
@@ -59,6 +60,26 @@ export const hairpinSource =
   "https://www.slotcar-union.com/img/cms/gallery/catalogues/CARRERA%20SLOT%20Catalog%202024.pdf#page=89";
 export const rollSource =
   "https://carrera-toys.com/en/products/20085509-carrera-guardrail-20m-digital-124-132-evolution";
+export const hairpinItems = {
+  20613: 3,
+  "reta-20613": 2,
+  "borda-20613": 2,
+  20561: 3,
+  "interna-20613": 3,
+  20598: 4,
+};
+export function availableUnits(p: Part, stock: Record<string, number>) {
+  return p.hairpin
+    ? hairpinAvailable((id) => stock[id] ?? 0)
+    : Math.floor((stock[p.id] ?? 0) / unitsPerStep(p.id));
+}
+export function hairpinAvailable(balance: (id: string) => number) {
+  return Math.min(
+    ...Object.entries(hairpinItems).map(([id, n]) =>
+      Math.floor(balance(id) / n),
+    ),
+  );
+}
 export const pitShoulders = {
   "20602": 1,
   "reta-20602": 1,
@@ -288,8 +309,10 @@ const digital = [
   ),
 ];
 digital.push(
+  part("20613", "Hairpin R1 Bend Section", 0, 297, 180, hairpinSource, {
+    hairpin: true,
+  }),
   ...[
-    ["20613", "Hairpin R1 Bend Section"],
     ["reta-20613", "Hairpin Straight 3/4"],
     ["borda-20613", "Hairpin Straight Shoulder"],
     ["interna-20613", "Hairpin Inside Shoulder with Tyres"],
@@ -400,7 +423,14 @@ export function family(line: string, profile?: Profile) {
   const parts = mini
     ? compact
     : large.includes(line)
-      ? [...big, ...(large.slice(0, 2).includes(line) ? digital : [])]
+      ? [
+          ...big,
+          ...(large.slice(0, 2).includes(line)
+            ? digital
+            : line === "Evolution"
+              ? digital.filter((p) => Object.hasOwn(hairpinItems, p.id))
+              : []),
+        ]
       : line === "FIRST"
         ? first
         : [];

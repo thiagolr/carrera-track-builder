@@ -1,5 +1,12 @@
 import { equipment } from "./equipment";
-import { family, unitsPerStep, type Part, type Profile } from "./catalog";
+import {
+  family,
+  hairpinItems,
+  availableUnits,
+  unitsPerStep,
+  type Part,
+  type Profile,
+} from "./catalog";
 import { layout, counts, point, type Stock, type Step } from "./engine";
 export type Style = "any" | "flat" | "technical" | "eight";
 export type Options = {
@@ -15,7 +22,13 @@ export type Options = {
   target?: number;
   digital?: boolean;
   rotate?: boolean;
+  required?: string[];
 };
+export function selectableParts(parts: Part[], stock: Stock) {
+  return parts.filter(
+    (p) => (p.r || p.l || p.mount) && availableUnits(p, stock) > 0,
+  );
+}
 export type Plan = {
   steps: Step[];
   angle: number;
@@ -27,6 +40,7 @@ export type Plan = {
   signature: string;
 };
 type Segment = {
+  hairpin?: boolean;
   angle: number;
   radius?: number;
   length?: number;
@@ -82,6 +96,8 @@ function assemble(
   o: Options,
   random: () => number,
   kit: ReturnType<typeof equipment>,
+  required: Set<string>,
+  attachments: Part[],
 ) {
   const result: Step[] = [],
     used: Stock = {};
@@ -95,12 +111,15 @@ function assemble(
   const choices = path.map((s, i) => {
     const next = path[i + 1];
     const pool = s.angle
-      ? curves.filter((c) => !s.radius || s.radius === c.r)
+      ? curves.filter(
+          (c) => !!s.hairpin === !!c.hairpin && (!s.radius || s.radius === c.r),
+        )
       : lines.filter(
           (c) =>
             (!s.bridge || !c.group) &&
             (!c.turn ||
               (next &&
+                !next.hairpin &&
                 Math.sign(next.angle) === c.turn &&
                 (!next.radius || next.radius === c.r) &&
                 Math.abs(next.angle) >= c.angle)),
@@ -119,6 +138,9 @@ function assemble(
     if (!s.angle) list.sort((a, b) => rank(a) - rank(b));
     return list;
   });
+  for (const id of required) {
+    if (!choices.some((list) => list.some((p) => p.id === id))) return null;
+  }
   function visit(
     i: number,
     remaining: number,
@@ -130,6 +152,7 @@ function assemble(
     if (i === path.length)
       return (
         kit.required.every((id) => used[id]) &&
+        [...required].every((id) => used[id]) &&
         (!o.digital || hasModule) &&
         (!paired || side === 1) &&
         (!bridge || Math.abs(turn) < 1e-7)
@@ -143,17 +166,32 @@ function assemble(
         side,
         turn,
       );
-    for (const c of choices[i]) {
-      const amount = c.l || c.angle;
-      const units = unitsPerStep(c.id);
+    const list = choices[i];
+    const needed = (c: Part) =>
+      required.has(c.id) && !used[c.id] && !kit.required.includes(c.id);
+    const candidates =
+      required.size && list.some(needed)
+        ? [
+            ...list.filter((c) => kit.required.includes(c.id) || needed(c)),
+            ...list.filter((c) => !kit.required.includes(c.id) && !needed(c)),
+          ]
+        : list;
+    for (const c of candidates) {
+      const amount =
+        c.id === "30356" &&
+        used[c.id] &&
+        attachments.some((a) => a.id === "30341")
+          ? c.l - 345
+          : c.l || c.angle;
       if (c.turn && Math.abs(remaining - amount) > 1e-7) continue;
       if (kit.required.includes(c.id) && used[c.id]) continue;
       if (
         amount > remaining + 1e-7 ||
-        (o.limit && (used[c.id] || 0) + units > (o.stock[c.id] || 0))
+        ((o.limit || c.hairpin) &&
+          (used[c.id] || 0) >= availableUnits(c, o.stock))
       )
         continue;
-      used[c.id] = (used[c.id] || 0) + units;
+      used[c.id] = (used[c.id] || 0) + 1;
       const dir = c.turn ?? (s.angle < 0 ? -1 : 1);
       result.push({
         id: c.id,
@@ -180,14 +218,62 @@ function assemble(
       )
         return true;
       result.pop();
-      used[c.id] -= units;
+      used[c.id]--;
       if (budget <= 0) return false;
     }
     return false;
   }
-  return visit(0, Math.abs(path[0].angle || path[0].length || 0), false)
-    ? kit.attach(result)
-    : null;
+  if (!visit(0, Math.abs(path[0].angle || path[0].length || 0), false))
+    return null;
+  const steps = kit.attach(result);
+  for (const part of attachments) {
+    const host = steps.find((s) => s.id === part.mount);
+    if (!host) return null;
+    if (!host.attachments?.includes(part.id))
+      host.attachments = [...(host.attachments ?? []), part.id];
+  }
+  return steps;
+}
+// Both leads cancel in a half-turn. The sockets coincide with an R1
+// semicircle, but its footprint is different, so validate every variant.
+function* withHairpins(
+  paths: Generator<Segment[]>,
+  hairpin: Part | undefined,
+  capacity: number,
+) {
+  for (const path of paths) {
+    if (hairpin && capacity) {
+      const slots = path.flatMap((s, i) =>
+        Math.abs(s.angle) >= hairpin.angle &&
+        (!s.radius || s.radius === hairpin.r)
+          ? [i]
+          : [],
+      );
+      for (let n = Math.min(capacity, slots.length); n > 0; n--) {
+        for (
+          let start = 0;
+          start <= (n === slots.length ? 0 : slots.length - 1);
+          start++
+        ) {
+          const selected = new Set(
+            Array.from(
+              { length: n },
+              (_, j) => slots[(start + j) % slots.length],
+            ),
+          );
+          yield path.flatMap((s, i) => {
+            if (!selected.has(i)) return [s];
+            const angle = Math.sign(s.angle) * hairpin.angle;
+            const bend: Segment = { angle, radius: hairpin.r, hairpin: true };
+            return angle === s.angle
+              ? [bend]
+              : [bend, arc(s.angle - angle, s.radius)];
+          });
+        }
+      }
+    }
+    yield path;
+  }
 }
 function* templates(
   o: Options,
@@ -361,16 +447,41 @@ function crosses(t: ReturnType<typeof layout>, steps: Step[]) {
 function* validated(o: Options): Generator<Plan | null> {
   const random = rng(o.seed),
     { parts, w } = family(o.line, o.profile);
-  const available = (p: Part) =>
-    Math.floor((o.stock[p.id] || 0) / unitsPerStep(p.id));
-  const usable = parts.filter((p) => !o.limit || available(p) > 0);
+  const available = (p: Part) => availableUnits(p, o.stock);
+  const selected = new Set(o.required);
+  const requested = selectableParts(parts, o.stock).filter((p) =>
+    selected.has(p.id),
+  );
+  if (requested.length !== selected.size) return;
+  function requirements(items: Part[]) {
+    return {
+      required: new Set(items.map((p) => p.mount ?? p.id)),
+      attachments: items.filter((p) => p.mount),
+    };
+  }
+  const normal = requirements(requested);
+  const bundled = requirements(
+    requested.filter((p) => !p.mount || !Object.hasOwn(hairpinItems, p.id)),
+  );
+  const usable = parts.filter(
+    (p) => (!p.hairpin && !o.limit) || available(p) > 0,
+  );
   const curves = usable.filter((p) => p.r && !p.turn);
   const kit = equipment(parts, o.stock);
   if (o.limit && kit.control && !o.stock["30352"]) return;
-  const lines = usable.filter(
-    (p) =>
-      p.l && (kit.required.includes(p.id) || p.fixed || !p.group || o.digital),
-  );
+  const lines = usable
+    .filter(
+      (p) =>
+        p.l &&
+        (normal.required.has(p.id) ||
+          kit.required.includes(p.id) ||
+          p.fixed ||
+          !p.group ||
+          o.digital),
+    )
+    .map((p) =>
+      p.id === "30356" && selected.has("30341") ? { ...p, l: p.l + 345 } : p,
+    );
   const W = o.width ?? Infinity,
     H = o.depth ?? Infinity;
   if (
@@ -382,10 +493,16 @@ function* validated(o: Options): Generator<Plan | null> {
     return;
   const maxRun = lines.reduce((a, p) => a + p.l * available(p), 0);
   const totalAngle = usable
-    .filter((p) => p.r && (!p.turn || o.digital))
-    .reduce((a, p) => a + p.angle * (o.stock[p.id] || 0), 0);
+    .filter((p) => p.r && (!p.turn || o.digital || normal.required.has(p.id)))
+    .reduce((a, p) => a + p.angle * available(p), 0);
   const seen = new Set<string>();
-  for (const path of templates(o, curves, lines, parts[0].l, random)) {
+  const hairpin = curves.find((c) => c.hairpin);
+  const paths = templates(o, curves, lines, parts[0].l, random);
+  for (const path of withHairpins(
+    paths,
+    hairpin,
+    hairpin ? available(hairpin) : 0,
+  )) {
     yield null;
     const bridge = path.some((p) => p.bridge);
     const run = path.reduce((v, p) => v + (p.length || 0), 0);
@@ -396,8 +513,22 @@ function* validated(o: Options): Generator<Plan | null> {
     )
       continue;
     if (path.some((p) => (p.length || 0) > Math.hypot(W, H))) continue;
-    const steps = assemble(path, curves, lines, o, random, kit);
+    const { required, attachments } = path.some((s) => s.hairpin)
+      ? bundled
+      : normal;
+    const steps = assemble(
+      path,
+      curves,
+      lines,
+      o,
+      random,
+      kit,
+      required,
+      attachments,
+    );
     if (!steps) continue;
+    const consumed = counts(steps);
+    if (requested.some((p) => !consumed[p.id])) continue;
     const signature = steps
       .map((s) => s.id + (s.dir < 0 ? "-" : "+") + (s.elevated ? "*" : ""))
       .join(".");
@@ -405,7 +536,7 @@ function* validated(o: Options): Generator<Plan | null> {
     seen.add(signature);
     if (
       o.limit &&
-      Object.entries(counts(steps)).some(([id, n]) => n > (o.stock[id] || 0))
+      Object.entries(consumed).some(([id, n]) => n > (o.stock[id] || 0))
     )
       continue;
     const style = bridge

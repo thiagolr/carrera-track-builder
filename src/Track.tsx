@@ -1,6 +1,15 @@
 import React from "react";
 import { edgeSide, type Part } from "./catalog";
-import { branch, eligible, origin, point, rad, type Pose } from "./engine";
+import {
+  branch,
+  eligible,
+  origin,
+  point,
+  rad,
+  hairpinLead,
+  hairpinOffset,
+  type Pose,
+} from "./engine";
 export function Rail({
   p,
   w,
@@ -28,6 +37,13 @@ export function Rail({
 }) {
   const end = point(origin, p, dir);
   function path(o: number) {
+    if (p.hairpin) {
+      const x = hairpinLead,
+        y = end.y;
+      const inner = Math.abs(o) === gap / 2 ? hairpinOffset(0.5, o) : o;
+      const r = p.r - dir * inner;
+      return `M0 ${o} C${x / 3} ${o} ${(2 * x) / 3} ${inner} ${x} ${inner} A${r} ${r} 0 0 ${dir > 0 ? 1 : 0} ${x} ${y - inner} C${(2 * x) / 3} ${y - inner} ${x / 3} ${y - o} 0 ${y - o}`;
+    }
     const r = p.r - dir * o,
       b = point(origin, p, dir, 1, o);
     if (p.turn)
@@ -69,6 +85,29 @@ export function Rail({
   );
   return (
     <g>
+      {p.hairpin &&
+        [-1, 1].map((side) => (
+          <g key={side}>
+            {stroke(side * 149, "#525b65", 100)}
+            {stroke(side * 189, "#fff", 19)}
+            {stroke(side * 189, "#d52937", 19, "38 38")}
+          </g>
+        ))}
+      {p.hairpin &&
+        Array.from({ length: 7 }, (_, i) => {
+          const pos = point(origin, p, dir, 0.5 + (i - 3) / 40, dir * 171);
+          return (
+            <circle
+              key={i}
+              cx={pos.x}
+              cy={pos.y}
+              r={12}
+              fill="#f9fafb"
+              stroke="#cf3542"
+              strokeWidth={4}
+            />
+          );
+        })}
       {elevated && stroke(0, "#087d93", 232)}
       {stroke(
         0,
@@ -105,6 +144,16 @@ export function Rail({
         </g>
       ))}
       {stroke(0, "#fbfbfb", 3.3, 28 * k + " " + 25 * k)}
+      {p.hairpin &&
+        [0.25, 5 / 12, 7 / 12, 0.75].map((t) => (
+          <path
+            key={t}
+            transform={transform(point(origin, p, dir, t))}
+            d="M0 -199V199"
+            stroke="#141922"
+            strokeWidth={2}
+          />
+        ))}
       {p.exit === "pit" && (
         <g>
           <rect y={-198} width={p.l} height={102} fill="#343941" />
@@ -213,12 +262,23 @@ export function Rail({
       ))}
       <path d={"M0 " + -w / 2 + "v" + w} stroke="#15191e" strokeWidth={3 * k} />
       {missing && (
-        <circle cx={end.x / 2} cy={end.y / 2} r={7 * k} fill="#ffbf49" />
+        <circle
+          cx={p.hairpin ? hairpinLead + p.r : end.x / 2}
+          cy={end.y / 2}
+          r={7 * k}
+          fill="#ffbf49"
+        />
       )}
     </g>
   );
 }
 export function Thumb({ p, w, gap }: { p: Part; w: number; gap: number }) {
+  if (p.hairpin)
+    return (
+      <svg width="100%" height="65" viewBox="-30 -225 820 1045">
+        <Rail p={p} w={w} gap={gap} />
+      </svg>
+    );
   const e = point(origin, p, p.turn ?? 1, 0.5);
   const size = Math.max(w * 1.7, p.l + p.r * p.angle * rad);
   return (

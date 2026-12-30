@@ -1,6 +1,7 @@
 import { useAssembly } from "./useAssembly";
 import {
   fromSequence,
+  snap,
   ports,
   split,
   remove,
@@ -48,7 +49,13 @@ import {
   Route,
   Save,
 } from "lucide-react";
-import { family, lines, unitsPerStep, type Part } from "./catalog";
+import {
+  family,
+  lines,
+  hairpinAvailable,
+  unitsPerStep,
+  type Part,
+} from "./catalog";
 import { Planner } from "./PlannerPanel";
 import { upgradeSaved } from "./upgradeSaved";
 import { equipment } from "./equipment";
@@ -149,7 +156,9 @@ function App() {
   const visible = parts.filter(
     (a) =>
       (cat === "Todas" || cat === a.category) &&
-      (onlyRemaining ? remaining(a.id) > 0 : !limit || stock[a.id]) &&
+      (onlyRemaining
+        ? (a.hairpin ? hairpinAvailable(remaining) : remaining(a.id)) > 0
+        : !limit || stock[a.id]) &&
       matchesSearch(a.name, a.id),
   );
   const visibleExtras =
@@ -415,6 +424,26 @@ function App() {
     }
     if (free && (a.r || a.l)) {
       assembly.cancel();
+      if (a.hairpin && p.free && !assembly.draft) {
+        const board = { ...p, free: p.free };
+        const end = free.active?.ids.at(-1);
+        const outlet = ports(board).find((q) => q.out && q.i === end);
+        const at = outlet?.at ?? {
+          x: p.steps.length ? free.right + w : 0,
+          y: 0,
+          a: 0,
+        };
+        const next: Board = {
+          ...board,
+          steps: [...p.steps, { id: a.id, dir: left ? -1 : 1 }],
+          free: [...p.free, { ...at, next: null }],
+        };
+        if (outlet) next.free = snap(next, [p.steps.length], 0.01).free;
+        commitFree(next, p.steps.length);
+        fit();
+        if (innerWidth <= 760) sidebar(false);
+        return;
+      }
       assembly.place(a);
       select(-1);
       if (innerWidth <= 760) sidebar(false);
@@ -532,9 +561,14 @@ function App() {
       : null;
   const focusIndex = free ? free.sections.indexOf(free.active) + 1 : 0;
   const running: Record<string, number> = {};
-  const ordinal = steps.map(
-    ({ id }) => (running[id] = (running[id] || 0) + unitsPerStep(id)),
-  );
+  const short = steps.map((step) => {
+    let exceeds = false;
+    for (const [id, n] of Object.entries(counts([step]))) {
+      running[id] = (running[id] || 0) + n;
+      if (running[id] > (stock[id] || 0)) exceeds = true;
+    }
+    return exceeds;
+  });
   const planning = modal === "Gerar pista" || modal === "Pista em 8";
   function planner(title: string) {
     assembly.cancel();
@@ -625,9 +659,12 @@ function App() {
             </label>
             <div className="cards" key={cat + search + onlyRemaining}>
               {visible.map((a) => {
-                const available = remaining(a.id);
-                const incomplete =
-                  onlyRemaining && available < unitsPerStep(a.id);
+                const available = a.hairpin
+                  ? hairpinAvailable(remaining)
+                  : remaining(a.id);
+                const incomplete = a.hairpin
+                  ? (limit || onlyRemaining) && !available
+                  : onlyRemaining && available < unitsPerStep(a.id);
                 const chicane = a.fixed === "narrow";
                 return (
                   <button
@@ -648,13 +685,17 @@ function App() {
                     }}
                     onClick={() => add(a)}
                     title={
-                      incomplete
-                        ? "São necessárias duas metades para montar a chicane"
-                        : a.l || a.r
-                          ? "Encaixar na sequência"
-                          : a.mount
-                            ? "Conectar a #" + a.mount
-                            : "Somente inventário"
+                      a.hairpin
+                        ? incomplete
+                          ? "Faltam componentes para completar o Hairpin R1"
+                          : "Inserir as 17 peças do Hairpin R1 · distâncias estimadas"
+                        : incomplete
+                          ? "São necessárias duas metades para montar a chicane"
+                          : a.l || a.r
+                            ? "Encaixar na sequência"
+                            : a.mount
+                              ? "Conectar a #" + a.mount
+                              : "Somente inventário"
                     }
                   >
                     {a.l || a.r ? (
@@ -674,21 +715,31 @@ function App() {
                       <Box style={{ height: 65 }} />
                     )}
                     <b>
-                      {chicane && !incomplete ? "Chicane completa" : a.name}
+                      {a.hairpin
+                        ? "Hairpin R1"
+                        : chicane && !incomplete
+                          ? "Chicane completa"
+                          : a.name}
                     </b>
                     <small>
                       #{a.id}{" "}
-                      {chicane
-                        ? incomplete
-                          ? "· falta 1 metade"
-                          : "· usa 2 metades"
-                        : a.mount
-                          ? "· #" + a.mount
-                          : !a.l && !a.r
-                            ? "· Estoque"
-                            : ""}
+                      {a.hairpin
+                        ? "· 17 peças"
+                        : chicane
+                          ? incomplete
+                            ? "· falta 1 metade"
+                            : "· usa 2 metades"
+                          : a.mount
+                            ? "· #" + a.mount
+                            : !a.l && !a.r
+                              ? "· Estoque"
+                              : ""}
                     </small>
-                    {onlyRemaining ? (
+                    {a.hairpin ? (
+                      <span className="remainingQty">
+                        {available} {available === 1 ? "conjunto" : "conjuntos"}
+                      </span>
+                    ) : onlyRemaining ? (
                       <span className="remainingQty">
                         {balanceLabel(available, chicane)}
                       </span>
@@ -845,6 +896,7 @@ function App() {
                 assembly.cancel();
                 drag.current = null;
               }}
+              onDragStart={(e) => e.preventDefault()}
               onDragOver={(e) => {
                 e.preventDefault();
                 if (free && hover) {
@@ -916,13 +968,13 @@ function App() {
                             : sel === i
                         }
                         error={track.collisions.has(i)}
-                        missing={
-                          ordinal[i] > (stock[a.id] || 0) ||
-                          attachments.some((id) => missing(id) > 0)
-                        }
+                        missing={short[i]}
                       />
                       <title>
-                        {a.name} #{a.id}
+                        {a.hairpin
+                          ? "Hairpin R1 · 17 peças · medidas estimadas"
+                          : a.name}{" "}
+                        #{a.id}
                       </title>
                     </g>
                   );
@@ -1260,8 +1312,18 @@ function App() {
                 !track.lanes[1] ? "Trilho 2 → 1" : "Trilho 2",
                 (track.estimated[1] ? "≈ " : "") + m(track.two),
               ],
-              ["Diferença", m(Math.abs(track.one - track.two))],
-              ["Dimensões", m(track.width) + " × " + m(track.height)],
+              [
+                "Diferença",
+                (track.estimated.some(Boolean) ? "≈ " : "") +
+                  m(Math.abs(track.one - track.two)),
+              ],
+              [
+                "Dimensões",
+                (track.pieces.some((v) => v.p.hairpin) ? "≈ " : "") +
+                  m(track.width) +
+                  " × " +
+                  m(track.height),
+              ],
             ].map(([a, b]) => (
               <div key={a}>
                 <small>{a}</small>

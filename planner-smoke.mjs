@@ -117,6 +117,42 @@ try {
       assert.equal(await sel(".usagePercent").innerText(), "0% da coleção");
       await page.getByTitle("Desfazer").click();
     }
+    await page.evaluate(() => {
+      const key = "trackbuilder.v1",
+        data = JSON.parse(localStorage.getItem(key));
+      data.projects[0].line = "Digital 132";
+      data.projects[0].stock = { 30352: 1, 20509: 1, 20571: 3 };
+      data.projects[0].boxes = { 20613: 1 };
+      localStorage.setItem(key, JSON.stringify(data));
+    });
+    await page.reload();
+    await sel("header .primary").click();
+    await page.getByLabel("Largura").fill("210");
+    await page.getByLabel("Profundidade").fill("110");
+    await sel(".mandatory summary").click();
+    const query = page.getByLabel("Buscar peça obrigatória");
+    await query.fill("20613");
+    await sel(".mandatoryList input").check();
+    await query.fill("20509");
+    await sel(".mandatoryList input").check();
+    assert.match(await sel(".mandatory summary").innerText(), /\(2\)/);
+    await query.fill("");
+    await page.getByLabel("Profundidade").fill("50");
+    await page.getByText(/Não foi possível combinar/).waitFor();
+    assert.equal(await sel(".blueprint").count(), 0);
+    await page.getByText("Limpar seleção", { exact: true }).click();
+    assert.equal(await sel(".mandatoryList input:checked").count(), 0);
+    await page.getByLabel("Profundidade").fill("110");
+    await page.getByLabel(/Hairpin R1.*20613/).check();
+    await page.getByText(/Hairpin R1 #20613 × 1/).waitFor();
+    await page.screenshot({ path: ".verification/required-" + width + ".png" });
+    assert.match(await sel(".collectionUsage").innerText(), /100%/);
+    await page.getByText("Usar pista", { exact: true }).click();
+    assert.equal(
+      (await load()).projects[0].steps.filter((s) => s.id === "20613").length,
+      1,
+    );
+    assert.match(await sel("footer").innerText(), /0 faltam/);
     console.log(width, "ok");
     await page.close();
   }

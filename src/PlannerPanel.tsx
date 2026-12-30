@@ -9,10 +9,10 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import type { Project } from "./data";
-import { family } from "./catalog";
+import { family, availableUnits } from "./catalog";
 import { collectionUsage, inventory } from "./boxes";
 import { layout, counts } from "./engine";
-import { search, type Plan, type Style } from "./planner";
+import { search, selectableParts, type Plan, type Style } from "./planner";
 import { Rail, Start, transform } from "./Track";
 import "./planner.css";
 
@@ -45,10 +45,17 @@ export function Planner({ project, limited, bridge, apply }: Props) {
   const { line, profile } = project;
   const stock = inventory(project);
   const { parts, w, gap } = family(line, profile);
+  const options = selectableParts(parts, stock);
+  const [query, filter] = useState("");
+  const matches = options.filter((p) =>
+    (p.name + " 200" + p.id).toLowerCase().includes(query.trim().toLowerCase()),
+  );
   const totalDegrees = parts
     .filter((a) => a.r)
-    .reduce((total, a) => total + a.angle * (stock[a.id] || 0), 0);
-  const haveCurves = parts.some((p) => p.r && !p.turn && stock[p.id] > 0);
+    .reduce((total, a) => total + a.angle * availableUnits(a, stock), 0);
+  const haveCurves = parts.some(
+    (p) => p.r && !p.turn && availableUnits(p, stock) > 0,
+  );
   const [form, set] = useState(() => ({
     ...table(),
     limit: limited || haveCurves,
@@ -57,6 +64,7 @@ export function Planner({ project, limited, bridge, apply }: Props) {
     style: (bridge ? "eight" : "any") as Style,
     seed: seed(),
     target: "",
+    required: [] as string[],
   }));
   const [plans, show] = useState<Plan[]>([]),
     [index, choose] = useState(0),
@@ -91,6 +99,7 @@ export function Planner({ project, limited, bridge, apply }: Props) {
       width,
       depth,
       digital: form.digital,
+      required: form.required,
       target: Number(form.target) * 1000 || undefined,
     });
     let timer: number;
@@ -179,6 +188,59 @@ export function Planner({ project, limited, bridge, apply }: Props) {
         <small>
           {line} · {usage.total} peças cadastradas
         </small>
+        <details className="mandatory">
+          <summary>Peças obrigatórias ({form.required.length})</summary>
+          <p>
+            Cada pista terá pelo menos uma unidade de cada item marcado.
+            {options.some((p) => p.hairpin) &&
+              " O Hairpin R1 conta como um conjunto completo."}
+          </p>
+          {options.length ? (
+            <>
+              <input
+                type="search"
+                aria-label="Buscar peça obrigatória"
+                placeholder="Nome ou código"
+                value={query}
+                onChange={(e) => filter(e.target.value)}
+              />
+              <div className="mandatoryList">
+                {matches.map((p) => (
+                  <label key={p.id}>
+                    <input
+                      type="checkbox"
+                      checked={form.required.includes(p.id)}
+                      onChange={(e) =>
+                        patch({
+                          required: e.target.checked
+                            ? [...form.required, p.id]
+                            : form.required.filter((id) => id !== p.id),
+                        })
+                      }
+                    />
+                    <span>
+                      {p.hairpin ? "Hairpin R1" : p.name}
+                      <br />#{p.id} · {availableUnits(p, stock)} em estoque
+                    </span>
+                  </label>
+                ))}
+                {!matches.length && <p>Nenhuma peça encontrada.</p>}
+              </div>
+              {!!form.required.length && (
+                <button
+                  onClick={() => {
+                    filter("");
+                    patch({ required: [] });
+                  }}
+                >
+                  Limpar seleção
+                </button>
+              )}
+            </>
+          ) : (
+            <p>Cadastre peças compatíveis na coleção para selecionar.</p>
+          )}
+        </details>
         <label className="switch">
           <input
             type="checkbox"
@@ -304,6 +366,7 @@ export function Planner({ project, limited, bridge, apply }: Props) {
             <div className="numbers">
               <span>
                 <small>Dimensões</small>
+                {used["20613"] && "≈ "}
                 {cm(t.width)} × {cm(t.height)}
               </span>
               <span>
@@ -317,6 +380,13 @@ export function Planner({ project, limited, bridge, apply }: Props) {
                 {meters(t.two)}
               </span>
             </div>
+            {!!used["20613"] && (
+              <small>
+                Hairpin R1 #20613 ×{" "}
+                {plan.steps.filter((s) => s.id === "20613").length} · medidas
+                estimadas
+              </small>
+            )}
             {plan.style === "eight" && (
               <small className="warning">
                 Ponte em azul. Confira suportes, rampas e altura livre antes da
@@ -381,19 +451,21 @@ export function Planner({ project, limited, bridge, apply }: Props) {
                   parts.some((p) => p.id === "30352") &&
                   !stock["30352"]
                     ? "Falta a Control Unit #30352. Cadastre a peça ou desative “Só minha coleção”."
-                    : form.limit && !haveCurves
-                      ? "Cadastre curvas ou desative “Só minha coleção”."
-                      : form.limit &&
-                          form.style === "eight" &&
-                          totalDegrees < 720
-                        ? "Esta coleção soma " +
-                          totalDegrees +
-                          "° em curvas. Para este modelo em 8 são necessários 720°. Tente o traçado variado."
-                        : form.style === "eight"
-                          ? "Experimente ampliar a área ou usar o traçado variado. O oito precisa de curvas para dois laços completos."
-                          : form.digital
-                            ? "Tente desativar os módulos digitais ou aumentar a área."
-                            : "Aumente o espaço, troque a semente ou revise a coleção."}
+                    : form.required.length
+                      ? "Não foi possível combinar as peças obrigatórias nesta busca. Revise a seleção, os encaixes, o estoque ou a área disponível."
+                      : form.limit && !haveCurves
+                        ? "Cadastre curvas ou desative “Só minha coleção”."
+                        : form.limit &&
+                            form.style === "eight" &&
+                            totalDegrees < 720
+                          ? "Esta coleção soma " +
+                            totalDegrees +
+                            "° em curvas. Para este modelo em 8 são necessários 720°. Tente o traçado variado."
+                          : form.style === "eight"
+                            ? "Experimente ampliar a área ou usar o traçado variado. O oito precisa de curvas para dois laços completos."
+                            : form.digital
+                              ? "Tente desativar os módulos digitais ou aumentar a área."
+                              : "Aumente o espaço, troque a semente ou revise a coleção."}
                 </span>
               </>
             )}

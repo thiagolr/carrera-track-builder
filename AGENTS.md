@@ -53,6 +53,7 @@ Build a web app for planning Carrera slot car circuits. Users can record collect
 
 ## Random generation
 
+- Allow collection items to be required at least once per suggestion. Treat Hairpin R1 as a complete kit and respect available kit counts even with unrestricted stock.
 - Run “Gerar pista” in the browser. Accept stock mode, compatible family and optional area, target length and reproducible seed.
 - Use randomized search with backtracking. Prune collisions, incompatible parts, stock overruns in limited mode and out-of-bounds candidates early.
 - Reuse editor validation. Report closure only after checking geometric closure and slot continuity. Preview dimensions, distances and shortages before replacing the current project.

@@ -61,8 +61,18 @@ Choose **Pista em 8** and confirm with **Usar pista**. For a manual bridge, sele
 
 Levels are symbolic. Crossings leave lanes disconnected and overlap warnings apply within each level. Measurements remain planar. Check ramps, supports and clearance before assembly.
 
+## Required parts and Hairpin R1 (20613)
+
+Under **Gerar pista → Peças obrigatórias**, search by code or name. Each suggestion includes at least one of each selected track part or supported accessory. Filtering preserves selections. **Limpar seleção** clears requirements. An unsuccessful search leaves the project intact.
+
+In Digital 132, Digital 124 or Evolution, find **20613** under **Curvas**. Click **Hairpin R1** on an open track to insert the kit in the chosen direction. Free assembly uses the active section's open exit. Drag to place elsewhere. Generation respects complete kit stock even with **Só minha coleção** disabled. The preview reports kit usage.
+
+Each insertion reserves 17 physical parts per the [Carrera catalog, p. 89](https://www.slotcar-union.com/img/cms/gallery/catalogues/CARRERA%20SLOT%20Catalog%202024.pdf#page=89). All count toward **Usar o máximo de peças**. Availability accounts for loose parts, packs and borders used elsewhere without changing inventory.
+
+The approximate centerline uses two straights each measuring three quarters of 345 mm and three 60° R1 arcs of nominal radius 297 mm. The outline allows 100 mm per side for borders and simplifies the end caps. In the [package photo](https://www.slotcar-union.com/18991-product_main_2x/carrera-20613-hairpin-curve.jpg), slot spacing near the apex appears to be 9 pixels across a 50-pixel track, compared with 99 mm across 198 mm at entry. Perspective limits accuracy. The model uses 36% of entry spacing on the arc with cubic transitions on the straights and Simpson integration over 64 intervals. Check clearance for measurements marked ≈.
+
 ## Development and GitHub Pages
 
-Use Node.js 24. Run `npm ci`, then `npm run dev`. Run `npm test` for unit tests and `npm run build` for type checking and distribution. After building, use installed Chrome with `npm run smoke`, `node planner-smoke.mjs` and `node free-smoke.mjs`.
+Use Node.js 24. Run `npm ci`, then `npm run dev`. Run `npm test` for unit tests and `npm run build` for type checking and distribution. After building, use installed Chrome with `npm run smoke`, `node planner-smoke.mjs`, `node free-smoke.mjs` and `node hairpin-smoke.mjs`.
 
 Select Settings → Pages → Source → GitHub Actions. The workflow in `.github/workflows/pages.yml` tests and builds pull requests and deploys `dist` from `main`. Relative paths support subdirectories.

@@ -23,6 +23,7 @@ import {
   pitShoulders,
   pitShoulderSource,
   hairpinSource,
+  hairpinItems,
   rollSource,
 } from "./catalog";
 import type { Project } from "./data";
@@ -82,20 +83,13 @@ export const boxes: Box[] = [
   {
     id: "20613",
     name: "Hairpin R1 (17 pcs)",
-    lines: ["Digital 132", "Digital 124"],
+    lines: ["Digital 132", "Digital 124", "Evolution"],
     source:
       "https://www.slotcar-union.com/en/r1-curves-borders/7804-carrera-20613-hairpin-curve-4007486206137.html",
     manual: hairpinSource,
     photo:
       "https://www.slotcar-union.com/18991-large_default/carrera-20613-hairpin-curve.webp",
-    items: {
-      20613: 3,
-      "reta-20613": 2,
-      "borda-20613": 2,
-      20561: 3,
-      "interna-20613": 3,
-      20598: 4,
-    },
+    items: hairpinItems,
   },
   {
     id: "85219",

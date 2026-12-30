@@ -22,6 +22,47 @@
 .constraints .switch {
   font-weight: 600;
 }
+.mandatory {
+  border: 1px solid #cdd5e0;
+  border-radius: 9px;
+  padding: 10px;
+  font-size: 13px;
+  color: #35425a;
+}
+.mandatory summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: #1259a9;
+}
+.mandatory p {
+  margin: 8px 0;
+  line-height: 1.4;
+}
+.mandatory input[type="search"] {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #cdd5e0;
+  border-radius: 6px;
+}
+.mandatoryList {
+  max-height: 220px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.mandatoryList label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 2px;
+  cursor: pointer;
+  line-height: 1.4;
+}
+.mandatoryList label:has(:checked) {
+  background: #e5f0ff;
+}
+.mandatoryList input {
+  flex-shrink: 0;
+}
 .constraints small {
   margin-top: -6px;
   line-height: 1.4;
