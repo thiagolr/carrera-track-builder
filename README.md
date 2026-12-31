@@ -146,7 +146,7 @@ The same data sources and licenses listed above apply to their respective config
 
 ## Installation and stock
 
-Open **Installation** from the wrench or Settings. Apply saves the draft in the project. Closing cancels. The editor and collection filter direct placement, attachments, automatic use and inventory-only entries. The project backup includes installation settings.
+Open **Installation** from the wrench or Settings. Apply saves the draft in the project. Closing cancels. Both views show one-word usage tags. The usage filter is available in the editor library only. The project backup includes installation settings.
 
 - Digital layouts default to #30352. The [Black Box](https://www.slotcar-union.com/en/power-supplies-controllers/779-carrera-digital-30344-black-box-4007486303447.html) occupies 345 mm. The [#30342 manual](https://www.myracer.de/media/30342_lapcounter.pdf#page=2) specifies an adjacent counter straight and a standard approach straight. The combined control module spans 690 mm and the approach uses a separate #20509. Remove incompatible attachments before switching.
 - [#30361](https://www.carreraslots.com/slot-car/30361.html) replaces the pit sensor on #30356 without extending the pit. [#20603](https://carrera-toys.com/en-uk/products/20020603-shoulders-for-digital-narrow-section-6) uses two entries, two exits and two ends. Its schematic envelope uses the nominal 100 mm shoulder width on both transitions. Check physical clearance.

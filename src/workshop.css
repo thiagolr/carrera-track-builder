@@ -78,18 +78,32 @@
   margin-top: 10px;
 }
 .useBadge {
-  display: block;
-  font: 600 10px/1.35 system-ui;
-  color: #146454;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  padding: 3px 9px;
+  border-radius: 999px;
+  margin-top: 4px;
+  white-space: nowrap;
+  font: 700 11px/14px system-ui;
+  color: #fff;
+  background-color: #13735c;
 }
 .useBadge.u1 {
-  color: #275594;
+  background-color: #275da3;
 }
 .useBadge.u2 {
-  color: #7044a3;
+  background-color: #7044a3;
 }
 .useBadge.u3 {
-  color: #697787;
+  background-color: #526174;
+}
+.useBadge.u4 {
+  background-color: #965407;
+}
+.useBadge.u5 {
+  background-color: #096980;
 }
 .useFilter {
   font-size: 12px;
@@ -125,11 +139,4 @@
   padding: 10px;
   height: auto;
   white-space: normal;
-}
-
-.useBadge.u4 {
-  color: #8a5306;
-}
-.useBadge.u5 {
-  color: #275594;
 }

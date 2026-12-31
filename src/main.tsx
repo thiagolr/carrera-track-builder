@@ -121,6 +121,26 @@ function read() {
 const brandIcon =
   document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.href;
 
+function usageLabel(group: string) {
+  const index = useGroups.indexOf(group);
+  return (
+    locale === "en"
+      ? ["Direct", "Attach", "Auto", "Stock", "Measure", "Set"]
+      : ["Direta", "Encaixe", "Auto", "Estoque", "Medir", "Kit"]
+  )[index];
+}
+function UsageTag({ part }: { part: Part }) {
+  const group = usageGroup(part);
+  return (
+    <em
+      className={"useBadge u" + useGroups.indexOf(group)}
+      title={t(group)}
+      aria-label={t(group)}
+    >
+      {usageLabel(group)}
+    </em>
+  );
+}
 function App() {
   const [rowInput, setRowInput] = useState("4");
   const rows = Number(rowInput);
@@ -182,10 +202,8 @@ function App() {
     setWorkTab(tab);
     open("Instalação");
   }
-  const [stockUse, setStockUse] = useState("");
   const [stockSearch, setStockSearch] = useState("");
   function navigateCollection(next: CollectionView) {
-    setStockUse("");
     setStockSearch("");
     setView(next);
   }
@@ -306,7 +324,6 @@ function App() {
   const visibleStock = parts
     .filter(
       (a) =>
-        (!stockUse || usageGroup(a) === stockUse) &&
         (loose || stock[a.id] > 0) &&
         (a.name + " #" + a.id)
           .toLowerCase()
@@ -1210,19 +1227,6 @@ function App() {
                           onChange={(e) => setStockSearch(e.target.value)}
                         />
                       </label>
-                      <select
-                        className="useFilter"
-                        aria-label={t("Tipo de uso")}
-                        value={stockUse}
-                        onChange={(e) => setStockUse(e.target.value)}
-                      >
-                        <option value="">{t("Todos os tipos de uso")}</option>
-                        {useGroups.map((g) => (
-                          <option key={g} value={g}>
-                            {t(g)}
-                          </option>
-                        ))}
-                      </select>
                       {!loose &&
                         !Object.values(stock).some(Boolean) &&
                         !p.extras.length && (
@@ -1267,14 +1271,7 @@ function App() {
                                       : a.mount
                                         ? t("Conectar a #") + a.mount
                                         : ""}
-                                  <em
-                                    className={
-                                      "useBadge u" +
-                                      useGroups.indexOf(usageGroup(a))
-                                    }
-                                  >
-                                    {t(usageGroup(a))}
-                                  </em>
+                                  <UsageTag part={a} />
                                   {loose &&
                                     (stock[a.id] || 0) >
                                       (p.stock[a.id] || 0) && (
@@ -1427,8 +1424,8 @@ function App() {
                 >
                   <option value="">{t("Todos os tipos de uso")}</option>
                   {useGroups.map((g) => (
-                    <option key={g} value={g}>
-                      {t(g)}
+                    <option key={g} value={g} title={t(g)}>
+                      {usageLabel(g)}
                     </option>
                   ))}
                 </select>
@@ -1540,13 +1537,7 @@ function App() {
                               : a.mount
                                 ? "· #" + a.mount
                                 : ""}
-                          <em
-                            className={
-                              "useBadge u" + useGroups.indexOf(usageGroup(a))
-                            }
-                          >
-                            {t(usageGroup(a))}
-                          </em>
+                          <UsageTag part={a} />
                         </small>
                         {a.hairpin ? (
                           <span className="remainingQty">

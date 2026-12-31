@@ -76,6 +76,7 @@ header button:hover:not(:disabled) {
   background: #f2f4f8;
 }
 .brand {
+  color: #e22535;
   display: flex;
   align-items: center;
   font: bold italic 21px Arial;
@@ -88,7 +89,7 @@ header button:hover:not(:disabled) {
   margin-right: 0.35em;
 }
 .brand span {
-  color: #ff404c;
+  color: #192231;
 }
 .line {
   display: grid;
