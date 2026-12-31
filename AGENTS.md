@@ -92,3 +92,25 @@ Build a bilingual web app for planning Carrera slot car circuits. Users can reco
 - During generation, fit owned compatible curve shoulders automatically within collision and area limits. Show shoulders and available end pieces in previews and collection usage.
 - Fit and count shoulder end pieces only beside connected straight sections, never over a curve or at an unconnected end.
 - Allow individual attached shoulders to be selected and removed without deleting the host. Keep the red and white stripe pattern continuous along each connected shoulder run.
+
+## Library
+
+- Open My Collection on Tracks. Use a mosaic with geometry-based thumbnails, grouped by type with straights and curves first. Keep the editor sidebar for assembly.
+- Show owned Tracks, Cars and Sets in separate tabs. Use the main collection area for + Parts, + Sets, the car catalog and manual car entry. Keep car photos and quantities in the mosaic.
+
+## Four-lane sections
+
+- Build four-lane sections from two adjacent two-slot roadbeds using compatible catalog geometry. Keep their routes independent and join coincident parallel ends only at matching elevations.
+- Offer paired automatic 2 → 4 → 2 straight expansions on Digital 132 and 124. Count both #30350 and #30351 plus center straights and mark schematic outer route lengths as estimates.
+- Allow users to set and resize the four-lane center in pairs of #20509 straights. Show center and overall lengths separately and preserve closed circuits.
+- Support curves within automatic four-lane sections using concentric catalog radius pairs. Preserve individual slot lengths, route identities, stock counts and downstream joints.
+- In Digital 132 and Digital 124 generation, offer an optional mixed four-lane section with automatic or specified straight-pair count. Include both transitions, straights and concentric curves in each enabled suggestion. Reserve their stock and validate the complete circuit.
+- Let users specify the exact number of mixed four-lane sections per generated circuit. Apply the straight-pair count to each section and report aggregate kit and piece usage. Preserve the requested count under stock and area constraints.
+- Offer varied four-lane sections when generating two or more. Every varied result must differ in straight counts and curve sequences within that circuit. Treat the pair count as a maximum in this mode and show each center length and bend sequence in the preview.
+
+## Famous tracks
+
+- Keep original two-lane circuit profiles separate from catalog geometry. Label adaptations clearly and validate them through the standard planner before applying.
+- Prefer validated map-based approximations for real circuits. Identify compact interpretations separately and preserve attribution and dataset licenses.
+- Keep supplied GT7 variants separate and prefer the smallest normalized outline error when no stock maximization or target length takes priority.
+- For famous tracks, prefer catalog-backed multi-radius curves (15°, 30° and 60°) and fractional straights. Avoid artificial zigzags. Preserve genuine esses and validate closure and stock before previewing each option.

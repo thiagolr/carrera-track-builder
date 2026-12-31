@@ -1018,8 +1018,408 @@ aside {
   font-size: 12px;
 }
 
-.railReport { margin-bottom: 16px; }
-.railReport table { width: 100%; font-size: 13px; margin: 8px 0; font-variant-numeric: tabular-nums; }
-.railReport th, .railReport td { text-align: right; padding: 4px 0; }
-.railReport th:first-child { text-align: left; }
-.railReport small { color: #526079; }
+.railReport {
+  margin-bottom: 16px;
+}
+.railReport table {
+  width: 100%;
+  font-size: 13px;
+  margin: 8px 0;
+  font-variant-numeric: tabular-nums;
+}
+.railReport th,
+.railReport td {
+  text-align: right;
+  padding: 4px 0;
+}
+.railReport th:first-child {
+  text-align: left;
+}
+.railReport small {
+  color: #526079;
+}
+.partPane {
+  display: contents;
+}
+.catalog + section {
+  display: none;
+}
+aside.catalog {
+  position: static;
+  width: 100%;
+  background: #eef1f6;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: 0 2vw 18px;
+  gap: 16px;
+  box-shadow: none;
+}
+.catalogBar,
+.catalogBar strong,
+.catalog h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.catalogBar {
+  grid-column: 1/-1;
+  justify-content: space-between;
+  padding-top: 16px;
+}
+.catalogBar strong {
+  font-size: 19px;
+  background: none;
+  color: inherit;
+  padding: 0;
+}
+.catalog .inventoryPane {
+  background: white;
+  padding: 18px;
+  border-radius: 15px;
+  overflow: auto;
+  border: var(--border);
+  min-width: 0;
+}
+.catalog .partPane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.catalog h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+.catalog h3 svg {
+  color: var(--red);
+}
+.catalog .search {
+  flex: none;
+}
+.packPane p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #526079;
+}
+.packPane small {
+  display: block;
+}
+.packPane .row {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.packPane .row b {
+  flex: 1;
+  min-width: 125px;
+}
+.packList {
+  display: grid;
+  gap: 12px;
+  align-items: start;
+  margin-top: 14px;
+}
+.packList .boxCard {
+  margin: 0;
+}
+.asideTitle button:last-child {
+  margin-left: auto;
+}
+.catalogBar span {
+  margin-right: auto;
+  color: #637188;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.catalog .inventoryPane {
+  padding: 0;
+  overflow: hidden;
+  gap: 0;
+}
+.collectionNav,
+.collectionNav nav,
+.stockActions,
+.stockTools,
+.carControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.collectionNav,
+.stockTools {
+  justify-content: space-between;
+  padding: 0 20px;
+  border-bottom: var(--border);
+}
+.collectionNav nav button {
+  padding: 18px 16px;
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+  color: #58667a;
+}
+.collectionNav nav button[aria-pressed="true"] {
+  color: var(--red);
+  border-color: currentColor;
+}
+.stockActions button {
+  background: #edf2f8;
+  color: #1e3858;
+}
+.stockActions button[aria-pressed="true"] {
+  background: #203049;
+  color: white;
+}
+.collectionBody {
+  padding: 16px 20px;
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+.collectionBody p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #526079;
+  margin: 0 0 12px;
+}
+.collectionBody .search {
+  margin-bottom: 10px;
+}
+.stockTools {
+  border-top: var(--border);
+  border-bottom: 0;
+  padding-block: 5px;
+  flex-wrap: wrap;
+}
+.stockTools button {
+  font-size: 12px;
+  color: #526079;
+}
+.stockRows,
+.garage .carGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 175px), 1fr));
+  gap: 10px;
+}
+.stockEntry {
+  display: contents;
+}
+.stockRows > :not(.stockItem),
+.stockRows h4 {
+  grid-column: 1/-1;
+}
+.stockRows h4 {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: #35445a;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.stockRows h4:after {
+  content: "";
+  height: 1px;
+  background: #e1e6ec;
+  flex: 1;
+}
+.stockRows .stockItem,
+.garage .carCard {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  gap: 5px;
+  border: 0;
+  border-radius: 11px;
+  padding: 12px;
+  background: #eff3f8;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.stockItem > span,
+.garage .carCard strong {
+  font-weight: 600;
+  line-height: 1.4;
+  flex: 1;
+  background: none;
+  color: inherit;
+  padding: 0;
+}
+.stockItem small {
+  display: block;
+  color: #65738a;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.stockItem > b {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: white;
+  color: #146441;
+  border-radius: 7px;
+  padding: 5px 8px;
+  box-shadow: 0 1px 5px #0001;
+}
+.partImage,
+.garage .carPhoto {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100px;
+  aspect-ratio: auto;
+}
+.garage .carPhoto {
+  background: white;
+  border-radius: 8px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+}
+.garage .carPhoto img {
+  min-height: 0;
+}
+.partImage > svg {
+  height: 100%;
+  width: 100%;
+}
+.partImage > svg.lucide {
+  width: 36px;
+  height: 36px !important;
+  color: #60718a;
+}
+.stockItem .qty,
+.carCard .qty {
+  background: white;
+  align-self: center;
+  margin-top: 4px;
+}
+.carControls {
+  justify-content: space-between;
+  gap: 2px;
+}
+.carControls button {
+  padding: 6px;
+}
+.carActions {
+  display: flex;
+  justify-content: flex-end;
+}
+.garage summary {
+  cursor: pointer;
+  color: #245690;
+  font-weight: 600;
+  margin: 8px 0 16px;
+}
+.garage form {
+  max-width: 600px;
+}
+.packList {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+.packPane .boxPhoto {
+  height: 155px;
+}
+.stockRows form,
+.stockRows > .row {
+  flex-wrap: wrap;
+}
+.stockRows form input {
+  max-width: 100%;
+}
+@media (max-width: 700px) {
+  aside.catalog {
+    padding: 0 8px 8px;
+    gap: 8px;
+  }
+  .catalogBar {
+    padding-top: 8px;
+  }
+  .catalogBar strong {
+    font-size: 15px;
+  }
+  .catalogBar span {
+    display: none;
+  }
+  .catalogBar .primary {
+    padding: 8px;
+    font-size: 12px;
+  }
+  .collectionNav,
+  .stockTools {
+    padding: 0 6px;
+    gap: 2px;
+  }
+  .collectionNav nav,
+  .stockActions {
+    gap: 2px;
+  }
+  .collectionNav nav button {
+    padding: 14px 6px;
+    font-size: 12px;
+  }
+  .stockActions button {
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+  .collectionBody {
+    padding: 10px;
+  }
+  .stockRows,
+  .garage .carGrid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 143px), 1fr));
+    gap: 6px;
+  }
+  .stockRows .stockItem,
+  .garage .carCard {
+    padding: 8px;
+  }
+  .stockTools button {
+    font-size: 11px;
+    padding: 5px;
+  }
+  .stockItem .qty button {
+    padding: 5px;
+  }
+  .carControls input {
+    width: 32px;
+  }
+}
+@media (max-width: 365px) {
+  .collectionNav {
+    flex-wrap: wrap;
+  }
+  .stockActions {
+    margin-left: auto;
+    padding: 4px;
+  }
+}
+
+form.expansionLength {
+  display: block;
+  margin-bottom: 0;
+}
+.expansionLength p {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #51627b;
+}
+.expansionLength .primary {
+  width: 100%;
+  justify-content: center;
+}
+.expansionLength .row b {
+  white-space: nowrap;
+}
+
+.bendTools {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  margin: 8px 0;
+}
+.bendTools label {font-size:13px;display:grid;gap:5px}
+.bendTools select {width:100%;min-width:0}
+.bendTools button,.bendList button {background:#e9f2ff;color:#154f9c;justify-content:center;font-size:13px;padding:8px}
+.bendList {display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.bendPreview {width:100%;height:126px;display:block;background:#f3f7fc;border-radius:8px}
+.expansionLength .row b {white-space:normal;text-align:right;max-width:58%}

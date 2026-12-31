@@ -18,7 +18,9 @@ try {
         }),
       );
       page.on("pageerror", (e) => console.error(e));
-      await page.addInitScript(() => localStorage.setItem("trackbuilder.language", "pt-BR"));
+      await page.addInitScript(() =>
+        localStorage.setItem("trackbuilder.language", "pt-BR"),
+      );
       await page.goto(
         width === 390
           ? new URL("./dist/CarreraTrackBuilder.html", import.meta.url).href
@@ -32,29 +34,48 @@ try {
         "Circuito fechado",
       );
       await page.locator(".collection").click();
-      const openCars = () => page.locator("article").getByText(/^Carros \(/).click();
+      const openCars = () =>
+        page.locator(".collectionNav nav button").nth(1).click();
       await openCars();
-      await page.getByPlaceholder("Buscar carro por nome ou código").fill("30793");
+      await page.locator(".carActions button").click();
+      await page
+        .getByPlaceholder("Buscar carro por nome ou código")
+        .fill("30793");
       await page.locator(".carCard button").click();
-      await page.waitForFunction(()=>document.querySelector(".carCard img")?.naturalWidth>0);
-      await page.getByText(/Cadastro manual/).first().click();
-      await page.locator(".row .carPhoto").waitFor();
-      await page.locator("article [aria-label^='Excluir']").click();
+      await page.waitForFunction(
+        () => document.querySelector(".carCard img")?.naturalWidth > 0,
+      );
+      await openCars();
+      await page.locator(".stockItem .carPhoto").waitFor();
+      await page.locator(".garage [aria-label^='Excluir']").click();
+      await page.locator(".carActions button").click();
+      await page.locator(".garage summary").click();
       await page.getByLabel("Modelo do carro").fill("GT teste");
       await page.getByLabel("Código do carro").fill("0012");
       await page.getByLabel("Quantidade de carros").fill("2");
       await page.getByText("Adicionar carro").click();
+      await openCars();
       await page.getByText("#0012").waitFor();
       await page.reload();
       await page.locator(".collection").click();
       await openCars();
-      await page.getByText(/Cadastro manual/).first().click();
-      assert.equal(await page.locator(".qty input").inputValue(),"2");
-      assert.ok(await page.locator("article").evaluate(el=>el.scrollWidth<=el.clientWidth));
+
+      assert.equal(await page.locator(".qty input").inputValue(), "2");
+      assert.ok(
+        await page
+          .locator(".garage")
+          .evaluate((el) => el.scrollWidth <= el.clientWidth),
+      );
       await page.getByLabel("Excluir GT teste").click();
-      await page.getByText("Voltar ao catálogo").click();
-      await page.locator("article").getByText("Minha coleção").click();
-      await page.locator(".qty button").nth(1).click();
+      await page.locator(".stockActions button").first().click();
+      assert.deepEqual(
+        (await page.locator(".stockRows h4").allTextContents()).slice(0, 2),
+        ["Retas", "Curvas"],
+      );
+      assert.ok(
+        await page.locator(".stockItem .partImage svg").first().isVisible(),
+      );
+      await page.locator(".stockRows .qty button").nth(1).click();
       await page.keyboard.press("Escape");
       await page.reload();
       assert.equal(await page.locator(".collection b").textContent(), "1");
@@ -124,23 +145,31 @@ try {
         "Circuito fechado",
       );
       await page.locator(".collection").click();
-      await page.locator("article").getByText("Caixas e sets").click();
+      assert.equal(await page.locator(".packPane").count(), 0);
+      await page.locator(".addSets").click();
       await page
         .getByPlaceholder("Buscar set por nome ou código")
         .fill("20030367");
       await page.locator(".boxCard .qty button").last().click();
+      assert.equal(await page.locator("article").count(), 0);
+      assert.equal(await page.locator(".stockRows").count(), 0);
+      await page.locator(".collectionNav nav button").nth(2).click();
+      assert.equal(await page.locator(".boxCard").count(), 1);
+      assert.equal(await page.locator(".packPane .search").count(), 0);
       assert.ok(
         await page
-          .locator("article")
+          .locator(".packPane")
           .evaluate((el) => el.scrollWidth <= el.clientWidth),
       );
       await page.reload();
       assert.equal(await page.locator(".collection b").textContent(), "7");
       await page.locator(".collection").click();
-      await page.locator("article").getByText("Caixas e sets").click();
+      assert.equal(await page.locator(".packPane").count(), 0);
+      await page.locator(".addSets").click();
       await page.getByText("+ Cadastrar caixa personalizada").click();
       await page.getByPlaceholder("Nome ou código da caixa").fill("Teste");
-      await page.locator(".qty button").nth(1).click();
+      await page.locator(".packPane .qty button").nth(1).click();
+
       await page.getByText("Adicionar caixa", { exact: true }).click();
       assert.equal(await page.locator(".collection b").textContent(), "8");
       await page.keyboard.press("Escape");
@@ -157,7 +186,15 @@ try {
       ]);
       const file = await download.path();
       assert.deepEqual(JSON.parse(await readFile(file, "utf8")), before);
-      await page.locator(".qty button").nth(1).click();
+      await page.locator(".stockActions button").first().click();
+      assert.deepEqual(
+        (await page.locator(".stockRows h4").allTextContents()).slice(0, 2),
+        ["Retas", "Curvas"],
+      );
+      assert.ok(
+        await page.locator(".stockItem .partImage svg").first().isVisible(),
+      );
+      await page.locator(".stockRows .qty button").nth(1).click();
       assert.notDeepEqual(await saved(), before);
       await page.keyboard.press("Escape");
       await page.locator('[title="Configurações"]').click();
@@ -166,7 +203,8 @@ try {
       await page.waitForSelector("article", { state: "hidden" });
       assert.deepEqual(await saved(), before);
       await page.locator(".collection").click();
-      await page.locator("article").getByText("Caixas e sets").click();
+      assert.equal(await page.locator(".packPane").count(), 0);
+      await page.locator(".addSets").click();
       const setSearch = page.getByPlaceholder("Buscar set por nome ou código");
       for (const code of [
         "30021",
@@ -191,7 +229,7 @@ try {
         assert.ok(await image.isVisible());
         assert.ok(
           await page
-            .locator("article")
+            .locator(".packPane")
             .evaluate((el) => el.scrollWidth <= el.clientWidth),
         );
       }
@@ -208,9 +246,13 @@ try {
       assert.equal(await page.locator(".collection b").textContent(), "37");
       await page.locator(".collection").click();
       await openCars();
-      await page.getByText("Meus carros (2) · Cadastro manual").click();
-      assert.equal(await page.locator(".row .carPhoto").count(),2);
-      assert.ok(await page.locator("article").evaluate(el=>el.scrollWidth<=el.clientWidth));
+      assert.equal(await page.locator("article").count(), 0);
+      assert.equal(await page.locator(".stockItem .carPhoto").count(), 2);
+      assert.ok(
+        await page
+          .locator(".garage")
+          .evaluate((el) => el.scrollWidth <= el.clientWidth),
+      );
       await page.close();
     }
   } finally {
@@ -219,4 +261,3 @@ try {
 } finally {
   await server.close();
 }
-

@@ -88,3 +88,50 @@ Curve guardrails extend onto connected, aligned straight edges in the editor and
 Select a track piece and choose a side. Open **Parts used** to compare lengths and supports with inventory. The calculation follows the nominal edge, including shoulders, and excludes cutting waste. Each open run needs two end caps. Closed runs use one connector at the closure. The cutting estimate consumes continuous 3 m kit strips before 20 m rolls, adding a connector only where a strip ends inside a run. The [#85220 kit](https://gtslotcars.com/85220-carrera-red-white-guardrail-approx-10ft-1-24-slot-car-track-accessory/) includes 12 caps and 6 connectors. Only available fittings are drawn. Green bars mark available supports, distributed evenly per run in allocation order. Red dots mark caps and blue dots mark splices. Missing fittings do not remove the rail. Changes in edge offset split runs. Each continuous run on each side uses an estimated eight supports per meter, rounded up with a minimum of two. This planning assumption uses the [#85220 kit contents](https://www.pendleslotracing.co.uk/carrera-guardrail-set.html), also listed by [Modellbau Ostheimer](https://www.modellbau-ostheimer.de/P007410/carrera-evolution-exclusiv-85220-leitplanken). Actual mounting positions may vary.
 
 Each #85220 inventory unit represents a full 3 m kit with 24 supports. Kits are allocated first, then 20 m rolls (#85509) and individual supports (#85219). Record only additional loose supports separately. The report pools stock across runs and assumes full rolls before cutting. Stock comparisons require compatible catalog entries.
+
+## Four-lane sections
+
+Select a piece and choose **4 lanes** to add a parallel roadbed on the left or right in the direction of travel. The editor enters free mode. Repeat on neighboring original pieces to extend the section. Matching ends on the same level connect automatically. For example, one outer pair of R2 30° curves follows an R1 60° bend. Each roadbed has its own two slots and measurements. Open ends remain independent until connected. This operation does not create a two-to-four-lane junction.
+
+### Automatic 2 → 4 → 2
+
+On Digital 132 and Digital 124, select an open output or any of five consecutive bare #20509 straights on one level. Choose **4 lanes → Automatic · 2 → 4 → 2**. Replacement takes priority over extension. For a longer center, choose **4 lanes → Length and curves…** and enter 1–123 pairs of #20509 straights. Each pair adds 345 mm. To resize an existing expansion, select it and click its four-lane length. Closed circuits need adjacent bare straights on the same level for growth and recover straights when shortened. Open tracks can move the downstream section. You can also convert a parallel run with two spare host straights at each end. The editor recenters the two roads and treats the result as a single movable assembly. Undo restores the original pieces.
+
+The [paired chicanes](https://www.carreraslots.com/slot-car/30350.html) use one [left kit #30350](https://www.slotfun.de/Schienen-Zubehoer-Carrera/Digital-132/124-Zubehoer/Sonstiges-Zubehoer/Carrera-Digital-132-124-Engstelle-links-4-teilig-30350%3A%3A9136.html) and one [right kit #30351](https://slotcardatenbank.de/set/30351_545/918255556.pdf), plus two #20509 per center row. The editor stores the pair under #30350 and counts both kits. The four standard straight lengths of the kits are split equally between entry and exit in the schematic. The tapered outlines and smooth outer slot paths are planning approximations. Check clearance on the physical track. **Use outer lanes** switches both routes together. Each returns to its own lane. Keep the lap counter on the two-lane section.
+
+### Curves within an expansion
+
+Choose **Length and curves…** or click the length of an existing expansion. Pick R1/R2, R2/R3 or R3/R4 and the number of straight pairs before the turn. Add left or right 30° bends in travel order. Three at the same position form a 90° turn. Position zero precedes all center straights. A curved center can have zero straight pairs. The editor supports up to 24 bends per assembly.
+
+The two roadbeds use adjacent catalog radii. Each 30° bend uses one piece per roadbed except R4, which uses two 15° pieces. The preview measures the axis between roadbeds. Route lengths use each slot radius and the selected transition paths. On open tracks the downstream section rotates and translates with the exit. Open a closed circuit before changing the exit pose.
+
+### Generating a four-lane section
+
+On Digital 132 or Digital 124, enable **4 lanes with straights and curves** in **Generate track**. Choose 1–10 **4-lane sections** (default 1). Each suggestion includes exactly that many highlighted 2 → 4 → 2 sections. Leave **Pairs per section** blank for automatic sizing or enter 1–123 pairs per section. For example, three sections with two pairs each consume 12 standard straights, three #30350 kits and three #30351 kits, plus the curves and the rest of the track. This count excludes the two transition kits and the ordinary two-lane return leg. Classic circuits use concentric turns distributed around the circuit. Technical and figure-eight layouts use counter-turns. The search reserves both kits and the center pieces for every section before filling the rest of a stock-limited circuit. Area limits, required parts, target length, seed and the normal closure checks still apply. The additional digital modules option is independent.
+
+### Varying sections within one circuit
+
+With two or more four-lane sections, enable **Vary lengths and curves**. The pairs field becomes a per-section maximum (2–123, automatic up to 8 when blank). Each result uses at least two different straight counts and two different bend sequences. Larger circuits can repeat a combination. Leave the option off to keep the same pair count throughout the circuit.
+
+The preview lists each section in traversal order. Its length follows the central axis between the two transitions and excludes both transitions. Arrows show turn direction, angle and inner/outer radius pair. Classic layouts balance different radii around the loop. Technical and figure-eight layouts can also use two-lane counter-turns to match the displacement of a four-lane section. These return legs require additional space and stock.
+
+## Famous tracks
+
+In Generate track, enable Famous tracks and choose a venue. The [2026 F1 calendar](https://www.formula1.com/en/racing/2026) and [GT7 location list](https://www.gran-turismo.com/us/gt7/tracklist/) identify the groups. Shared venues use the same routes. Real venues use one two-lane configuration each, such as the Daytona oval or Nürburgring GP. They do not reproduce a specific season or elevation profile.
+
+For 41 real venues, a bidirectional beam search fitted sequences to equally spaced samples of projected centerlines at several sizes. S denotes a 345 mm straight, L and R a 60° R1 bend. The planner combines consecutive runs, tries equivalent parts and checks closure, overlap, stock and area. The multi-radius routes below take priority. Suzuka and Autumn Ring start on the elevated crossing. The original compact profiles remain available when no map fit works or no map exists.
+
+- [29 fitted routes by venue](src/traces.json) derived from [Tomislav Bacinger's GeoJSON](https://github.com/bacinger/f1-circuits), [MIT license](src/F1-LICENSE.txt).
+- [12 additional venues](src/openTraces.json) derived from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), via [OpenTrackData](https://github.com/chendo/opentrackdata) for ten and directly for Goodwood and Willow Springs. This separate derived dataset is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+
+- [27 GT7 configurations](src/gtTraces.json) adapted from the user-supplied GT ENG!NE PNG maps in tracks.zip. The 20 locations include seven additional variants. Autumn Ring adds 12 fitted sizes from the user-supplied [StrategyWiki GT5 SVG](https://strategywiki.org/wiki/File:GT5_Circuit_Autumn_Ring.svg). It uses the classic layout and starts on the elevated crossing. The images are excluded from the build.
+
+For multi-radius fits and the supplied maps, candidate outlines are sampled at 256 positions, centered and normalized. The stored error compares the outline and the piece sequence after cyclic alignment and rotation. Smaller errors rank first by default. The preview tries the fitted orientation before other table rotations. This comparison measures the overall silhouette, not driving direction, elevation or start line accuracy. The two simple ovals use straight runs and semicircles.
+
+### Multi-radius fits
+
+The [precomputed fits](src/smoothTraces.json) cover 69 distinct configurations. S, T and Q denote standard, one-third and quarter straights. A, B, C, D and E denote R1/60°, R1/30°, R2/30°, R3/30° and R4/15°. Uppercase bends turn right and lowercase bends turn left. The generator reads dimensions from the active catalog and combines adjacent straight or same-radius runs before allocating stock.
+
+An offline bidirectional beam search followed the reference outlines from both directions. It penalized rapid turn reversals, varied radii and straight lengths to align the two halves, and filtered candidates through the editor. The stored angle aligns each preview to the reference or the earlier preview orientation. Each fit separates opposite bends with at least two quarter-straight lengths (172.5 mm). If no multi-radius fit passes the constraints, the planner tries legacy fits without adjacent opposite R1 turns, then schematic profiles. Tight parallel runs may need extra separation, particularly in Baku. Elevations require physical supports.
+
+The same data sources and licenses listed above apply to their respective configurations in smoothTraces.json. Entries for the 12 OpenStreetMap venues remain available under ODbL 1.0.

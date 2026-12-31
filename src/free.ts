@@ -1,5 +1,12 @@
-import { layout, point, fits, type Step, type Pose } from "./engine";
-import { family, type Profile, type Part } from "./catalog";
+import {
+  assemblyPart,
+  layout,
+  point,
+  fits,
+  type Step,
+  type Pose,
+} from "./engine";
+import { type FourBend, family, type Profile, type Part } from "./catalog";
 export type Placement = Pose & { next: number | null };
 export type Board = {
   line: string;
@@ -78,7 +85,7 @@ function geometry(b: Board) {
   const parts = family(b.line, b.profile).parts;
   return b.steps.map((s) => {
     const p = parts.find((a) => a.id === s.id)!;
-    return s.attachments?.includes("30341") ? { ...p, l: p.l + 345 } : p;
+    return assemblyPart(p, s);
   });
 }
 export function validBoard(b: Board) {
@@ -179,4 +186,265 @@ export function snap(b: Board, ids: number[], radius: number) {
     }
   }
   return { free, marks };
+}
+
+// Offset one physical roadbed. A wider bend may need several smaller arcs.
+export function parallelSection(b: Board, index: number, side: -1 | 1) {
+  const { parts, w } = family(b.line, b.profile);
+  const source = geometry(b)[index];
+  const { dir, elevated, guardrail } = b.steps[index];
+  if (guardrail === "both" || guardrail === (side === -1 ? "left" : "right"))
+    return null;
+  const offset = side * w;
+  const target = parts.find((p) =>
+    source.r
+      ? !source.l &&
+        !source.hairpin &&
+        !p.l &&
+        !p.hairpin &&
+        !p.exit &&
+        p.r > 0 &&
+        p.r === source.r - dir * offset &&
+        p.angle > 0 &&
+        source.angle % p.angle === 0
+      : p.l === source.l &&
+        !p.r &&
+        p.category === "Retas" &&
+        !p.fixed &&
+        !p.exit &&
+        !p.mount,
+  );
+  if (!target) return null;
+  const count = source.r ? source.angle / target.angle : 1;
+  const steps = [...b.steps];
+  const free = [...b.free];
+  let at = point(b.free[index], source, dir, 0, offset);
+  const ids: number[] = [];
+  for (let i = 0; i < count; i++) {
+    ids.push(steps.length);
+    steps.push({ id: target.id, dir, elevated });
+    free.push({ ...at, next: i + 1 < count ? steps.length : null });
+    at = point(at, target, dir);
+  }
+  const result = { ...b, steps, free };
+  // Only join coincident ports at the same level.
+  const open = ports(result);
+  for (const end of open.filter((e) => ids.includes(e.i))) {
+    const match = open.find(
+      (e) =>
+        !ids.includes(e.i) &&
+        e.out !== end.out &&
+        !!steps[e.i].elevated === !!elevated &&
+        fits(e.at, end.at),
+    );
+    if (match) {
+      const [out, input] = end.out ? [end, match] : [match, end];
+      free[out.i] = { ...free[out.i], next: input.i };
+    }
+  }
+  return result;
+}
+
+function replaceRoad(
+  b: Board,
+  step: Step,
+  span: number[],
+  extra: number[] = [],
+) {
+  const removed = new Set([...span.slice(1), ...extra]);
+  const keep = b.steps.map((_, i) => i).filter((i) => !removed.has(i));
+  const index = keep.indexOf(span[0]);
+  const steps = keep.map((i) => (i === span[0] ? step : b.steps[i]));
+  const free = keep.map((i) => {
+    const next = b.free[i === span[0] ? span[span.length - 1] : i].next;
+    return { ...b.free[i], next: next === null ? null : keep.indexOf(next) };
+  });
+  return { board: { ...b, steps, free }, index };
+}
+
+// Replace five connected standard straights, or extend an open output.
+// Remap every explicit joint, including the closing joint of a loop.
+export function expandRoad(b: Board, selected: number) {
+  if (!["Digital 132", "Digital 124"].includes(b.line)) return null;
+  const group = groups(b.free).find((ids) => ids.includes(selected));
+  if (!group) return null;
+  const elevated = b.steps[selected].elevated;
+  const step: Step = { id: "30350", dir: 1, elevated };
+  const plain = (i: number) => {
+    const s = b.steps[i];
+    return (
+      s.id === "20509" &&
+      !s.guardrail &&
+      !s.attachments?.length &&
+      !!s.elevated === !!elevated
+    );
+  };
+  const replace = (span: number[], extra: number[] = []) =>
+    replaceRoad(b, { ...step, fourSpan: span.length - 4 }, span, extra);
+  // A detached parallel straight run can become the middle of the expansion.
+  // Require two bare host straights before and after it for the paired kits.
+  const sections = groups(b.free);
+  const { w, parts } = family(b.line);
+  const road = parts.find((p) => p.id === "20509")!;
+  for (const extra of sections) {
+    if (
+      extra.length > 123 ||
+      !extra.every(plain) ||
+      b.free[extra.at(-1)!].next !== null
+    )
+      continue;
+    for (const host of sections) {
+      if (
+        host === extra ||
+        host.length < extra.length + 4 ||
+        (!host.includes(selected) && !extra.includes(selected))
+      )
+        continue;
+      const loop = b.free[host.at(-1)!].next === host[0];
+      for (let k = 0; k < host.length; k++) {
+        const span = (loop ? host.concat(host) : host).slice(
+          k,
+          k + extra.length + 4,
+        );
+        if (
+          span.length !== extra.length + 4 ||
+          !span.every(plain) ||
+          (!span.includes(selected) && !extra.includes(selected))
+        )
+          continue;
+        if (
+          [-w, w].some((offset) =>
+            extra.every((id, j) =>
+              fits(b.free[id], point(b.free[span[j + 2]], road, 1, 0, offset)),
+            ),
+          )
+        )
+          return replace(span, extra);
+      }
+    }
+  }
+  const start = group.indexOf(selected);
+  const closed = b.free[group.at(-1)!].next === group[0];
+  for (let back = 0; back < 5; back++) {
+    if (
+      group.length < 5 ||
+      (!closed && (start < back || start - back + 5 > group.length))
+    )
+      continue;
+    const span = Array.from(
+      { length: 5 },
+      (_, i) => group[(start - back + i + group.length) % group.length],
+    );
+    if (span.every(plain)) return replace(span);
+  }
+  const outlet = ports(b).find((q) => q.i === selected && q.out);
+  if (!outlet) return null;
+  const index = b.steps.length;
+  const free = [...b.free, { ...outlet.at, next: null }];
+  free[selected] = { ...free[selected], next: index };
+  return { board: { ...b, steps: [...b.steps, step], free }, index };
+}
+
+// Resize the center without changing either transition. Prefer replacing
+// adjacent straights so a connected circuit keeps its existing footprint.
+export function resizeExpansion(
+  b: Board,
+  index: number,
+  rows: number,
+  bends: FourBend[] = b.steps[index]?.fourBends ?? [],
+) {
+  const step = b.steps[index];
+  if (
+    step?.id !== "30350" ||
+    !Number.isInteger(rows) ||
+    rows < (bends.length ? 0 : 1) ||
+    rows > 123 ||
+    bends.length > 24 ||
+    bends.some((v) => v.after > rows)
+  )
+    return null;
+  const delta = rows - (step.fourSpan ?? 1);
+  const updated = {
+    ...step,
+    fourSpan: rows,
+    fourBends: bends.length ? bends : undefined,
+  };
+  const ids = groups(b.free).find((group) => group.includes(index))!;
+  const pos = ids.indexOf(index);
+  const closed = b.free[ids.at(-1)!].next === ids[0];
+  const next = b.free[index].next;
+  if (step.fourBends?.length || bends.length) {
+    const base = family(b.line).parts.find((v) => v.id === step.id)!;
+    const from = point(b.free[index], assemblyPart(base, step), step.dir);
+    const to = point(b.free[index], assemblyPart(base, updated), step.dir);
+    if (closed && !fits(from, to)) return null;
+    const steps = [...b.steps];
+    steps[index] = updated;
+    const free = closed ? b.free : rigid(b.free, ids.slice(pos + 1), from, to);
+    return { board: { ...b, steps, free }, index };
+  }
+  const road = family(b.line).parts.find((p) => p.id === "20509")!;
+  const bare = (id: number) => {
+    const s = b.steps[id];
+    return (
+      s?.id === "20509" &&
+      !s.guardrail &&
+      !s.attachments?.length &&
+      !!s.elevated === !!step.elevated
+    );
+  };
+  if (delta > 0) {
+    const span = [index];
+    for (const direction of [1, -1]) {
+      for (let j = 1; j < ids.length && span.length <= delta; j++) {
+        const k = pos + j * direction;
+        const id = ids[closed ? (k + ids.length) % ids.length : k];
+        if (!bare(id) || span.includes(id)) break;
+        if (direction === 1) span.push(id);
+        else span.unshift(id);
+      }
+    }
+    if (span.length === delta + 1) return replaceRoad(b, updated, span);
+    if (closed) return null;
+  }
+  const steps = [...b.steps],
+    free = [...b.free];
+  steps[index] = updated;
+  if (delta < 0 && closed) {
+    const size = -delta;
+    const remap = (id: number | null) =>
+      id === null || id <= index ? id : id + size;
+    const fillers = Array.from({ length: size }, () => ({
+      id: road.id,
+      dir: 1,
+      elevated: step.elevated,
+    }));
+    steps.splice(index + 1, 0, ...fillers);
+    free.forEach(
+      (node, i) =>
+        (free[i] = {
+          ...node,
+          next: i === index ? index + 1 : remap(node.next),
+        }),
+    );
+    free.splice(
+      index + 1,
+      0,
+      ...fillers.map((_, j) => ({
+        ...point(b.free[index], { ...road, l: road.l * (rows + 4 + j) }, 1),
+        next: j + 1 === size ? remap(next) : index + 2 + j,
+      })),
+    );
+  } else if (delta) {
+    // Translate the downstream section as a rigid body on open tracks.
+    const at = free[index];
+    const moved = rigid(
+      free,
+      ids.slice(pos + 1),
+      at,
+      point(at, { ...road, l: road.l * delta }, 1),
+    );
+    return { board: { ...b, steps, free: moved }, index };
+  }
+  return { board: { ...b, steps, free }, index };
 }

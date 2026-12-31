@@ -4,10 +4,12 @@ import { boxes, carsInBox } from "./boxes";
 import type { Project } from "./data";
 import { family } from "./catalog";
 export function Boxes({
+  collectionOnly,
   p,
   edit,
   quantity,
 }: {
+  collectionOnly: boolean;
   p: Project;
   edit: (patch: Partial<Project>) => void;
   quantity: (n: number, update: (n: number) => void) => React.ReactNode;
@@ -97,7 +99,7 @@ export function Boxes({
         remove: undefined,
       })),
   ]
-    .filter((b) => !owned || b.q > 0)
+    .filter((b) => (!collectionOnly && !owned) || b.q > 0)
     .filter((b) =>
       (
         b.name +
@@ -111,89 +113,104 @@ export function Boxes({
     );
   return (
     <>
-      <p>
-        {p.line}{" "}
-        {t(
-          "· Ajuste a quantidade de caixas para somar ou retirar peças e carros da coleção. Só os componentes listados entram no estoque.",
-        )}
-      </p>
-      <label className="search">
-        <input
-          placeholder={t("Buscar set por nome ou código ou ano")}
-          value={search}
-          onChange={(e) => filter(e.target.value)}
-        />
-      </label>
-      <div className="row">
-        <label>
-          <input
-            type="checkbox"
-            checked={owned}
-            onChange={(e) => showOwned(e.target.checked)}
-          />{" "}
-          {t("Só minhas caixas")}
-        </label>
-        <span>
-          {list.length} {t("resultado(s)")}
-        </span>
-      </div>
-      {parts.length > 0 && (
-        <button className="example" onClick={() => create(true)}>
-          {t("+ Cadastrar caixa personalizada")}
-        </button>
-      )}
-      {list.map((b, i) => (
-        <div className="boxCard" key={b.id || i}>
+      {!collectionOnly && (
+        <>
+          {" "}
+          <p>
+            {p.line}{" "}
+            {t(
+              "· Ajuste a quantidade de caixas para somar ou retirar peças e carros da coleção. Só os componentes listados entram no estoque.",
+            )}
+          </p>
+          <label className="search">
+            <input
+              placeholder={t("Buscar set por nome ou código ou ano")}
+              value={search}
+              onChange={(e) => filter(e.target.value)}
+            />
+          </label>
           <div className="row">
-            <b>
-              {b.name}
-              <small>
-                {b.id ? (
-                  <a href={b.source} target="_blank" rel="noreferrer">
-                    #{b.id} · {b.year && b.year + " · "}
-                    {t("Fonte")}
-                  </a>
-                ) : (
-                  t("Personalizada")
-                )}
-                {b.manual && (
-                  <>
-                    {" "}
-                    ·{" "}
-                    <a href={b.manual} target="_blank" rel="noreferrer">
-                      {t("Referência adicional")}
-                    </a>
-                  </>
-                )}
-              </small>
-            </b>
-            {quantity(b.q, b.set)}
+            <label>
+              <input
+                type="checkbox"
+                checked={owned}
+                onChange={(e) => showOwned(e.target.checked)}
+              />{" "}
+              {t("Só minhas caixas")}
+            </label>
+            <span>
+              {list.length} {t("resultado(s)")}
+            </span>
           </div>
-          {b.photo && <BoxPhoto src={b.photo} name={b.name} code={b.id} />}
-          {carsInBox(b.id).map((m) => (
-            <div key={m.code}>
-              1 × {m.name} · #{m.code.slice(3)}
-            </div>
-          ))}
-          {["90986", "30021"].includes(b.id) && (
-            <p>
-              {t("Carros à escolha. Adicione os modelos escolhidos em Carros.")}
-            </p>
+          {parts.length > 0 && (
+            <button className="example" onClick={() => create(true)}>
+              {t("+ Cadastrar caixa personalizada")}
+            </button>
           )}
-          {b.id === "30052" && <p>{t("Sem carros.")}</p>}
-          {Object.entries(b.items).map(([id, n]) => (
-            <div key={id}>
-              {n} × {parts.find((a) => a.id === id)?.name} ·{" "}
-              {id.includes("-") ? t("ID interno") + " " + id : "#" + id}
+        </>
+      )}
+      <div className="packList">
+        {list.map((b, i) => (
+          <div className="boxCard" key={b.id || i}>
+            <div className="row">
+              <b>
+                {b.name}
+                <small>
+                  {b.id ? (
+                    <a href={b.source} target="_blank" rel="noreferrer">
+                      #{b.id} · {b.year && b.year + " · "}
+                      {t("Fonte")}
+                    </a>
+                  ) : (
+                    t("Personalizada")
+                  )}
+                  {b.manual && (
+                    <>
+                      {" "}
+                      ·{" "}
+                      <a href={b.manual} target="_blank" rel="noreferrer">
+                        {t("Referência adicional")}
+                      </a>
+                    </>
+                  )}
+                </small>
+              </b>
+              {quantity(b.q, b.set)}
             </div>
-          ))}
-          {b.note && <p>{t(b.note)}</p>}
-          {b.remove && !b.q && (
-            <button onClick={b.remove}>{t("Excluir cadastro")}</button>
-          )}
-        </div>
-      ))}
-      {!list.length && <p>{t("Nenhuma caixa encontrada para esta linha.")}</p>}
+            {b.photo && <BoxPhoto src={b.photo} name={b.name} code={b.id} />}
+            {carsInBox(b.id).map((m) => (
+              <div key={m.code}>
+                1 × {m.name} · #{m.code.slice(3)}
+              </div>
+            ))}
+            {["90986", "30021"].includes(b.id) && (
+              <p>
+                {t(
+                  "Carros à escolha. Adicione os modelos escolhidos em Carros.",
+                )}
+              </p>
+            )}
+            {b.id === "30052" && <p>{t("Sem carros.")}</p>}
+            {Object.entries(b.items).map(([id, n]) => (
+              <div key={id}>
+                {n} × {parts.find((a) => a.id === id)?.name} ·{" "}
+                {id.includes("-") ? t("ID interno") + " " + id : "#" + id}
+              </div>
+            ))}
+            {b.note && <p>{t(b.note)}</p>}
+            {b.remove && !b.q && (
+              <button onClick={b.remove}>{t("Excluir cadastro")}</button>
+            )}
+          </div>
+        ))}
+      </div>
+      {!list.length && (
+        <p>
+          {collectionOnly
+            ? t("Você ainda não adicionou caixas.")
+            : t("Nenhuma caixa encontrada para esta linha.")}
+        </p>
+      )}
       {!parts.length && (
         <p>{t("Cadastre a geometria da pista para disponibilizar peças.")}</p>
       )}

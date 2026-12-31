@@ -78,7 +78,7 @@
   color: #586577;
   font-weight: 500;
 }
-.planner .fields input {
+.planner .fields :is(input, select) {
   display: block;
   margin-top: 6px;
   width: 100%;
@@ -220,7 +220,7 @@
   .constraints > b {
     display: none;
   }
-  .planner .fields input {
+  .planner .fields :is(input, select) {
     margin-top: 3px;
     padding: 6px;
   }
@@ -242,4 +242,37 @@
   .blueprint {
     height: 21vh;
   }
+}
+
+.expansionSummary {
+  background: #eaf4ff;
+  color: #174783;
+  border-radius: 8px;
+  padding: 9px 12px;
+  line-height: 1.5;
+}
+
+.blueprint [data-expansion="four"] polygon {
+  stroke: #1473db;
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.sectionBreakdown {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 12px;
+  padding-top: 5px;
+  margin-top: 5px;
+  border-top: 1px solid #c4dcf3;
+}
+.constraints select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #cdd5e0;
+  background: white;
+  color: #223550;
+  padding: 9px;
+  border-radius: 7px;
 }

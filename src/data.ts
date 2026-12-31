@@ -2,7 +2,7 @@ import { boxes } from "./boxes";
 import { validBoard } from "./free";
 import { z } from "zod";
 import { family, large, small } from "./catalog";
-import { circuit } from "./engine";
+import { assemblyPart, circuit } from "./engine";
 const label = z.string().trim().min(1).max(80);
 const qty = z.number().int().min(0).max(9999);
 const dimension = z.number().min(1).max(10000);
@@ -72,6 +72,18 @@ const project = z
       .array(
         z.object({
           id: z.string(),
+          fourSpan: z.number().int().min(0).max(123).optional(),
+          fourBends: z
+            .array(
+              z.object({
+                after: z.number().int().min(0).max(123),
+                pair: z.union([z.literal(0), z.literal(1), z.literal(2)]),
+                dir: z.union([z.literal(-1), z.literal(1)]),
+              }),
+            )
+            .min(1)
+            .max(24)
+            .optional(),
           guardrail: z.enum(["left", "right", "both"]).optional(),
           elevated: z.boolean().optional(),
           divert: z.boolean().optional(),
@@ -99,9 +111,14 @@ const project = z
         family(p.line, p.profile).parts.some(
           (a) =>
             a.id === s.id &&
-            (a.r || a.l) &&
+            ((s.fourSpan === undefined && !s.fourBends) ||
+              (s.id === "30350" && !p.profile)) &&
+            (s.fourSpan !== 0 || !!s.fourBends) &&
+            (!s.fourBends ||
+              s.fourBends.every((v) => v.after <= (s.fourSpan ?? 1))) &&
+            (a.r || assemblyPart(a, s).l) &&
             (!a.turn || a.turn === s.dir) &&
-            (!s.divert || !!a.exit) &&
+            (!s.divert || !!assemblyPart(a, s).exit) &&
             (!s.attachments ||
               (new Set(s.attachments).size === s.attachments.length &&
                 s.attachments.every((id) =>

@@ -1,0 +1,1493 @@
+{
+  "Alsace": [
+    {
+      "code": "SSSSSSSSSSSLSSSSRSRRSSSLSSSLSSSSLSSRSSRSSSRSSSSSSSLLSRLSSSSRSRRSSSSSSSSSSLSSSRSRRSSLSSLSSSSRSSSSLSSRSSSSLSSRSLSSSRRSRSSS",
+      "angle": 100,
+      "error": 0.04156
+    },
+    {
+      "code": "SSSRSRSSSSRSLSSLSLSSRSSSRRSRSSLSSSSSSLSRRRSSLSSSSLSRSRLSSSSSRLSLSSRSSSSSRRRSLSSSRSSLSSSSSSLSRRSRSSSSLSLSSSSS",
+      "angle": 80,
+      "error": 0.04344
+    },
+    {
+      "code": "SSSRSRSSSRSLSSLLSSRSSRSRRSSLSSSSLSRRRSLSRLLSRSSSSSSSRLSSLSSRSSSRRSRSLSSRSLSSSSSLSRRRSSSLSSLSSS",
+      "angle": 81,
+      "error": 0.04929
+    },
+    {
+      "code": "SSSSSLSSSRRRSLSSLSSSLSRSRSRSSSSSLLSSSSRRSRSSSSSSLSRRRSLLSSRSSLSSRSSSLSSSSRRSRSSS",
+      "angle": 103,
+      "error": 0.05369
+    },
+    {
+      "code": "SSSSSLSSRRRSLSLSSLSRRSSRSSSLLSSSRRRSSSSSLSRRRSLLSSRSLSRSSLSSSSRRSRSS",
+      "angle": 103,
+      "error": 0.06027
+    },
+    {
+      "code": "SSSLSSRRRSLLSSSLRRRSSSLLSSRSRRSSSLSRRRLSLSRSLSRSLSSSRRSRSS",
+      "angle": 104,
+      "error": 0.07922
+    },
+    {
+      "code": "SSRSLLSRRRSRSLSLRRRSSLLSSRSRRSLLSSSRRRSLSSRRSLSS",
+      "angle": 308,
+      "error": 0.11068
+    },
+    {
+      "code": "SLSRRSSLLSRRRSSLSLRRRRLLRRSSLSRSLSSRRRSS",
+      "angle": 104,
+      "error": 0.14408
+    },
+    {
+      "code": "SSRRLLLSRRRSLSRRSRRLLSRSLSSRRRSS",
+      "angle": 98,
+      "error": 0.24767
+    },
+    {
+      "code": "SSRRSSRRSLLSRSRSSRSRRSLLRS",
+      "angle": 308,
+      "error": 0.2736
+    },
+    {
+      "code": "SSRRRSSLSRRRLSRSRRSL",
+      "angle": 298,
+      "error": 0.30637
+    }
+  ],
+  "Alsace Test Course": [
+    {
+      "code": "SSSSSSSSSRSLRSSRSSSRSSSSSSRSLSSSSSSLSRSSSLSSRSSLSSSSSSSRRSSSSRSSSLSSRSSLSSRSSLSSRSSSSRSRSSSSSSLSRLSSSRLSSSSS",
+      "angle": 105,
+      "error": 0.03961
+    },
+    {
+      "code": "SSSSSSSSSSSLSSSSSRSRSRSLRSSSSSSSSSSLSRSSSSSSSSSSSRSRSSSSRLSSSSSSLSSRSSSLSSSRSSLSSSSSRSSSSSSSRSSSRSSSSRSLSRSSSSSLSSSSSSSS",
+      "angle": 263,
+      "error": 0.04043
+    },
+    {
+      "code": "SSSSSSRSSRSRSLSSSSSSSSSLSSRSSSLSSSRSSSSSRSSRSSSSRSSSSSSLSSSSSRSLSSSSSSSSLSSRSRSRRSLLRSSSSSSSSS",
+      "angle": 15,
+      "error": 0.04497
+    },
+    {
+      "code": "SSSSLRRSSSRRSLSSSSSSSLSSRSSLSSRSSSSSRSSRSSRSSSSSLSSRSLSSSSSSSSSSLSRSRRSRLSSSSSSS",
+      "angle": 15,
+      "error": 0.04631
+    },
+    {
+      "code": "SSSSRSSRSRSSSSSSSSSSLSRSLSSSRRRSSLSSRSSLSSRSRSRSSLSSRLSSSS",
+      "angle": 106,
+      "error": 0.0624
+    },
+    {
+      "code": "SSSSSRSSRSRSSSSSSSSSSSLSRSSLSSSSSRRSRSSSLSSRSSLSSRSSRRSSLSRSLSSSSSSS",
+      "angle": 107,
+      "error": 0.0627
+    },
+    {
+      "code": "SLRRSRSSSSSSLSRSLSRSRSSRSRSSSSLSSSSSSLSRRRSSSSSS",
+      "angle": 16,
+      "error": 0.079
+    },
+    {
+      "code": "SLRRSRSSSSLSRSLSRRSSRSRSSSLSSSSLSRRRSSSS",
+      "angle": 18,
+      "error": 0.09933
+    },
+    {
+      "code": "SSSRRSSSSSLSRSRRSSRSSLSSLRSRRRLS",
+      "angle": 13,
+      "error": 0.10894
+    },
+    {
+      "code": "SSRRSSSLSRSRRSRSSLLRSSRRRL",
+      "angle": 14,
+      "error": 0.15295
+    },
+    {
+      "code": "SLRRRRSSLSSRRSSRRSSS",
+      "angle": 122,
+      "error": 0.19345
+    }
+  ],
+  "Tokyo Expressway South": [
+    {
+      "code": "SSSSSRSSSRSSSLLSRRRSSLLSRSSRSSSSSSSSSSSSSSRSLSRSSRSLSLRSSSLSSSSSSSRLSSSRRSRRLSRSLSSSSSSLRSSSSSSSSSSLSRSSSSSS",
+      "angle": 116,
+      "error": 0.03406
+    },
+    {
+      "code": "SSSSRSSRSSSLLSRRRSLLSRRSSSSSSSSSSSSSSSSRSRLSSSRLSSLSSSSSSSSRLSRRRSRSLSSSSSSSSSSSSSSSSLSRSSSSSS",
+      "angle": 116,
+      "error": 0.0428
+    },
+    {
+      "code": "SSLLRRRRSLLSSSSRSSSRSLSSSSRSSLSSSRSSSSSSSRSSLSSRSLSSSLSSRSLSRSSLSRSRRSRSSSLSRSSLSSRSLSSSSSSRSSLSSSSSSRSLSSSRSLSRSSSSRSSS",
+      "angle": 212,
+      "error": 0.04482
+    },
+    {
+      "code": "SSSRSRSSLLSRRRSLSSSSRSSSSSSSSRSLSSRRSLSSSSLSSSSSSSSRSRRRSLSSSSSSSSSSSSSSLSRSSSSS",
+      "angle": 116,
+      "error": 0.05555
+    },
+    {
+      "code": "SSSRRSLSSRRSLLSRRSSSSSSSSSSRSRLSSRLLSSSSSSSRSRRRSLSSSSSSSSSSLSRSSSSS",
+      "angle": 117,
+      "error": 0.06473
+    },
+    {
+      "code": "SSSRSSSRRSLLSRRSSSSSSSSSRSSSRLSLSSSSSRSRRRSLSSSSSSSSSLRSSS",
+      "angle": 115,
+      "error": 0.06693
+    },
+    {
+      "code": "SSSSRRLSSSLSSSSRRRRLSSSSSSSSLRSSSSRSSRRLLSRRSSSS",
+      "angle": 295,
+      "error": 0.07691
+    },
+    {
+      "code": "SSSRRLSLSSSSRRRRLSSLRSSSSSSSSRRRLLSRRSSS",
+      "angle": 299,
+      "error": 0.08915
+    },
+    {
+      "code": "SSSRRLSRRSSSSSRRLSLSSRSRRRSLSSSS",
+      "angle": 107,
+      "error": 0.12417
+    },
+    {
+      "code": "SSSRSRSSRSSRSSSLSRSRRRSLSS",
+      "angle": 104,
+      "error": 0.15736
+    },
+    {
+      "code": "SSSRRSSRSRSSLSRRRRLS",
+      "angle": 109,
+      "error": 0.16143
+    }
+  ],
+  "Tokyo Expressway Central": [
+    {
+      "code": "SSSSSSSSRSLSSRSSSSSRSSSSSSSSSRSSLSSRSLSSSSSSSSLSSSSRSSSRSSSSSSSSSRSLSSSSSRSSSSSSSSSRSSSSSRSLSSSSSSSSSSRLLRSSSSSSSRSSSSSS",
+      "angle": 356,
+      "error": 0.02382
+    },
+    {
+      "code": "SSSSSSSSSLRRSSSSSSSSSSSSSSSRSLSRSSSRSSSSSSSSSSRSSSLSSSSSSSSSLSSSRSSSRSSSSSSSRSLSSSSSRSSSSSSSSRSSSSRSLSSSSSSS",
+      "angle": 297,
+      "error": 0.02822
+    },
+    {
+      "code": "SSSSSSSSSSRSSSSSSSSSSRSLSSRSSSSRSSSSSSSRSSSLSSSSSSSSSLSSRSSRSSSSSSRSLSSSSRSSSSSRLSRSSRSLSSSSSS",
+      "angle": 295,
+      "error": 0.02883
+    },
+    {
+      "code": "SSSSSSSSSRSSSSSSSRSLSSRSSSRSSSSSSSRSSLSSSSSSLSSSRSRSSSSSSSRSLSSRSSSRLSRSSSRLSSSS",
+      "angle": 298,
+      "error": 0.03838
+    },
+    {
+      "code": "SSSSSSRSLRSSSSSSRSSSSSRSSSSRSSLSSSSSSLSSRSRSSSSSRSLSSRSSSSRSSSRLSSSS",
+      "angle": 297,
+      "error": 0.03848
+    },
+    {
+      "code": "SSSSSRSSSSSSLRRSSSRSSSSSRSLSSSSLSRSSRSSSRSLSSRSSSRSSRLSSSS",
+      "angle": 296,
+      "error": 0.0438
+    },
+    {
+      "code": "SSSSRSSSSSSRSSSRSSRSLSSSSLSRRSSSSSSSRSRLSRSRLSSS",
+      "angle": 296,
+      "error": 0.05692
+    },
+    {
+      "code": "SSSSRSSRLSSRRSSSSSSSSSSSSRRSLSSRSRSSSSSS",
+      "angle": 299,
+      "error": 0.08543
+    },
+    {
+      "code": "SSSRSSSSRSRSSSSRLSSSRSSRSSSRRLSS",
+      "angle": 293,
+      "error": 0.09208
+    },
+    {
+      "code": "SSSRSRSRSSSSSRSRSRSS",
+      "angle": 123,
+      "error": 0.1185
+    },
+    {
+      "code": "SSSSRSSRSRSSSSSSSRSSRSRSSS",
+      "angle": 122,
+      "error": 0.11891
+    }
+  ],
+  "Sainte-Croix C": [
+    {
+      "code": "SSSSSSSSSSSRRRSLLSSRSSSLSSSSSRSRRLSSLSSSSSSSSSSLSRRSSSSSSSSLRSRRSLSSSRSRRSLRSLSSLLSSSSSSLSRSSSSRSRLSSSRSLLSSSSSRRSSSSSSS",
+      "angle": 181,
+      "error": 0.03429
+    },
+    {
+      "code": "SSSSSLSRSRSSSSSSLRSRRSLSSSRRRSSLSSSLLSSSSSLSSSRSRSSSSSSSSSLLRSSRRSSSSSSSSSSSLSRSSSRRSSSLSRSSLSLRSSRRSSSLSSSS",
+      "angle": 308,
+      "error": 0.04144
+    },
+    {
+      "code": "SSSSLSRRSSSSSLSRRSRLSSRRSRSSLLSLSSSSLSSRSRSSSSSSSSLLSRRSRSSSSSSSSSSSLSRRRSSLSRSSLSLRSRRSSLSSSS",
+      "angle": 309,
+      "error": 0.04774
+    },
+    {
+      "code": "SSSLSRRSSSSLRRSSSSRRRSLSSLLSSSLSRSSSRSSRSLLSSSRRSSSSSSSSLSRRRSLSRSLSSSSRRRLLSSSS",
+      "angle": 308,
+      "error": 0.06159
+    },
+    {
+      "code": "SSSSSRSRRSLLSSSSRRSSLSSSSSLRRSSSSSRSSRSRRSLSLLSSLSRSSRSSRSLLSSRRSSSS",
+      "angle": 182,
+      "error": 0.07768
+    },
+    {
+      "code": "SSSSRRSSSLSSRRSSSLSSLSRRSSSSRSSRRRSLLSLLSSRRSSSSLSSRRSSSSS",
+      "angle": 181,
+      "error": 0.10889
+    },
+    {
+      "code": "SSSRRSSLRRSLSSLRRSSRSRRRLLLLSRRSSLSRRSSS",
+      "angle": 183,
+      "error": 0.11664
+    },
+    {
+      "code": "SSSRRSSLSSRRSSLSLRRSSSSRSRRRSLLLSLSRRSSSLSRRSSSS",
+      "angle": 180,
+      "error": 0.11738
+    },
+    {
+      "code": "SSRRSLRRSLSSSRSRRRSLLLSRRSSSSRRL",
+      "angle": 181,
+      "error": 0.15582
+    },
+    {
+      "code": "SSRRRSSLLSRRSSSRSRRLLRRSSS",
+      "angle": 326,
+      "error": 0.20815
+    },
+    {
+      "code": "SLRRSRRSLSSRRSSSRRSS",
+      "angle": 314,
+      "error": 0.2483
+    }
+  ],
+  "Sainte-Croix B": [
+    {
+      "code": "SSSSSSRSSRSSSSSSRLLSSSSSSSSRSSSSSRSSSSRLSSSSSSSSLLSRSSSRSRSSSSSSSSSSSSRSLSSRSSRRSLSSSLSRSSLSSSLSSRSSSRSSSSSS",
+      "angle": 306,
+      "error": 0.03054
+    },
+    {
+      "code": "SSSSSSSSSRSRSSLSRSSSRSLLSSSSSSSSRSSSSSSSRSSSSSSRSLSSSSSLSSLSRSSSRSRSSSSSSSSSSSSSSSRSLSRSSRSRSLSSSLSSRSLSSSSLSRSLRSRSSSSS",
+      "angle": 307,
+      "error": 0.03154
+    },
+    {
+      "code": "SSSSLSLSRSSRRSSSSLSRSSSSSRSLSSRRSSSSSSSLSSSSSLSSRSSRSSSSSSSSSSSRSRSSSSSSSLSLRSSSSRSSSSRSSSSSSS",
+      "angle": 132,
+      "error": 0.03988
+    },
+    {
+      "code": "SSSSSRRSSSSSSSLSSSSSRSSSRSSSSSSRSLLSSSSSSRRSSSSSSSSSSRSSSSRRSLSSLSSSSSLSRSRSSSSS",
+      "angle": 307,
+      "error": 0.0557
+    },
+    {
+      "code": "SSSSSRRSSSSSSLSSSSRSSRSSSSSSSSSLLSRRSRSSSSSSRLSSRRSSSSSSLSSLSRSSRSSS",
+      "angle": 306,
+      "error": 0.05847
+    },
+    {
+      "code": "SSSSLLSRRRSSLRSSSSSRRSSSSLSSLRSSRSSSLSRRSSRSSSLSSSSRSSRSSS",
+      "angle": 132,
+      "error": 0.06723
+    },
+    {
+      "code": "SSRRSSLLRSRSSSRRSSLSSRRSSSLSRRSS",
+      "angle": 189,
+      "error": 0.07791
+    },
+    {
+      "code": "SSSRRSSSLSLRSRSSSRSRSSLSSSRRSSSSLSSRRSSS",
+      "angle": 190,
+      "error": 0.07825
+    },
+    {
+      "code": "SSSRRSSSSLSSSRRSSSSSSLSSRRSSSSSSRSRSSSSLSLSRRSSS",
+      "angle": 306,
+      "error": 0.08213
+    },
+    {
+      "code": "SSSRRSLSRSRSSRRSLLSRSRSRRL",
+      "angle": 30,
+      "error": 0.14223
+    },
+    {
+      "code": "SRSRSSRSRSLSRRSSRRLS",
+      "angle": 256,
+      "error": 0.14688
+    }
+  ],
+  "Grand Valley South": [
+    {
+      "code": "SSSSSSSSSLRSSSLRSLSRSSRRSSSRSLSSRSSLSSSSSSSLRRSSSSSSSSRSSSSSSLLSSSRSSSSSSRSSSLSSSRSRSSSSRSLRSSSSSSSSRLSSSSSS",
+      "angle": 97,
+      "error": 0.03348
+    },
+    {
+      "code": "SSSSSSSSLSRSSSSLSSRRLRRSSSRSLSSRSSLSSSSSSSSSSSRSSSSSSSSRSSSRLSLSLSRSSSSLSRSSRSSSSLSSSRSSRSSSSRSSLSRRLSSSSSSSSRLSSSSSSSSS",
+      "angle": 97,
+      "error": 0.03492
+    },
+    {
+      "code": "SSSSSLRSSLSRRRSSSRSSLSSSSLRRSSSSRSSSLLSRSSSSRSLSSRRSSSRSLRSSRLSSSSSS",
+      "angle": 98,
+      "error": 0.04623
+    },
+    {
+      "code": "SSSSSSSSLSRRLLSRRRSSSRSSLSSSSSSSSRSSSSRSSSSSLLSSRSSSSRSSLSSRSRSSSRSSSSSSSRLSSSSS",
+      "angle": 96,
+      "error": 0.04742
+    },
+    {
+      "code": "SSSSSSSSSLSRSLRRSSLSRSSRSSLSSLSSSRSLSRSRSLSSSSRRSSSSSSSRSSSLSRSSSSLSRSSLSRSSLSSRSLSSSSRSSRRSSS",
+      "angle": 240,
+      "error": 0.05
+    },
+    {
+      "code": "SSSSSLSRSSRRSRSSLSSSSSSRSSSRSSSLLSRSSSSRSSSRSRSLRSRLSSSSSS",
+      "angle": 97,
+      "error": 0.06563
+    },
+    {
+      "code": "SSSSSLSRRSRRSSLSSSSRSSSRSSLLSRSSRSSSRRSLRRLSSSSS",
+      "angle": 97,
+      "error": 0.07786
+    },
+    {
+      "code": "SSSSSSLSRSRRRSLSSSSSRRSLSSSSSSRSRSSRRLSS",
+      "angle": 99,
+      "error": 0.10445
+    },
+    {
+      "code": "SSSSLSRRSRRSLSSSRRSLSSSSRRSSRRLS",
+      "angle": 99,
+      "error": 0.12308
+    },
+    {
+      "code": "SSSLSRRRSSRSLRSSSSSRRSRSSS",
+      "angle": 103,
+      "error": 0.15973
+    },
+    {
+      "code": "SSLRRRRSLSRSSSRRSRSS",
+      "angle": 104,
+      "error": 0.18326
+    }
+  ],
+  "Dragon Trail Gardens": [
+    {
+      "code": "SSSSSSSLSSSLLSSSSLSSRSSSRSLSLSRSSSSSSSSSRRSSRSSSLSRSSSLSRSSSSSSSSRLSSRSLSRSSSRLSRSSRSSSSSSSSSSSSSLRSSSSSSRSSRRSSSSSSSSSS",
+      "angle": 282,
+      "error": 0.04817
+    },
+    {
+      "code": "SSSSSSSSSSSSSLSLSSLSSLSSRSSSSRSLLSRSSSSSSSRRSRSSLSRSSLSRSSSSSSSSRLSSRSLSRRLSSRSSSRSSSSSSSSSSSSSSSLRSRSSRRSSS",
+      "angle": 282,
+      "error": 0.05403
+    },
+    {
+      "code": "SSSSSSRRSRSSSSSSSSSSSRLLSSLSLSSLSRSSSSRLLSRSSSSSRSRSRSSSSLSSRSSSSSSSSRSLSSRSSRLSRSSRSSSSSSSSSS",
+      "angle": 101,
+      "error": 0.05959
+    },
+    {
+      "code": "SSSSSSLSLLSSLSRSSSSSSSSSRRRSSLSRSSSSSSSSRLSRRLSRSRSSSSSSSSSLRRSRRSSS",
+      "angle": 283,
+      "error": 0.07586
+    },
+    {
+      "code": "SSSSRRSRRLSSSSSSSSSLSLSLSLSRSSSSSSSSLSRRSSRSRSSSLSRSSSSSSSSSRSSSSRLSRRSSSSSSSSSS",
+      "angle": 103,
+      "error": 0.07785
+    },
+    {
+      "code": "SSSSSLSLLSLSRSSSSSSSRSRRSSSSLRSSSRLSRSRLSRRSSSSSSSLRRSRRSS",
+      "angle": 282,
+      "error": 0.1092
+    },
+    {
+      "code": "SRRSLRRRRSLLSSRRRRLS",
+      "angle": 295,
+      "error": 0.75935
+    }
+  ],
+  "Sardegna Windmills": [
+    {
+      "code": "SSSSSLRSSSSSRSLSRSRRSLSSSRSSRSLSSSSSRLSSSSSSSLSSSRSSLSSRSSSSRSSSSLSSSSRSSSRSSSRSSSRSLSSSSLRSLSRSSSSRSLSSSSSS",
+      "angle": 96,
+      "error": 0.02846
+    },
+    {
+      "code": "SSSSSSRSSSSSLSRSLSSRSSLSSSSRSLSRSSSSSSSRSRSSSSSSRSSSSLSRSSLSRSSSLSSSSSSSSSLRSSSSSSRSSSSRSLSSLSRSSSSSRSSRSSSSRSSSSSSLSSSS",
+      "angle": 68,
+      "error": 0.03914
+    },
+    {
+      "code": "SSSSSRSSSRSLSSSSSRSRSSRSSSSSSLSSSSSRSSSSSSSLSRSLSSRSSSSSRRSSLRRSSSSLSRSSSSSLSSSS",
+      "angle": 238,
+      "error": 0.04107
+    },
+    {
+      "code": "SSSSLRSSSSRSLSRSRRSLSRSSSSSSRSLSSSSSSSSLSSSSSRSSSSSSRSSLSRSLSRSSRSSRSSSRSLSSSSLSSRSSSSRSLSSSSS",
+      "angle": 96,
+      "error": 0.04157
+    },
+    {
+      "code": "SSSSRRSLSSSSRSRSRSSSSLSSSRSSSSSLSSSRSSSSRRSLRRSSSSSSSLSSSS",
+      "angle": 240,
+      "error": 0.05329
+    },
+    {
+      "code": "SSSSRSRSLSSSSSRRSSRSSSSLSSSSSRSSSSSSSLSSSRSSSSRRSLSRRSSSSSSSSSLSSSSS",
+      "angle": 239,
+      "error": 0.05645
+    },
+    {
+      "code": "SSRSSSSSRSRSRSSSLSSSRSSSSLSSRSSSRSRRSSSSLSRSLSSS",
+      "angle": 241,
+      "error": 0.07191
+    },
+    {
+      "code": "SSSSRRSRSSSRSLSSLSRSSSSRSSRRSSSSLRRSLSSS",
+      "angle": 91,
+      "error": 0.09662
+    },
+    {
+      "code": "SSSRRSRRSLSSSLSRSSRSSRRRSLLRSSSS",
+      "angle": 93,
+      "error": 0.10049
+    },
+    {
+      "code": "SSSRRRSSSSSSSSSSRRRSSSSSSS",
+      "angle": 94,
+      "error": 0.11976
+    },
+    {
+      "code": "SSSRRRSSSSSSSRRRSSSS",
+      "angle": 94,
+      "error": 0.12689
+    }
+  ],
+  "Lake Louise": [
+    {
+      "code": "SSSSSSSRSSRSSSRSSRSSLSRLSSSSLLSSSRSRSSSSSSSSLSRSSSSSSSSSSSSRSRSSRSLSSRSSSSSSLLRSSSRLSRSLSRSSSSSRSSRRSLLLSSSS",
+      "angle": 303,
+      "error": 0.03545
+    },
+    {
+      "code": "SSSSSSSSRSSSSRSRSSSSRSLSRSLSSSSSLLSSSRSSSRSSSSSSSSSSSLSRSSSSSSSSSSRSSRSSSRSLSRSSSSSSSLLRSSSSSSRSLSRSSSSSSSRSSRRSLLSLLRSS",
+      "angle": 304,
+      "error": 0.03856
+    },
+    {
+      "code": "SSSSSSSSSSRSSRSRSLSRSSSSSSLSRLSSRSLSRSSSSRSSRSRLLLSSSSSSSSRSSSRSSRRSLSRSLSSRSLLSLSSRRSSSSSSSSS",
+      "angle": 114,
+      "error": 0.04102
+    },
+    {
+      "code": "SSSSSSSSSSSSSRRSLRSRSSSSSSSLSSSRSLSRSSSSRRSSSLLSSSSSSSRSSRSSRSRSSLSSRSLLLSRSRSSS",
+      "angle": 114,
+      "error": 0.05185
+    },
+    {
+      "code": "SSSSSSSSSSSRRSSSRSSSSSLSRSLLRRSSSSRRSSLLSSSSSSRSRSSRRSSLSSRLLLSRRSSS",
+      "angle": 115,
+      "error": 0.06025
+    },
+    {
+      "code": "SSSSSSSSRRSSRSSSSLSRSLSSRSSRRSLLSSSSRSSSRRSSRSSSLLSSSSRRLS",
+      "angle": 114,
+      "error": 0.09133
+    },
+    {
+      "code": "SSSSSSRSRRSSSSLSSRSLSRRRSLLSSSSRSRSRRSSLSLSSSRRL",
+      "angle": 116,
+      "error": 0.09178
+    },
+    {
+      "code": "SSSSSRRSRSSSLSSRSSRRLLSLRRSRSRRSLSLSSRRL",
+      "angle": 115,
+      "error": 0.10789
+    },
+    {
+      "code": "SSSRRRSSLSSSRRSSLSRSSRRRSSLLSRSS",
+      "angle": 112,
+      "error": 0.17322
+    },
+    {
+      "code": "SSRRRSSLSRRLSSRSRRRSLLSRSS",
+      "angle": 115,
+      "error": 0.17507
+    },
+    {
+      "code": "SSSRSSRRRSSLSSSRRRRL",
+      "angle": 267,
+      "error": 0.24909
+    }
+  ],
+  "Fishermans Ranch": [
+    {
+      "code": "SSRSSLLLRRRRSSLLLSSLSSSRSRSLLSRRRSSLSRSSSSSLSRSRSLSRRRLLLLSRRRSRSSLLRSSSLLSRSSSSRSRSLSRSSSRSSLLSRSSSSLRRRSSS",
+      "angle": 299,
+      "error": 0.08566
+    },
+    {
+      "code": "SSSSSRSRRLLLLSRRSRRSSLSRSLLSSSLRRSSSSRSSSSRSSSLLRSSSSRRSSSSRRSLLLSRRRSLLSLLSSRSRSLLSRRRSSSSSSS",
+      "angle": 345,
+      "error": 0.09335
+    },
+    {
+      "code": "SSSSSRRRLLLLSRRRSRSLSRLLSSSSRSSRSSSRSSLLSRRSLSRRSRSRLLLSRRRSLLLSLSSRRSLSSRRRLSSS",
+      "angle": 346,
+      "error": 0.10678
+    },
+    {
+      "code": "SSSRRSLLLSRRRSRSSLSLSSSRSSRSSRSSLLRSSSRSRRSLSSRRSLLSLLSRSLSRRSRSSSSS",
+      "angle": 345,
+      "error": 0.14255
+    },
+    {
+      "code": "SLRRRSLLSRRRRLLSLSSSRRSSSRSLLRSSRSRRSLSRRSLLLSLSSRSRSRSSSS",
+      "angle": 344,
+      "error": 0.16424
+    },
+    {
+      "code": "SRSLLRRSRRSSSLLSSRSRRSLLRSRSSRSRRSLSLLLSRSSRRSSS",
+      "angle": 339,
+      "error": 0.19667
+    },
+    {
+      "code": "SSSSRRSRSSLLSSRSRRSLSSRSRRSRLLLLSRRSSRRL",
+      "angle": 342,
+      "error": 0.20569
+    },
+    {
+      "code": "SLRRRSRSLLLSRRRRLSLSRRRRLLSSRRSS",
+      "angle": 180,
+      "error": 0.22286
+    },
+    {
+      "code": "SSRRRRLLLLRSRRSSSRRRLLSRRS",
+      "angle": 174,
+      "error": 0.24648
+    },
+    {
+      "code": "SSRSRRSSLSRRRSLSRRRL",
+      "angle": 104,
+      "error": 0.35009
+    }
+  ],
+  "Colorado Springs": [
+    {
+      "code": "SSSSLSRSRSSRSSSSLLRSSSSSSSSLSSSRSSSSSRSSLSRSSRSSLSRSSSSSSSLSSSRSSSRSSRSLSRSSSSSSSSSLSSLSRSSSSSSRSSLSSSRSRSSS",
+      "angle": 130,
+      "error": 0.03288
+    },
+    {
+      "code": "SSSSLSRSSRSRSSSSLSSLRSSSSRLSSLSSSRSSSSSSSSSRSSSSSSRSSSLSRSSSSSSSSLSSSSRSRSSSSRSLSRSSSSSSSSSSSLSLSSRSSSSSSSRSSLSSSRSSRSSS",
+      "angle": 130,
+      "error": 0.03333
+    },
+    {
+      "code": "SSSLSSLSSRSSSSSSSSSSRSSRSSSSLSRSSRSRSSLSLSRSSSSSLSSSSRSSSSSSSRSSSRSLSSRSSSSLSSSSRSSRSSRLSSRSSS",
+      "angle": 84,
+      "error": 0.03439
+    },
+    {
+      "code": "SSSSRSLSLSRRSSSRSSSSRSSLSSLSSSSSRSSLSRSSRSSSSSSSSRRSSSSSLSSRSLSSSLRSSSRSSSSSRSSS",
+      "angle": 289,
+      "error": 0.04529
+    },
+    {
+      "code": "SSSRRSSLSRSSRRSLLSRSSLSSSSRSSSSSSRRSLSSRSLSSSSRSRSSRLSRSSLSSLSSRSSSS",
+      "angle": 34,
+      "error": 0.04578
+    },
+    {
+      "code": "SRLLSRRSRSSSRLLSSSSSRSSSRSSSRRSSLSSSSLRSSRSSSRSS",
+      "angle": 301,
+      "error": 0.06353
+    },
+    {
+      "code": "SLRRSRSLSSRSLLSRSSSSRSSSRSSSSSLSRRSSSRSSSSSSLLSRSRSLSRSRSS",
+      "angle": 124,
+      "error": 0.06471
+    },
+    {
+      "code": "SSSLRRRSSSSSLSSSSRRSLSRRSRSLSSSSSSSRSRSS",
+      "angle": 300,
+      "error": 0.08894
+    },
+    {
+      "code": "SSSRRSSSSRRSSSLSSRRSSRRSLS",
+      "angle": 177,
+      "error": 0.10907
+    },
+    {
+      "code": "SSRSRRSLLSSRSSRSSRRRLLSSSSSRRSSS",
+      "angle": 289,
+      "error": 0.10985
+    },
+    {
+      "code": "SLRRRSRSLSRSRSSRRSSS",
+      "angle": 41,
+      "error": 0.14682
+    }
+  ],
+  "Trial Mountain": [
+    {
+      "code": "SSSSSSSSSSSRLSSRRSRSLSSLSSSLSSRSLSRRRSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSRSRSSLSLSSRSLSLSSSSRSRRSSLSRSRSSLSSRSSSSSSSSSSSSSSSSS",
+      "angle": 184,
+      "error": 0.02089
+    },
+    {
+      "code": "SSSSSSSSSSSLRRSLSSRRSSRSLLSLRSLSSRSSRRSSSSSSSSSSSSSSSRLSSSSSSSSSSRRSSLSLSSRSLLSSSSRSRSRSSSSSRSLSRSSSSSSSSSSS",
+      "angle": 184,
+      "error": 0.02932
+    },
+    {
+      "code": "SSSSSSSSSRLSRRSRSLLSSSLSSSRRSRSSSSSSSSSSSSSSSSSSSSSSSRRSSLSSLSSSLSSSRRSRSLRSRSLSRSSSSSSSSSSSSS",
+      "angle": 184,
+      "error": 0.03156
+    },
+    {
+      "code": "SSSSSSRRSSSSLSLSSSRRRSSSSSSSSSSSSSSSSSSSSRRSLSSLSSLSSSRRSRSSSRLSRSSSSSSSSSSSSSSS",
+      "angle": 185,
+      "error": 0.04115
+    },
+    {
+      "code": "SSSSSSSSSLRRSRSSSLLSSSRRSRSSSSSSSSSSSSSSSSRRLSSSLLSSSRRRSSSSSRSSSSSS",
+      "angle": 185,
+      "error": 0.05242
+    },
+    {
+      "code": "SSSSSLRRSRSSLLSSRRRSSSSSSSSSSSSSSRRSLLSLSSRRSRSSSRSSSSSSSS",
+      "angle": 186,
+      "error": 0.06066
+    },
+    {
+      "code": "SSLRRRSLLSRRRSSSSSSSSSRRLLLSRRRSSRSSSSSS",
+      "angle": 187,
+      "error": 0.06599
+    },
+    {
+      "code": "SSSSSLRRRSLSLSRRRSSSSSSSSSSSRSRLLLSSRRRSSSRSSSSS",
+      "angle": 187,
+      "error": 0.07246
+    },
+    {
+      "code": "SSSRRLLLRRRRSSSLRSSSRRLLSRRRSSSS",
+      "angle": 3,
+      "error": 0.14683
+    },
+    {
+      "code": "SSSSRRSRSSSSSSRRSRSS",
+      "angle": 12,
+      "error": 0.20897
+    },
+    {
+      "code": "SRSLLSRRRSRSSSLRRSLSRRRSSS",
+      "angle": 10,
+      "error": 0.21539
+    }
+  ],
+  "Tokyo Expressway": [
+    {
+      "code": "SSSSSSSSSSRSLLRRSRSRSSSSSSSSSSLSSSRSSSSLSRSSSSSSSRSSSSSSSLSSRSSLSRRLLSSSSSSSSSSRRSRRSLSSSSSSSSRSLSSSSSSSSSRSLSSSSSSSSSSS",
+      "angle": 349,
+      "error": 0.03491
+    },
+    {
+      "code": "SSSSSSSSLRRSSSRRSSSSSSSSSSLSSSSSRSSSSSSSSSRSSSSSSLSSRSSSLSRSLSSSSSSSSRRSRRSLSSSSSSRSLSSSSSSSSSRSLSSSSSSSSSSS",
+      "angle": 349,
+      "error": 0.03873
+    },
+    {
+      "code": "SSSSSSSSSLRSSSSSSLRSSSLRSSSSRRSSRSSSSSLLRSRSSLSRSSSSRSSLSSSRSSLSSSSSSSSRRRRLSSSS",
+      "angle": 359,
+      "error": 0.04061
+    },
+    {
+      "code": "SSSSSSSLRRSSSRRSSSSSSSSSLSSSSRSSSSSSSRSSSSSSLSSRSSLSSRSLSSSSSRRRRLSSSSRSLSSSSSSSSRSLSSSSSSSSSS",
+      "angle": 349,
+      "error": 0.04102
+    },
+    {
+      "code": "SSSSSSSSSSSSLSRSSSSSLRRLRRRSSSSLSSSRSLSRSSSSRSSLSSRSLSSSSSSRRSRRSLSS",
+      "angle": 0,
+      "error": 0.05884
+    },
+    {
+      "code": "SSSSSSSSLSRSSSRSRRSSSSLSSSRSSSSSRSSSLSSSSSSSSRRRRLSSSSSSSS",
+      "angle": 359,
+      "error": 0.06768
+    },
+    {
+      "code": "SSSSSSSSSLSRSRSRRSSSSLSSSRSSRSSSLSSSSSSRRRRLSSSS",
+      "angle": 359,
+      "error": 0.08147
+    },
+    {
+      "code": "SSSSSLSRRSRRSSLSRSRSLSSSSRRRRLSS",
+      "angle": 0,
+      "error": 0.11527
+    },
+    {
+      "code": "SSSSSSSSLSRRSRRSSSLSSRSSRSSLSSSSRRSRRSLS",
+      "angle": 357,
+      "error": 0.12002
+    },
+    {
+      "code": "SSSLSRRSRRSLSRRSLSSSRRRRLS",
+      "angle": 0,
+      "error": 0.16372
+    },
+    {
+      "code": "SSSRRRSSSRLSSRRRRLSS",
+      "angle": 350,
+      "error": 0.17193
+    }
+  ],
+  "Special Stage Route X": [
+    {
+      "code": "SSSSSSSSSSRRRSSSSSSSSSSRRR",
+      "angle": 45,
+      "error": 0.0098
+    },
+    {
+      "code": "SSSSSSSSSSSSRRRSSSSSSSSSSSSRRR",
+      "angle": 45,
+      "error": 0.02496
+    },
+    {
+      "code": "SSSSSSSSSSSSSSRRRSSSSSSSSSSSSSSRRR",
+      "angle": 45,
+      "error": 0.04587
+    },
+    {
+      "code": "SSSSSSSSRRRSSSSSSSSRRR",
+      "angle": 45,
+      "error": 0.04774
+    },
+    {
+      "code": "SSSSSSRRRSSSSSSRRR",
+      "angle": 45,
+      "error": 0.10282
+    },
+    {
+      "code": "SSSSRRRSSSSRRR",
+      "angle": 45,
+      "error": 0.18725
+    }
+  ],
+  "Sardegna Road Track": [
+    {
+      "code": "SSSSSSSLSSRSLSSSSSRRSSSSSSSRSSSSLSSRSLSSSSSSRSSRSSLSRSSSSSSSSSSLSRSLSSRSRSSSSRLSSSSLSSSSRSSSSSSSSRSLSRRRLLSRSSSSSSSSSSSS",
+      "angle": 278,
+      "error": 0.02818
+    },
+    {
+      "code": "SSSSSSSLSSSSRSLSSRRSSRSLSSSRSSSLSSSSSSSSRSRSSLSSRSSSSSSSSSSLSSSRSSRSSSSRLSSLSSSRSSSSSSSSSSSRRSSSLRSSSSSSSSSS",
+      "angle": 279,
+      "error": 0.03214
+    },
+    {
+      "code": "SSSSSSLSSSRLSRRSSSRSSLSRSLSSSSRSSSRSSSSSSSSSLSSRSRSSRLSSLSSRSSSSSSSSRRSSSSSSSSSS",
+      "angle": 277,
+      "error": 0.03776
+    },
+    {
+      "code": "SSSSSSSLSRSLSSSSRRSSRSLSSRSSLSSSSSSRSSSSSRSSSSSSSSSSSLSSRSRSSSSRSLLSSSRSSSSSSSSSSRRSSSSSSSSSSS",
+      "angle": 276,
+      "error": 0.04203
+    },
+    {
+      "code": "SSSSSLSSSSRRSSSSRSSSLSSLRRSSSRSSSSSSSLSRSSRSSRLLSSRSSSSSSRSRSSSSSSSS",
+      "angle": 277,
+      "error": 0.04477
+    },
+    {
+      "code": "SSSLSRLSRSRSSRSSSLSSSRSSRSSSSSSLSSRRSSSSSLSRSSSSRSRSSSSSSS",
+      "angle": 277,
+      "error": 0.05664
+    },
+    {
+      "code": "SSRLLSSSRRSSRSLSSSRSRSSSSSLSRSRSRLLSRSSSSRRSSSSS",
+      "angle": 277,
+      "error": 0.05677
+    },
+    {
+      "code": "SSSLSSRRSSRSLSSRSSRSSSSSSRSSSLSRSRSRSSSS",
+      "angle": 277,
+      "error": 0.08328
+    },
+    {
+      "code": "SSSLSRRRSLSSRSSRSSSRSSLSRSSRRSSS",
+      "angle": 276,
+      "error": 0.11436
+    },
+    {
+      "code": "SLSRRSRSLSRRSSSRSLSRSRRSSS",
+      "angle": 278,
+      "error": 0.12223
+    },
+    {
+      "code": "SSSRRSSRSSSSRSSRRSSS",
+      "angle": 267,
+      "error": 0.17865
+    }
+  ],
+  "Sainte-Croix": [
+    {
+      "code": "SSSSSSRSRSLSRSRSLLSSLSLSSLRSRSRSRSLSRSLLSLSSSSRSSRRSSSSSSRSLSSRSSLSSSSRSSRRSLSLSSSSSSSSSRSSLSSRSRSSSRSSSLSLSRSLSRSSSRSSS",
+      "angle": 308,
+      "error": 0.04496
+    },
+    {
+      "code": "SSSSSSRSLSSRSRSSRSSLSSSLSSSRSSSRSSSSSSSSRSRSLSRRLSLLSSLLSRSRSRSSRSSLSLLSSSSRSSRRSSSSSRSLSSSRSLSSSSRRRSLSLSSS",
+      "angle": 132,
+      "error": 0.05133
+    },
+    {
+      "code": "SSRSLLRRSRSSRSLSSLSSRSSSSRSSSSSSRSRSSSSSLSLLSSSSSRRSSRSSLLSLSSSRSRRSSSSSRSLSSRSLSSSRRRSLLSSSSS",
+      "angle": 131,
+      "error": 0.05495
+    },
+    {
+      "code": "SSRSSRRLSLLLSSRSRRSSLLLSSRRSRRSLSSRSLSSRRRLLSSSSRLSRSSRRSLSSSLSRRSSS",
+      "angle": 305,
+      "error": 0.06461
+    },
+    {
+      "code": "SSSRLSRSSRRSSLSSLSSRSSRSSSSSSRRSSSSLSLLSSSSRRRSLSSLLSSSRRRSSSSRLSSRSLSSRRRLSLLRS",
+      "angle": 132,
+      "error": 0.06504
+    },
+    {
+      "code": "SSRLLRRRSLLSRSSLRRRSSSLSSSRSSRSSSRRSLSLLLSRRRSSLLLRRSRRSSS",
+      "angle": 94,
+      "error": 0.0838
+    },
+    {
+      "code": "SSLRRRSLLSRSSRSRSSLLRRSRSSRSRLLLLSRRRSSLLSRRRRLS",
+      "angle": 94,
+      "error": 0.14602
+    },
+    {
+      "code": "SSRRSLLSSRRSRSSLSRSRSRSRLLLLSRRRSLSRRRLS",
+      "angle": 90,
+      "error": 0.23328
+    },
+    {
+      "code": "SSRRSLLSRRRSSSSSRRRLSLLLSRRRSRSS",
+      "angle": 88,
+      "error": 0.32355
+    },
+    {
+      "code": "SSRRRSLLLSRRRSSRRLLSRRRSLR",
+      "angle": 264,
+      "error": 0.325
+    },
+    {
+      "code": "SSRRSLRRRRLLSSRRSRRL",
+      "angle": 124,
+      "error": 0.32541
+    }
+  ],
+  "Northern Isle Speedway": [
+    {
+      "code": "SSRRRSSRRR",
+      "angle": 0,
+      "error": 0.02645
+    },
+    {
+      "code": "SSSRRRSSSRRR",
+      "angle": 0,
+      "error": 0.08297
+    },
+    {
+      "code": "SRRRSRRR",
+      "angle": 0,
+      "error": 0.12337
+    },
+    {
+      "code": "SSSSRRRSSSSRRR",
+      "angle": 0,
+      "error": 0.14365
+    }
+  ],
+  "Lago Maggiore": [
+    {
+      "code": "SSLRRSRSRSLSSSLSRSSSSRSSSRSRRSLSSSSSSLLSSSSSSSSLSRSSLLRRRSSLSSSSRRSLSSRSLSRSRSRSRSSLSSLSRSLSSSLSSRSSSSSSSSSS",
+      "angle": 159,
+      "error": 0.04166
+    },
+    {
+      "code": "SSSSSSSSSSSSRRSRSSLSSSLSRSSSSSSRSSSRSRSRSLSSSSSSLSLSSSSSSLSRSSSSLSLRRRSSSLSSSSSRRSSLSSRSLSRSRSRSRSSLSSSLSRSLSSLRSLSRSSSS",
+      "angle": 159,
+      "error": 0.04541
+    },
+    {
+      "code": "SSSSRRRSLSSSSSSSSSSRSRSRRSLSSSSLSSLSSSSLSRSSSLLRRRSSLSSRSSRSLSSSRRSRSSRSLSLSRSLLRSLSRSSSSSSSSS",
+      "angle": 159,
+      "error": 0.05789
+    },
+    {
+      "code": "SSLRRSRSRSLLRSSSSSRSRRSRSLSSLSSLSSSSLSRSLSRRSSLSSRRSLSSRSRSRRSSLSLSRLSSLSRSSSSSS",
+      "angle": 158,
+      "error": 0.06588
+    },
+    {
+      "code": "SSSRRRSLSLRSSSRSRRRLSSSLLSSSSSLSSRSRSLSSRRSLSSRRSRRSLSLSRLSLSRSSSSSS",
+      "angle": 161,
+      "error": 0.0768
+    },
+    {
+      "code": "SLRRRSSSSSSSSRRRSSSSLSLSSLSRSLSRRSSSSSRSSRRRSLSSLSLSRSSSSS",
+      "angle": 159,
+      "error": 0.11246
+    },
+    {
+      "code": "SSSRRRLSSSSRRRSRLLSLSSLSRSSSRSSRSSRRRSLSLSLSRSSS",
+      "angle": 159,
+      "error": 0.12881
+    },
+    {
+      "code": "SSRRSSSSRRSRRLLLSSSLSRSRSSSRSRRRLLSSSSSS",
+      "angle": 157,
+      "error": 0.13515
+    },
+    {
+      "code": "SSRSRSSRSRRRLLLLRSSRSSSRRRRLLSSS",
+      "angle": 147,
+      "error": 0.1504
+    },
+    {
+      "code": "SSRRSSSRRRSLLSSRSSRRRRLLSS",
+      "angle": 141,
+      "error": 0.23031
+    },
+    {
+      "code": "SSSRRSRRSLSSSRRSRRSL",
+      "angle": 336,
+      "error": 0.33366
+    }
+  ],
+  "Kyoto Driving Park": [
+    {
+      "code": "SLSRRSLLSRRSLLSRSSRSRSSRSSSSSSSSSSLLSLLSRSRSSLSSSRSRRSLSRRRLLLSLRRRSLLLSLSSSSRSSSRSRSRSLRSLSSRSSSRRSLLLSRSSLSRSSSRSRSSSS",
+      "angle": 6,
+      "error": 0.09392
+    },
+    {
+      "code": "SSSLLLSSSSRSLSSRSRSRSRRLLLSSSRRSLLLSLSSSRSSSRSRRSSSLSRLSRSSRRSLLSSLSRSSSSRSRSSSRSLLSRSRSLLSRSSSRSSRRSSSSSSSS",
+      "angle": 179,
+      "error": 0.10158
+    },
+    {
+      "code": "SSSLLLSSSRSLSSRRSSRRRLLLSRRSLLLSLSSRSSSRRSSRSSLRSLSRRRSLLSSLSRSSRSSRSSRSLLSRRSLLSRSSRSRSRSSSSS",
+      "angle": 180,
+      "error": 0.11975
+    },
+    {
+      "code": "SSLLLLRRSLSRSRSRRRLLLSRRLLLLSSSRSRSRSRSSLSRSRRLLSLSRSSSRRSSSSSSRSLLSRSSRSRRSSSSS",
+      "angle": 178,
+      "error": 0.13484
+    },
+    {
+      "code": "SSLLLLRSRSSSRRRRLLLSRSLLLSSRSRRRSLSRSSRRLLLSRSSRSRSSSRSLLSRSSRRSRSSS",
+      "angle": 178,
+      "error": 0.15241
+    },
+    {
+      "code": "SSLLLSSSSRRSRRSLSLSLLSSRRRSRLRLRRRLLSLSRRRSLSRRSLLSRRSRRSS",
+      "angle": 182,
+      "error": 0.18906
+    },
+    {
+      "code": "SSRRSLRRSRRRLLLLSRRSSRRRLS",
+      "angle": 231,
+      "error": 0.50331
+    },
+    {
+      "code": "SLRRRRSSLLLLRRRRSLSRRRSLLSRRRSSS",
+      "angle": 348,
+      "error": 0.51011
+    },
+    {
+      "code": "SRRSLRRRRSLLSSRRRRLS",
+      "angle": 226,
+      "error": 0.56659
+    }
+  ],
+  "High Speed Ring": [
+    {
+      "code": "SSSSSSRSRSSSSSSSSSSSSSSSSSSRSSSSSSSRSSSLSRSSSSSSSSSLSRSSSSSSSLSRSSSSSSSSSRSRSSSSRSSSLSSSSSSSSSSLRSSSRRSSSSSLSSLSSSSSSSSS",
+      "angle": 131,
+      "error": 0.02919
+    },
+    {
+      "code": "SSSSRSSRSSSSSSSSSSSSSSSRSSSSSSRSLSRSSSSSSSSLSRSSSSSSSSLSRSSSSSSSSRSRSSSRSSSLSSSSSSSSSSLRSRSRSSSSLSLSSSSSSSSS",
+      "angle": 129,
+      "error": 0.03076
+    },
+    {
+      "code": "SSSSSSSRSRSSSSSSSSSSSSSRSSSSSSRSLSRSSSSSSSLRSSSSSSLSRSSSSSSRSSRSRSSSLSSSSSSSSSLRRSSRSSSLLSSSSS",
+      "angle": 131,
+      "error": 0.03586
+    },
+    {
+      "code": "SSSSSSSLRRSSSRSRSSSSLSSSSSSSSRRSSSLSSLSSSSSSSRSRSSSSSSSSSSRSSSSSRSLSRRLSSSSSSSSS",
+      "angle": 359,
+      "error": 0.04223
+    },
+    {
+      "code": "SSSSSLRRSLRRSRSSSLSSSSSSRSRSSLSLSSSSSSSRRSSSSSSSSSRSSSRLSRSSSSSSSSSS",
+      "angle": 2,
+      "error": 0.04317
+    },
+    {
+      "code": "SSSLRRSLRRRSSLSSSSRRSLSLSSSSRRSSSSSSRSRLSRSSSSSS",
+      "angle": 1,
+      "error": 0.0606
+    },
+    {
+      "code": "SSSSRSSSSRSSLSRRLSSSSSLRSSSRSRRSLSSSSSSSRRSSLSLSSSSSSRRSSS",
+      "angle": 245,
+      "error": 0.06337
+    },
+    {
+      "code": "SLRRSRSRSLSSSRRSLLSSSRRSSSSRSSRLSRRLSSSS",
+      "angle": 0,
+      "error": 0.08469
+    },
+    {
+      "code": "SSSLRRRSSSRSSSLSSSRRSSSSRSSRSSSS",
+      "angle": 5,
+      "error": 0.14676
+    },
+    {
+      "code": "SLRRRSSRSLSRRSSRSRSS",
+      "angle": 9,
+      "error": 0.15864
+    },
+    {
+      "code": "SLRRSRSSRSSSLSRRSSSRSRSSSS",
+      "angle": 0,
+      "error": 0.17138
+    }
+  ],
+  "Grand Valley": [
+    {
+      "code": "SSSSSLRSSLSRRRSSSRSLSSLRSSSSSSSSSSSRRSRSSSRSLLSLSSSRSRLLSLSRSSSSSLLLSRSRSSRSSSSLSRSSSSSRRSSSSSSSSSRSLSSSSSRSSSSSRLSSSSSS",
+      "angle": 97,
+      "error": 0.0466
+    },
+    {
+      "code": "SSSSRRSSSSSSSRSSSLSRSSSSSSSSSRSLSSSRLSSSSSSSSRRRSSLSSRLSSSSSRSSLSSRSRRRSLSRLLSLSSRRSLLSSSSSSSLLLSRRSRSSSSSSS",
+      "angle": 261,
+      "error": 0.05832
+    },
+    {
+      "code": "SSSSRRSSSSSSRSSSLSRSSSSSSRSLSSSRLSSSSSSSRRRSSLSSSSSSRSLSSSRRSRRSLSLSLSRRSLLSSSSSSLLLRSRRSSSSSS",
+      "angle": 263,
+      "error": 0.06971
+    },
+    {
+      "code": "SSSSRRSSSSRSSLSRSSSSSSSRSLSSSSSSSSRRSRSSSLSSSSSSSRSRRRSLSSLLSRSSSLSSSLSLLRRRSSSS",
+      "angle": 261,
+      "error": 0.08359
+    },
+    {
+      "code": "SSSRRSSSRSSLSRSSSSSSRSLSSSSSSRRRSSLSSSSSSRSRRRSLLLRSSSLSSSLLLRRRSSSS",
+      "angle": 262,
+      "error": 0.09412
+    },
+    {
+      "code": "SSSSSLSRRRSSSSSSSSSRRRSSSLLSSSSSLLLRRSRSSSSSRRSSSSSSRSSSSS",
+      "angle": 98,
+      "error": 0.11426
+    },
+    {
+      "code": "SSSLSRRRSSSSSSSRRRSSLLSSSSLLLRRSRSSSRRSSSSSRSSSS",
+      "angle": 101,
+      "error": 0.13216
+    },
+    {
+      "code": "SLSRRRSLRSSSRRRRLLLSSSLLSRRSSRSRSSSRSSSS",
+      "angle": 100,
+      "error": 0.1644
+    },
+    {
+      "code": "SLRRSRSSSRRRSLLSSLLSRRSRRSSSSRRL",
+      "angle": 99,
+      "error": 0.22194
+    },
+    {
+      "code": "SLRRRSSSRRSSLLLRRSRRRLSRSS",
+      "angle": 99,
+      "error": 0.24673
+    },
+    {
+      "code": "SRLRRSRRSSLLSRRRRLRS",
+      "angle": 84,
+      "error": 0.28782
+    }
+  ],
+  "Eiger Nordwand": [
+    {
+      "code": "SSSSSSSSLRRRSSLSLSLSSSSRRRSSSLSLSRSSSSSSSSLSSRSLSRSSRSRSSRSLRSSLSRSLSSSSSSSSSSSRSSSSSLSRSLSSSSSRSLSSSRSSSSRRSSSSSSSSSSSS",
+      "angle": 107,
+      "error": 0.04177
+    },
+    {
+      "code": "SSSSLRRRSSLLSLSSSRRRSSSLLSRSSSSSSSSLSSSRSSSSRRSRSSLSRSSLSSSSSSSSSSSRSSSSSLSRSLSSSSSRSLSSRSSSRRSSSSSSSSSSSSSS",
+      "angle": 107,
+      "error": 0.04718
+    },
+    {
+      "code": "SSLRRSRSLLSLSSSRRRSSLSSSSSLSRSSLSSRSSSRRSSRSSLSRSLSSSSSSSSRSSSLSRSSLSSSSRSLSSRSSRRSSSSSSSSSSSS",
+      "angle": 107,
+      "error": 0.05157
+    },
+    {
+      "code": "SSLRRRSLLLSSRRRSLSSSSSLSSSRSRSRRSSLSRLSSSSSSRSSSLSSRSLSSSRRSRSSSSSSS",
+      "angle": 107,
+      "error": 0.0536
+    },
+    {
+      "code": "SSSLRRRSLLLSSRRRSSLLSRSSSSSLSSRSSRRSRSLRLSRSLSSSSSSSRSSSSLSSSSRSLSSRRSRSSSSSSSSS",
+      "angle": 107,
+      "error": 0.05366
+    },
+    {
+      "code": "SLRRRLLLSRRRSLSSSSLSSSRRSRRLSRSLSSSSRSSLSRSLSSSSRRSRSSSSSS",
+      "angle": 107,
+      "error": 0.08739
+    },
+    {
+      "code": "SRSLLSSRRRSLSSSSLSSRRRRLSRSLSSSSRSSLSSSSRRSRSSSS",
+      "angle": 108,
+      "error": 0.12262
+    },
+    {
+      "code": "SRSLLSRRRSLSLSSRRSRRSLSRLSRSLSSSSRRSRSSS",
+      "angle": 109,
+      "error": 0.12931
+    },
+    {
+      "code": "SRSLLSRRRSLLSRRRRLRLSSRSLSSRRRSS",
+      "angle": 108,
+      "error": 0.15919
+    },
+    {
+      "code": "SLRRRRSLSSRRSSLSSRRRRLSSSS",
+      "angle": 311,
+      "error": 0.19293
+    },
+    {
+      "code": "SSSRRRSSSSSSSRRRSSSS",
+      "angle": 131,
+      "error": 0.24357
+    }
+  ],
+  "Dragon Trail": [
+    {
+      "code": "SSSSSSSSSSRSLSRSLSSSSRSLSSRSLRSSRRSSSSSSRLSSSSLSSRSSSLSSSSSSSSSSSSLSRRRSSSSRSSSLSSRRSLLLLRRRLSSSSSSSSSLSRSSSRSRRSLSSSSSS",
+      "angle": 284,
+      "error": 0.03667
+    },
+    {
+      "code": "SSSSSSSSSRSSLSSSSRSLSSRSLSRSRRSSSSSSSSSSLSSRSSSLSSSSSRLSSLSRSRSRSSRSSSLSRRSLLLSSRRSLSSSSLSRSSSSSSRRRSLSSSSSS",
+      "angle": 284,
+      "error": 0.0467
+    },
+    {
+      "code": "SSSSSRSSLSSSSSRSLSSRSSRRSSSSSSSSSLSSRSSSLSSSSSLSRSSRSRSRSSSLSRRSLLLSRSSSSSSSSLSRSSRRSRLSSSSSSS",
+      "angle": 284,
+      "error": 0.05492
+    },
+    {
+      "code": "SSSSSSSRSLSSSRSLSSRSSRRSSSSRLSLSRSSLSSSSSSSSLRRRSRSLSSRRSLLLSRSSSSSSSSSSRRRSLSSS",
+      "angle": 284,
+      "error": 0.05857
+    },
+    {
+      "code": "SSSSSRSLSSSRSLSSRRRSSSSSSLSRSLSSSSSSLRRRSSRSSRLLLSRRLSSSSLSRRSRRLSSS",
+      "angle": 285,
+      "error": 0.05863
+    },
+    {
+      "code": "SSSSRSLSSRLSSRRSRSSSSSSSLSSSLRSSRRSRSSSLLSRRSLLSRSSRRRLSSS",
+      "angle": 284,
+      "error": 0.08641
+    },
+    {
+      "code": "SSSSRSLSSRRRSSSSLSSSSSRRRSSSLLSRSSSRRRLS",
+      "angle": 285,
+      "error": 0.10108
+    },
+    {
+      "code": "SSSRSLSSSSRRSRSSSSSLSSSSSSRRRSSSSLLSRSSSSRSRRSLS",
+      "angle": 282,
+      "error": 0.10944
+    },
+    {
+      "code": "SRLLRRRRSSLSLRRRRSLLSRRRSS",
+      "angle": 292,
+      "error": 0.1445
+    },
+    {
+      "code": "SSRLSSRRRSSSLSSSSRRRSSSLLSRRSRRL",
+      "angle": 283,
+      "error": 0.15092
+    },
+    {
+      "code": "SSRSRRSSLSRRRSLSRRRL",
+      "angle": 273,
+      "error": 0.21061
+    }
+  ],
+  "Deep Forest": [
+    {
+      "code": "SSSSSSSSSSSLRSSSSRLSSSSSRSRSSRSSSSSSRSLLSLSLSSRSLSLLRRRSLSSSRRSRSSSSSSLLRRRRLLSSSSSSSSSSRSLSRSSSSSSLSSRRRSSS",
+      "angle": 181,
+      "error": 0.05529
+    },
+    {
+      "code": "SSSSSSSSLRSSSSSRLSSSSSRRSSSSRSSSSSRSSLLSSLSLSSSRSLSLLRRRSLSSSRSRSRSSSSSSSLSRRRSLLLSRSSSSSSSSSSRSSSSSSSSSSLSSSRRRSSSSSSSS",
+      "angle": 181,
+      "error": 0.05662
+    },
+    {
+      "code": "SSSSSSSSSLRSSSSSSSSRSRSSSRSSSRSSLLSLSLSRSLSLSRRSLLRRSRRSSSSSLSRRRLLLRSSSSSSSSRSSSSSSSLSSRRRSSS",
+      "angle": 181,
+      "error": 0.06467
+    },
+    {
+      "code": "SSSSSSRSSSSSSLSRRSRRSLSSSSSSLRSSSSSSSSRRSSRSSSRSLLLSSSLSLSRRSLLRRRSSRRSLLSSRRSLS",
+      "angle": 1,
+      "error": 0.08906
+    },
+    {
+      "code": "SSSSSSSSLRRSRSRSRSLLLSSLLRRLLRRRRSSLSRRSLSSSSSRSSSLSRRRSSS",
+      "angle": 182,
+      "error": 0.105
+    },
+    {
+      "code": "SSSSSSLRSSSRSSRRSSSRLLSLLLRRSLLSRSRSRSRSSSRSLLSRSSSSRSSSSSLSSRRRSSSS",
+      "angle": 182,
+      "error": 0.10502
+    },
+    {
+      "code": "SSSSSSLRRRSRSSSLLLSSLRSRSRSRRSLSSSSSSRSSLSRRRSSS",
+      "angle": 182,
+      "error": 0.14013
+    },
+    {
+      "code": "SSSSLRRRSRRLLLLSSLRRRSRSSSSSSRSSLSRRRSSS",
+      "angle": 184,
+      "error": 0.14699
+    },
+    {
+      "code": "SSLRRRRSLLLLRRSRRRLSSSRSLSRRRSSS",
+      "angle": 182,
+      "error": 0.20046
+    },
+    {
+      "code": "SLSRRRSLSRRRSLSSRRRS",
+      "angle": 183,
+      "error": 0.54137
+    }
+  ],
+  "Broad Bean Raceway": [
+    {
+      "code": "SSSSSSSSSLSSRSLSSRSSSSSSSSRSSSSSSSSSRSSSLSSRSSLSSRSSSSSSRSSRLSSSSSSSSSSSSSSSSSSSSSSSSSSRSLSRSSSSSSSSRSSSSSSSSSSSRSSSSSSS",
+      "angle": 359,
+      "error": 0.0269
+    },
+    {
+      "code": "SSSSSSSSRLLRSSSSSSSSSSSSSRSLSRSSSSSSRSSSSSSSSSSRSSSSSLRSSSSSSSSLSSRSLSRSSSSSSSRSSSSSSSRSSLSSRSSLSSRSSSSSRSSS",
+      "angle": 180,
+      "error": 0.02789
+    },
+    {
+      "code": "SSSSSSSSSSSSSSSSRSLSRSSSRSLSRSSSSSSSRSSSSSSSSSSSSSLSSSRSSSSSSSSRSSSSSRSSLSSRSSLSSRSSSRSSSSSSSS",
+      "angle": 178,
+      "error": 0.03151
+    },
+    {
+      "code": "SSSSSSSSSSSSLRRSLSRSSSSSSRSSSSSSRSSSSSSSSSSLSRSLSRSSSSSRSSSSSSRSSSLSSSRSSSRSSSSS",
+      "angle": 179,
+      "error": 0.034
+    },
+    {
+      "code": "SSSSSRSSSSSSRSSSSSRSSSSSSSSSSLSSRSSSSSRSSSSRSSLSSRSSSSSRRLSSSSSSSSSS",
+      "angle": 177,
+      "error": 0.03498
+    },
+    {
+      "code": "SSSSSSSSSSRSLRSSSRSSSSRSSSSSSSSLSSRSSSSRSSSSRSLSSRSSSRSSSS",
+      "angle": 179,
+      "error": 0.04007
+    },
+    {
+      "code": "SSSSSSSSRSLRRSSSSSRSSSSSSLSSRSSRSSSSRSLSRSSRSSSS",
+      "angle": 182,
+      "error": 0.04286
+    },
+    {
+      "code": "SSSSSSRSLRRSSSSRSSSSSLSRSRSSSSRSLSRRSSSS",
+      "angle": 179,
+      "error": 0.05359
+    },
+    {
+      "code": "SSSSRSLRRSSRSSSLRSSSSRRSLSRSRSSS",
+      "angle": 176,
+      "error": 0.06269
+    },
+    {
+      "code": "SSSSRSRSSSRSSSSSSRSRSSSRSS",
+      "angle": 177,
+      "error": 0.10714
+    },
+    {
+      "code": "SSRSRSRSSSSSRSRSRSSS",
+      "angle": 172,
+      "error": 0.10888
+    }
+  ],
+  "Blue Moon Bay": [
+    {
+      "code": "SSSSSSSSRLLRSSSSSSSSSSSSSRSLRSRSLRSSSSSSSSSSSRSSSSSSSSRSSLSSSRSSSLSSSRSSSLSSSRSSSSSSRRSSSSSSSS",
+      "angle": 179,
+      "error": 0.0418
+    },
+    {
+      "code": "SSSSSSSSRSLRRSSSSSSSSRSSSSSRSSSLSSSRSSLSSRSSRSSRRLSSSSSSSS",
+      "angle": 179,
+      "error": 0.05433
+    },
+    {
+      "code": "SSSSSSRSRSSSSRSSSSLSSSSSRSSSSSLSSSSRSSSSSSSRSSSRSSLSSRSSSSSSSRSSSSSSLRRLSSSSSSSS",
+      "angle": 30,
+      "error": 0.06129
+    },
+    {
+      "code": "SSSRRSSSSRSSSLSSSSRSSSSLSSSSRSSSSRSSSSSRSLSRSSSSRSLSRRLSSSSSSSSSSSSS",
+      "angle": 31,
+      "error": 0.06432
+    },
+    {
+      "code": "SSSRSSRSSSSRSSSSSRSSLSSRSSSSRRRLSSSSSSSS",
+      "angle": 177,
+      "error": 0.07084
+    },
+    {
+      "code": "SSSSSSSSSSSSSRSRSSSSSSRSSSSSSRSSLSSSRSSSSSRRRLSS",
+      "angle": 181,
+      "error": 0.07381
+    },
+    {
+      "code": "SSSSSSRRSSSSRSSSRSLSSRSSSRRRLSSS",
+      "angle": 180,
+      "error": 0.07602
+    },
+    {
+      "code": "SSSSRRSSSSRRSLSSRSSSRRRLSS",
+      "angle": 177,
+      "error": 0.10831
+    },
+    {
+      "code": "SSSRSRRSSSSSSRSRRSSS",
+      "angle": 8,
+      "error": 0.15957
+    }
+  ],
+  "Autumn Ring": [
+    {
+      "code": "SSSLSLLSLSSLSRSSLLRRSSSSRSSLRSRSRLSSSSLSRSSSSSSSSSSSSSSSRRRSSSLSLSRSSSLSLRSRSSRSSSSSSSSRRSRSSLSLSSLSSSSLSSSS",
+      "angle": 123,
+      "error": 0.03915
+    },
+    {
+      "code": "SSSLSLSLSLSSLSSRSSLSSSRSSRSLSRSSSRSSRLSSSLSRSSSSSLRSSSSSSSSSSSRRSRSSSLSLSRSSSLSSSSSRRSLSRSSSSSSSRRSSRSSLSLSSLSSSSSSLLRSS",
+      "angle": 123,
+      "error": 0.0399
+    },
+    {
+      "code": "SSLSLLLSSLSRSLSSRSSRSSSSRSRLSSLSRSSSSSSSSSLRRSRRSSLLSRSSLSSSRRSSLRSSSRRRSLSSLSLSSSLSSS",
+      "angle": 124,
+      "error": 0.04583
+    },
+    {
+      "code": "SSSLLSLLSSLSRSLSSRSSSRSSSSSRRSLSSLSRSSSSSSSSSSSSSSRRRSSSLLRSSLSSSSRSSRSSSSSSSRRRSSLSSLSLSSSSLSSS",
+      "angle": 121,
+      "error": 0.04758
+    },
+    {
+      "code": "SSLLLSLLSRSLSSRSSRSSSRSRLSLSRSSSSSSSSSSRRRSSLLSRSLSSSRRSSSSSSRRRSSLLSLSSSLSS",
+      "angle": 123,
+      "error": 0.05848
+    },
+    {
+      "code": "SSLLLLSLSRSLSRSRSSRSSSSLSRSSSSSSSSRRRSLLRSSLLRRSRSSSSRRRSLLSLSSLSS",
+      "angle": 124,
+      "error": 0.06231
+    },
+    {
+      "code": "SSLLLLSSLSSRSRSLRRSSSSSSSSSSLRRRRSLLRLRLSRRSSSSRRRSLLLSSLS",
+      "angle": 122,
+      "error": 0.075
+    },
+    {
+      "code": "SSLRRSLRRSRSLSSSRLSSRRRSLRLLSRRSSSRRRSLLLSSSLSLLLL",
+      "angle": 221,
+      "error": 0.09109
+    },
+    {
+      "code": "SSLRRSSRSRSLSSSSSRRRSLSLSRRSSSRRRLLLSSLSLLLL",
+      "angle": 224,
+      "error": 0.13624
+    },
+    {
+      "code": "SSLRRSRSSSRSLLRRRRLSLSRRSSRRSLLSLSLLLL",
+      "angle": 228,
+      "error": 0.21115
+    },
+    {
+      "code": "SSLRRRSSSSLRRRSLSRSSRRSSSLLSLLLL",
+      "angle": 241,
+      "error": 0.28765
+    },
+    {
+      "code": "SSSRRSSSSSRRSSSSRRSLSLLLLL",
+      "angle": 241,
+      "error": 0.34746
+    }
+  ]
+}

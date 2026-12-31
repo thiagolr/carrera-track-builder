@@ -3,7 +3,7 @@ import { railOffset } from "./guardrails";
 import React from "react";
 import { edgeSide, type Part } from "./catalog";
 import {
-  branch,
+  branch, fourWidth,fourSamples,
   eligible,
   origin,
   point,
@@ -51,6 +51,116 @@ export function Rail({
   shoulderEnds?: ShoulderEnd[];
   shoulderOnly?: Part;
 }) {
+  if (p.exit === "four") {
+    const edge = error
+      ? "#ef4444"
+      : selected
+        ? "#258cff"
+        : missing
+          ? "#f59e0b"
+          : "#667085";
+    const l = p.l;
+    if (p.fourPath) {
+      const ts = fourSamples(p);
+      const coords = (v: Pose) => v.x + "," + v.y;
+      const side = (sign: number) =>
+        ts.map((t) => point(origin, p, dir, t, sign * fourWidth(p, t, w)));
+      const left = side(-1),
+        right = side(1);
+      let distance = 0;
+      return (
+        <g data-expansion="four">
+          <polygon
+            points={[...left, ...right.slice().reverse()].map(coords).join(" ")}
+            fill={elevated ? "#465467" : "#25282d"}
+            stroke={edge}
+            strokeWidth={selected ? 10 : 5}
+          />
+          {p.fourPath.slice(0, -1).map((seg, i) => {
+            distance += seg.l;
+            const t = distance / l;
+            return (
+              <polyline
+                key={i}
+                points={[-1, 1]
+                  .map((sign) =>
+                    coords(point(origin, p, dir, t, sign * fourWidth(p, t, w))),
+                  )
+                  .join(" ")}
+                stroke="#596069"
+                strokeWidth={3}
+              />
+            );
+          })}
+          {[0, 1].map((lane) => (
+            <g key={lane}>
+              <polyline
+                points={ts
+                  .map((t) =>
+                    coords(point(origin, p, dir, t, (lane - 0.5) * gap)),
+                  )
+                  .join(" ")}
+                fill="none"
+                stroke={divert ? "#aaa" : "#f8fafc"}
+                strokeWidth={6}
+              />
+              <polyline
+                points={branch(p, dir, gap, lane).map(coords).join(" ")}
+                fill="none"
+                stroke={divert ? "#60dafa" : "#aaa"}
+                strokeWidth={6}
+              />
+            </g>
+          ))}
+        </g>
+      );
+    }
+    return (
+      <g data-expansion="four">
+        <polygon
+          points={`0,${-w / 2} 345,${-w} ${l - 345},${-w} ${l},${-w / 2} ${l},${w / 2} ${l - 345},${w} 345,${w} 0,${w / 2}`}
+          fill={elevated ? "#465467" : "#25282d"}
+          stroke={edge}
+          strokeWidth={selected ? 10 : 5}
+        />
+        {Array.from({ length: l / 345 - 1 }, (_, k) => k + 1).map((i) => (
+          <path
+            key={i}
+            d={"M" + i * 345 + " " + -w + "v" + 2 * w}
+            stroke="#596069"
+            strokeWidth={3}
+          />
+        ))}
+        {[0, 1].map((lane) => (
+          <g key={lane}>
+            <path
+              d={"M0 " + (lane - 0.5) * gap + "h" + l}
+              stroke={divert ? "#aaa" : "#f8fafc"}
+              strokeWidth={5}
+            />
+            <polyline
+              points={branch(p, dir, gap, lane)
+                .map((v) => v.x + "," + v.y)
+                .join(" ")}
+              fill="none"
+              stroke={divert ? "#60dafa" : "#aaa"}
+              strokeWidth={5}
+            />
+          </g>
+        ))}
+        <text
+          x={l / 2}
+          y={16}
+          textAnchor="middle"
+          fill="white"
+          fontSize={46}
+          fontWeight="bold"
+        >
+          2 → 4 → 2
+        </text>
+      </g>
+    );
+  }
   const end = point(origin, p, dir);
   function path(o: number) {
     if (p.hairpin) {

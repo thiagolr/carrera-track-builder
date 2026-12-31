@@ -1,8 +1,12 @@
+import {type FourBend, fourPairs} from "./catalog";
 import { railPlan } from "./guardrails";
 import { finishShoulders } from "./shoulders";
 import { t, locale, changeLanguage } from "./i18n";
 import { useAssembly } from "./useAssembly";
 import {
+  expandRoad,
+  resizeExpansion,
+  parallelSection,
   fromSequence,
   snap,
   ports,
@@ -95,15 +99,43 @@ function read() {
   }
 }
 function App() {
+  const [rowInput, setRowInput] = useState("4");
+  const rows = Number(rowInput);
+  const [bends, setBends] = useState<FourBend[]>([]);
+  const [pair, setPair] = useState(0);
+  const [after, setAfter] = useState(0);
+  const validRows =
+    rowInput !== "" &&
+    Number.isInteger(rows) &&
+    rows >= (bends.length ? 0 : 1) &&
+    rows <= 123;
+  const centerBends = bends.map((v) => ({
+    ...v,
+    after: Math.min(rows, v.after),
+  }));
+  const draftStep: Step = {
+    id: "30350",
+    dir: 1,
+    fourSpan: rows,
+    fourBends: centerBends,
+  };
+
   const [language, setLanguage] = useState(locale);
   const [data, set] = useState<Data>(read),
     [modal, open] = useState(""),
     [msg, say] = useState(""),
     [saved, save] = useState(true);
+  const previewFour =
+    modal === "4 trilhos · Retas e curvas" && validRows
+      ? layout("Digital 132", [draftStep])
+      : null;
   const [past, undo] = useState<Project[]>([]),
     [future, redo] = useState<Project[]>([]);
-  const [shoulder, pickShoulder] = useState<{index:number; id:string} | null>(null);
-  function select(index:number) {
+  const [shoulder, pickShoulder] = useState<{
+    index: number;
+    id: string;
+  } | null>(null);
+  function select(index: number) {
     pickShoulder(null);
     setSelection(index);
   }
@@ -115,6 +147,26 @@ function App() {
   const [search, filter] = useState(""),
     [cat, category] = useState("Todas"),
     [show, sidebar] = useState(innerWidth > 760);
+  const [expanded, expand] = useState(false);
+  type CollectionView =
+    "tracks" | "cars" | "sets" | "addParts" | "addSets" | "addCars";
+  const [collectionView, setView] = useState<CollectionView>("tracks");
+  const loose = collectionView === "addParts";
+  const [stockSearch, setStockSearch] = useState("");
+  function navigateCollection(next: CollectionView) {
+    setStockSearch("");
+    setView(next);
+  }
+  function showCollection() {
+    navigateCollection("tracks");
+    open("");
+    sidebar(true);
+    expand(true);
+  }
+  function backToTrack() {
+    expand(false);
+    sidebar(innerWidth > 760);
+  }
   const [zoom, scale] = useState(1),
     [pan, move] = useState([0, 0]),
     [size, resize] = useState([900, 600]);
@@ -147,25 +199,90 @@ function App() {
   const steps = free ? assembly.current.steps : p.steps,
     track = free ?? layout(p.line, steps, p.angle, p.profile),
     { used, ends, stripes, needed, installed } = finishShoulders(
-      steps, parts, stock, track.joined, free ? assembly.current.free : undefined,
+      steps,
+      parts,
+      stock,
+      track.joined,
+      free ? assembly.current.free : undefined,
     );
-  const rails = railPlan(steps, parts, w, stock, track.joined, free ? assembly.current.free : undefined);
+  const rails = railPlan(
+    steps,
+    parts,
+    w,
+    stock,
+    track.joined,
+    free ? assembly.current.free : undefined,
+  );
   Object.assign(used, rails.used);
   const usage = collectionUsage(stock, used, p.extras);
   function exceedsRails(candidate: Step[], nodes?: Project["free"]) {
-    if (!limit || !rails.supported || !candidate.some(s => s.guardrail)) return false;
-    const plan = railPlan(candidate, parts, w, stock,
-      !nodes && layout(p.line, candidate, p.angle, p.profile).joined, nodes);
-    return plan.missingMM > rails.missingMM || plan.missingSupports > rails.missingSupports;
+    if (!limit || !rails.supported || !candidate.some((s) => s.guardrail))
+      return false;
+    const plan = railPlan(
+      candidate,
+      parts,
+      w,
+      stock,
+      !nodes && layout(p.line, candidate, p.angle, p.profile).joined,
+      nodes,
+    );
+    return (
+      plan.missingMM > rails.missingMM ||
+      plan.missingSupports > rails.missingSupports
+    );
   }
   const missing = (id: string) =>
     Math.max(0, (used[id] || 0) - (stock[id] || 0));
-  const absent = Object.keys(used).reduce((a, id) => a + missing(id), rails.missingFittings);
+  const absent = Object.keys(used).reduce(
+    (a, id) => a + missing(id),
+    rails.missingFittings,
+  );
   const cars = p.cars ?? [];
   const included = boxedCars(p);
   const carCount =
     cars.reduce((total, car) => total + car.q, 0) +
     Array.from(included.values()).reduce((a, b) => a + b, 0);
+  const groupOrder = [
+    "Retas",
+    "Curvas",
+    ...new Set(parts.map((a) => a.category)),
+  ];
+  const visibleStock = parts
+    .filter(
+      (a) =>
+        (loose || stock[a.id] > 0) &&
+        (a.name + " #" + a.id)
+          .toLowerCase()
+          .includes(stockSearch.trim().toLowerCase()),
+    )
+    .sort(
+      (a, b) => groupOrder.indexOf(a.category) - groupOrder.indexOf(b.category),
+    );
+  function partImage(a: Part) {
+    return a.l || a.r ? (
+      <Thumb {...{ p: a, w, gap }} />
+    ) : a.edge ? (
+      <Thumb
+        p={parts.find((x) => x.id === a.mount)!}
+        w={w}
+        gap={gap}
+        shoulderOnly={a}
+      />
+    ) : a.mount ? (
+      <div className="device">
+        {a.group === "Boxes" ? (
+          <TrafficCone />
+        ) : a.id === "30353" ? (
+          <Gauge />
+        ) : (
+          <Monitor />
+        )}
+        {a.tag}
+      </div>
+    ) : (
+      <Box style={{ height: 65 }} />
+    );
+  }
   const sum =
     carCount +
     Object.values(stock).reduce((a, b) => a + b, 0) +
@@ -254,13 +371,14 @@ function App() {
   useEffect(() => {
     const escape = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (!modal && expanded) backToTrack();
         close();
         select(-1);
       }
     };
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
-  }, []);
+  }, [modal, expanded]);
   function reset(d: Data) {
     set(d);
     undo([]);
@@ -341,7 +459,7 @@ function App() {
       ? kit.attach(s)
       : s;
   }
-  function commitFree(b: Board, index: number) {
+  function commitFree(b: Board, index: number, parallel = false) {
     const prepared = prepare(b.steps);
     if (!prepared) return;
     if (prepared.length > b.steps.length) {
@@ -360,7 +478,8 @@ function App() {
     }
     b = { ...b, steps: prepared };
     if (b.steps.length > 250) return say(t("Limite de 250 peças por pista."));
-    if (exceedsRails(b.steps, b.free)) return say(t("Faltam guard rails ou suportes."));
+    if (exceedsRails(b.steps, b.free))
+      return say(t("Faltam guard rails ou suportes."));
     const before = counts(p.steps);
     if (
       limit &&
@@ -371,9 +490,76 @@ function App() {
       return say(t("Estoque insuficiente. Desative “Só minha coleção”."));
     if (!validBoard(b))
       return say(t("Encaixe inválido. A montagem foi preservada."));
+    if (
+      parallel &&
+      [...layout(b.line, b.steps, 0, b.profile, b.free).collisions].some(
+        (i) => i >= p.steps.length,
+      )
+    )
+      return say(t("O trecho paralelo colide com outra peça."));
     edit({ steps: b.steps as Project["steps"], free: b.free });
     select(index);
     close();
+  }
+  function chooseLength() {
+    setBends(p.steps[sel]?.fourBends ?? []);
+    setAfter(
+      Math.floor(
+        (p.steps[sel]?.id === "30350" ? (p.steps[sel].fourSpan ?? 1) : 4) / 2,
+      ),
+    );
+    setRowInput(
+      String(p.steps[sel]?.id === "30350" ? (p.steps[sel].fourSpan ?? 1) : 4),
+    );
+    open("4 trilhos · Retas e curvas");
+  }
+  function addExpansion(length?: number) {
+    const source = {
+      ...p,
+      free: p.free ?? fromSequence(p.line, p.steps, p.angle, p.profile),
+    };
+    const result =
+      p.steps[sel].id === "30350"
+        ? { board: source, index: sel }
+        : expandRoad(source, sel);
+    if (!result)
+      return say(
+        t(
+          "Selecione a saída aberta ou uma das cinco retas #20509 consecutivas livres no mesmo nível.",
+        ),
+      );
+    const resized =
+      length === undefined
+        ? result
+        : resizeExpansion(result.board, result.index, length, centerBends);
+    if (!resized && (bends.length || p.steps[sel].fourBends?.length))
+      return say(
+        t(
+          "A curva mudaria o encaixe do circuito fechado. Abra o trecho no modo livre para editar.",
+        ),
+      );
+    if (!resized)
+      return say(
+        t(
+          "Faltam retas #20509 livres ao lado da transição. Escolha um trecho menor.",
+        ),
+      );
+    const { board, index } = resized;
+    if (
+      !validBoard(board) ||
+      layout(board.line, board.steps, 0, board.profile, board.free).collisions
+        .size > 0
+    )
+      return say(t("Sem espaço para a transição de quatro trilhos."));
+    if (
+      p.free ||
+      board.free.some(
+        (node, i) => i < board.free.length - 1 && node.next !== i + 1,
+      )
+    )
+      commitFree(board, index);
+    else change(board.steps);
+    fit();
   }
   function switchMode() {
     if (assembly.draft || assembly.placing) {
@@ -489,7 +675,7 @@ function App() {
         ),
       );
     if (!a.r && !a.l) {
-      open("Minha coleção");
+      showCollection();
       return;
     }
     insert(a, sel < 0 ? p.steps.length : sel + 1);
@@ -567,6 +753,7 @@ function App() {
     : [];
   const categories = ["Todas", ...new Set(parts.map((a) => a.category))];
   function demo() {
+    expand(false);
     reset({
       ...data,
       active: data.projects.length,
@@ -603,6 +790,7 @@ function App() {
   });
   const planning = modal === "Gerar pista" || modal === "Pista em 8";
   function planner(title: string) {
+    if (expanded) backToTrack();
     assembly.cancel();
     open(title);
   }
@@ -625,7 +813,7 @@ function App() {
         <button
           className="collection"
           aria-label={t("Minha coleção")}
-          onClick={() => open("Minha coleção")}
+          onClick={() => showCollection()}
         >
           <Boxes />
           <span>{t("Minha coleção")}</span>
@@ -645,198 +833,578 @@ function App() {
       </header>
       <main>
         {show && (
-          <aside>
-            <div className="asideTitle">
-              <Library /> {t("Biblioteca")}
-              <button className="sets" onClick={() => open("Caixas e sets")}>
-                {t("Caixas e sets")}
-              </button>
-              <button
-                title={t("Recolher biblioteca")}
-                onClick={() => sidebar(false)}
-              >
-                <X />
-              </button>
-            </div>
-
-            <label className="search">
-              <Search />
-              <input
-                placeholder={t("Buscar peça ou código")}
-                value={search}
-                onChange={(e) => filter(e.target.value)}
-              />
-            </label>
-            <div className="tabs">
-              {categories.map((c) => (
-                <button
-                  key={c}
-                  className={cat === c ? "active" : ""}
-                  onClick={() => category(c)}
-                >
-                  {t(c)}
+          <aside className={expanded ? "catalog" : undefined}>
+            {expanded ? (
+              <div className="catalogBar">
+                <strong>
+                  <Boxes /> {t("Minha coleção")} · {sum}
+                </strong>
+                <span>
+                  {p.name} · {p.line}
+                </span>
+                <button className="primary" onClick={backToTrack}>
+                  {t("Voltar à pista")}
                 </button>
-              ))}
-            </div>
-            <label className="switch">
-              <input
-                type="checkbox"
-                checked={limit}
-                onChange={() => restrict(!limit)}
-              />
-              {t("Só minha coleção")}
-            </label>
-            <label className="switch">
-              <input
-                type="checkbox"
-                checked={onlyRemaining}
-                onChange={(event) => setOnlyRemaining(event.target.checked)}
-              />
-              {t("Só peças que sobraram")}
-            </label>
-            <div className="cards" key={cat + search + onlyRemaining}>
-              {visible.map((a) => {
-                const available = a.hairpin
-                  ? hairpinAvailable(remaining)
-                  : remaining(a.id);
-                const incomplete = a.hairpin
-                  ? (limit || onlyRemaining) && !available
-                  : onlyRemaining && available < unitsPerStep(a.id);
-                const chicane = a.fixed === "narrow";
-                return (
-                  <button
-                    className="card"
-                    key={a.id}
-                    disabled={incomplete}
-                    draggable={
-                      !incomplete && (!!free || !track.joined) && !!(a.l || a.r)
-                    }
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData("text/plain", a.id);
-                      assembly.cancel();
-                      hint(a);
-                    }}
-                    onDragEnd={() => {
-                      hint(null);
-                      assembly.cancel();
-                    }}
-                    onClick={() => add(a)}
-                    title={
-                      a.hairpin
-                        ? incomplete
-                          ? t("Faltam componentes para completar o Hairpin R1")
-                          : t(
-                              "Inserir as 17 peças do Hairpin R1 · distâncias estimadas",
+              </div>
+            ) : (
+              <div className="asideTitle">
+                <Library /> {t("Biblioteca")}
+                <button
+                  title={t("Recolher biblioteca")}
+                  onClick={() => sidebar(false)}
+                >
+                  <X />
+                </button>
+              </div>
+            )}
+            {expanded ? (
+              <div className="partPane inventoryPane">
+                <div className="collectionNav">
+                  <nav>
+                    {(
+                      [
+                        ["tracks", "Pistas"],
+                        ["cars", "Carros"],
+                        ["sets", "Conjuntos"],
+                      ] as const
+                    ).map(([id, label]) => (
+                      <button
+                        key={id}
+                        aria-pressed={collectionView === id}
+                        onClick={() => navigateCollection(id)}
+                      >
+                        {t(label)}
+                      </button>
+                    ))}
+                  </nav>
+                  <div className="stockActions">
+                    <button
+                      className="addParts"
+                      aria-pressed={loose}
+                      onClick={() => navigateCollection("addParts")}
+                    >
+                      + {t("Peças")}
+                    </button>
+                    <button
+                      className="addSets"
+                      aria-pressed={collectionView === "addSets"}
+                      onClick={() => navigateCollection("addSets")}
+                    >
+                      + {t("Conjuntos")}
+                    </button>
+                  </div>
+                </div>
+                <div
+                  className="collectionBody"
+                  key={data.active + collectionView}
+                >
+                  {collectionView === "sets" || collectionView === "addSets" ? (
+                    <div className="packPane">
+                      <BoxPanel
+                        collectionOnly={collectionView === "sets"}
+                        p={p}
+                        edit={edit}
+                        quantity={quantity}
+                      />
+                    </div>
+                  ) : collectionView === "cars" ||
+                    collectionView === "addCars" ? (
+                    <div className="garage">
+                      <div className="carActions">
+                        <button
+                          className="example"
+                          onClick={() =>
+                            navigateCollection(
+                              collectionView === "cars" ? "addCars" : "cars",
                             )
-                        : incomplete
-                          ? t(
-                              "São necessárias duas metades para montar a chicane",
-                            )
-                          : a.l || a.r
-                            ? t("Encaixar na sequência")
-                            : a.mount
-                              ? t("Conectar a #") + a.mount
-                              : t("Somente inventário")
-                    }
-                  >
-                    {a.l || a.r ? (
-                      <Thumb {...{ p: a, w, gap }} />
-                    ) : a.edge ? (
-                      <Thumb p={parts.find(x => x.id === a.mount)!} w={w} gap={gap} shoulderOnly={a} />
-                    ) : a.mount ? (
-                      <div className="device">
-                        {a.group === "Boxes" ? (
-                          <TrafficCone />
-                        ) : a.id === "30353" ? (
-                          <Gauge />
-                        ) : (
-                          <Monitor />
-                        )}
-                        {a.tag}
+                          }
+                        >
+                          {collectionView === "cars"
+                            ? "+ " + t("Carros")
+                            : t("Meus carros")}
+                        </button>
                       </div>
-                    ) : (
-                      <Box style={{ height: 65 }} />
-                    )}
-                    <b>
-                      {a.hairpin
-                        ? "Hairpin R1"
-                        : chicane && !incomplete
-                          ? t("Chicane completa")
-                          : a.name}
-                    </b>
-                    <small>
-                      #{a.id}{" "}
-                      {a.hairpin
-                        ? t("· 17 peças")
-                        : chicane
-                          ? incomplete
-                            ? t("· falta 1 metade")
-                            : t("· usa 2 metades")
-                          : a.mount
-                            ? "· #" + a.mount
-                            : !a.l && !a.r
-                              ? t("· Estoque")
-                              : ""}
-                    </small>
-                    {a.hairpin ? (
-                      <span className="remainingQty">
-                        {available}{" "}
-                        {available === 1 ? t("conjunto") : t("conjuntos")}
-                      </span>
-                    ) : onlyRemaining ? (
-                      <span className="remainingQty">
-                        {balanceLabel(available, chicane)}
-                      </span>
-                    ) : (
-                      <span>{stock[a.id] || 0}</span>
-                    )}
-                  </button>
-                );
-              })}
-              {visibleExtras.map((a, i) => (
-                <button
-                  className="card"
-                  key={"extra-" + i}
-                  onClick={() => open("Minha coleção")}
-                >
-                  <Box style={{ height: 65 }} />
-                  <b>{a.name}</b>
-                  <small>
-                    #{a.id} {t("· Estoque")}
-                  </small>
-                  <span className="remainingQty">{balanceLabel(a.q)}</span>
-                </button>
-              ))}
-              {!visible.length && !visibleExtras.length && (
-                <p>
-                  {onlyRemaining && !usage.unused && usage.total
-                    ? t("Todas as peças da coleção estão em uso.")
-                    : t(
-                        "Nenhuma peça disponível. Confira os filtros e a coleção.",
+                      {collectionView === "addCars" ? (
+                        <>
+                          <details>
+                            <summary>{t("Cadastro manual")}</summary>
+                            <form
+                              className="carForm"
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                const form = e.currentTarget;
+                                const fields = new FormData(form);
+                                const name = String(fields.get("model")).trim();
+                                const code =
+                                  String(fields.get("code")).trim() ||
+                                  undefined;
+                                const q = Number(fields.get("count"));
+                                const existing = cars.find(
+                                  (c) =>
+                                    c.code === code &&
+                                    c.name.toLowerCase() === name.toLowerCase(),
+                                );
+                                if (existing && existing.q + q > 9999)
+                                  return say(
+                                    t("Máximo de 9999 unidades por modelo."),
+                                  );
+                                edit({
+                                  cars: existing
+                                    ? cars.map((c) =>
+                                        c === existing
+                                          ? { ...c, q: c.q + q }
+                                          : c,
+                                      )
+                                    : [{ name, code, q }, ...cars],
+                                });
+                                form.reset();
+                              }}
+                            >
+                              <input
+                                name="model"
+                                aria-label={t("Modelo do carro")}
+                                placeholder={t("Modelo do carro")}
+                                maxLength={80}
+                                required
+                                pattern=".*\S.*"
+                              />
+                              <input
+                                name="code"
+                                aria-label={t("Código do carro")}
+                                placeholder={t("Código (opcional)")}
+                                maxLength={80}
+                              />
+                              <input
+                                name="count"
+                                aria-label={t("Quantidade de carros")}
+                                type="number"
+                                min={1}
+                                max={9999}
+                                required
+                                defaultValue={1}
+                              />
+                              <button className="primary">
+                                <Car />
+                                {t("Adicionar carro")}
+                              </button>
+                            </form>
+                          </details>
+                          <CarCatalog p={p} edit={edit} quantity={quantity} />
+                        </>
+                      ) : (
+                        <>
+                          {!carCount && !cars.length && (
+                            <p>
+                              {t(
+                                "Adicione carros pelo catálogo ou pelo cadastro manual.",
+                              )}
+                            </p>
+                          )}
+                          <div className="stockRows">
+                            {included.size > 0 && (
+                              <h4>{t("Carros das caixas")}</h4>
+                            )}
+                            {Array.from(included, ([code, q]) => {
+                              const model = modelFor(p.line, code);
+                              return (
+                                <div className="stockItem" key={code}>
+                                  {model ? <CarPhoto model={model} /> : <Car />}
+                                  <span>
+                                    {model?.name}
+                                    <small>#{code}</small>
+                                  </span>
+                                  <b>× {q}</b>
+                                </div>
+                              );
+                            })}
+                            {!!cars.length && <h4>{t("Carros avulsos")}</h4>}
+                            {cars.map((car, i) => {
+                              const model = modelFor(p.line, car.code);
+                              return (
+                                <div className="stockItem" key={i}>
+                                  {model ? (
+                                    <CarPhoto key={model.code} model={model} />
+                                  ) : (
+                                    <div className="partImage">
+                                      <Car />
+                                    </div>
+                                  )}
+                                  <span>
+                                    {car.name}
+                                    {car.code && <small>#{car.code}</small>}
+                                  </span>
+                                  <div className="carControls">
+                                    {quantity(car.q, (q) =>
+                                      edit({
+                                        cars: cars.map((c) =>
+                                          c === car ? { ...c, q } : c,
+                                        ),
+                                      }),
+                                    )}
+                                    <button
+                                      aria-label={t("Excluir") + " " + car.name}
+                                      onClick={() =>
+                                        edit({
+                                          cars: cars.filter((c) => c !== car),
+                                        })
+                                      }
+                                    >
+                                      <X />
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </>
                       )}
-                </p>
-              )}
-            </div>
-            <div className="templates">
-              {parts.some((a) => a.r) && (
-                <button
-                  className="example"
-                  onClick={() => planner("Pista em 8")}
-                >
-                  <Route /> {t("Pista em 8")}
+                    </div>
+                  ) : (
+                    <>
+                      {loose && (
+                        <>
+                          <p>
+                            {t(
+                              "Conte segmentos avulsos e módulos digitais completos. O kit Pit Lane inclui o adaptador. Não conte os componentes do kit novamente.",
+                            )}{" "}
+                            {ratio && t("Pista em escala") + " " + ratio + "."}{" "}
+                            {t("Clique no código para consultar a fonte.")}
+                          </p>
+                        </>
+                      )}
+                      <label className="search">
+                        <Search />
+                        <input
+                          placeholder={t("Buscar peça ou código")}
+                          value={stockSearch}
+                          onChange={(e) => setStockSearch(e.target.value)}
+                        />
+                      </label>
+                      {!loose &&
+                        !Object.values(stock).some(Boolean) &&
+                        !p.extras.length && (
+                          <p>
+                            {t(
+                              "Adicione peças avulsas ou caixas para começar.",
+                            )}
+                          </p>
+                        )}
+                      <div className="stockRows">
+                        {visibleStock.map((a, index, list) => (
+                          <div className="stockEntry" key={a.id}>
+                            {(!index ||
+                              list[index - 1].category !== a.category) && (
+                              <h4>{t(a.category)}</h4>
+                            )}
+                            <div className="row stockItem">
+                              <div className="partImage" aria-hidden="true">
+                                {partImage(a)}
+                              </div>
+                              <span>
+                                {a.name}
+                                <small>
+                                  {a.source ? (
+                                    <a
+                                      href={a.source}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                    >
+                                      #{a.id}
+                                    </a>
+                                  ) : (
+                                    "#" + a.id
+                                  )}{" "}
+                                  ·{" "}
+                                  {a.l
+                                    ? a.turn
+                                      ? t("Reta + curva 1/60°")
+                                      : a.l + " mm"
+                                    : a.r
+                                      ? t("Raio médio") + " " + a.r + " mm"
+                                      : a.mount
+                                        ? t("Conectar a #") + a.mount
+                                        : t("Somente inventário")}
+                                  {loose &&
+                                    (stock[a.id] || 0) >
+                                      (p.stock[a.id] || 0) && (
+                                      <small>
+                                        {stock[a.id] - (p.stock[a.id] || 0)}{" "}
+                                        {t("das caixas ·")} {stock[a.id]}{" "}
+                                        {t("no total")}
+                                      </small>
+                                    )}
+                                </small>
+                              </span>
+                              {loose ? (
+                                quantity(p.stock[a.id] || 0, (q) =>
+                                  edit({ stock: { ...p.stock, [a.id]: q } }),
+                                )
+                              ) : (
+                                <b>× {stock[a.id]}</b>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                        {!parts.some((a) => a.r) && p.line !== "HYBRID" && (
+                          <button onClick={() => open("Medidas da pista")}>
+                            {t("Cadastrar geometria de dois trilhos")}
+                          </button>
+                        )}
+                        {p.line === "HYBRID" && (
+                          <p>
+                            {t(
+                              "Módulos sem ranhuras. Apenas inventário nesta versão.",
+                            )}
+                          </p>
+                        )}
+                        {(loose || p.extras.length > 0) && (
+                          <h3>{t("Outras peças e acessórios")}</h3>
+                        )}
+                        {loose && (
+                          <p>
+                            {t(
+                              "Cadastro manual para inventário, sem encaixe ou cálculo.",
+                            )}
+                          </p>
+                        )}
+                        {p.extras.map((a, i) => (
+                          <div className="row" key={i}>
+                            {a.name} #{a.id}
+                            {quantity(a.q, (q) =>
+                              edit({
+                                extras: p.extras.map((x, j) =>
+                                  i === j ? { ...x, q } : x,
+                                ),
+                              }),
+                            )}
+                            <button
+                              onClick={() =>
+                                edit({
+                                  extras: p.extras.filter((_, j) => i !== j),
+                                })
+                              }
+                            >
+                              <X />
+                            </button>
+                          </div>
+                        ))}
+                        {loose && (
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              const f = new FormData(e.currentTarget),
+                                name = String(f.get("name")).trim(),
+                                id = String(f.get("code")).trim();
+                              if (name && id) {
+                                edit({
+                                  extras: [...p.extras, { name, id, q: 1 }],
+                                });
+                                e.currentTarget.reset();
+                              }
+                            }}
+                          >
+                            <input
+                              required
+                              name="name"
+                              maxLength={80}
+                              placeholder={t("Nome")}
+                            />
+                            <input
+                              required
+                              maxLength={80}
+                              name="code"
+                              placeholder={t("Código")}
+                            />
+                            <button className="primary">
+                              {t("Adicionar")}
+                            </button>
+                          </form>
+                        )}
+                      </div>
+                    </>
+                  )}{" "}
+                </div>
+                <div className="stockTools">
+                  <button onClick={() => open("Projetos")}>
+                    Carrera {p.line} {t("· Trocar ou cadastrar linha")}{" "}
+                    <ChevronDown />
+                  </button>
+
+                  {exportButton}
+                </div>
+              </div>
+            ) : (
+              <div className="partPane">
+                <label className="search">
+                  <Search />
+                  <input
+                    placeholder={t("Buscar peça ou código")}
+                    value={search}
+                    onChange={(e) => filter(e.target.value)}
+                  />
+                </label>
+                <div className="tabs">
+                  {categories.map((c) => (
+                    <button
+                      key={c}
+                      className={cat === c ? "active" : ""}
+                      onClick={() => category(c)}
+                    >
+                      {t(c)}
+                    </button>
+                  ))}
+                </div>
+                <label className="switch">
+                  <input
+                    type="checkbox"
+                    checked={limit}
+                    onChange={() => restrict(!limit)}
+                  />
+                  {t("Só minha coleção")}
+                </label>
+                <label className="switch">
+                  <input
+                    type="checkbox"
+                    checked={onlyRemaining}
+                    onChange={(event) => setOnlyRemaining(event.target.checked)}
+                  />
+                  {t("Só peças que sobraram")}
+                </label>
+                <div className="cards" key={cat + search + onlyRemaining}>
+                  {visible.map((a) => {
+                    const available = a.hairpin
+                      ? hairpinAvailable(remaining)
+                      : remaining(a.id);
+                    const incomplete = a.hairpin
+                      ? (limit || onlyRemaining) && !available
+                      : onlyRemaining && available < unitsPerStep(a.id);
+                    const chicane = a.fixed === "narrow";
+                    return (
+                      <button
+                        className="card"
+                        key={a.id}
+                        disabled={incomplete}
+                        draggable={
+                          !incomplete &&
+                          (!!free || !track.joined) &&
+                          !!(a.l || a.r)
+                        }
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData("text/plain", a.id);
+                          assembly.cancel();
+                          hint(a);
+                        }}
+                        onDragEnd={() => {
+                          hint(null);
+                          assembly.cancel();
+                        }}
+                        onClick={() => {
+                          if (expanded) backToTrack();
+                          add(a);
+                        }}
+                        title={
+                          a.hairpin
+                            ? incomplete
+                              ? t(
+                                  "Faltam componentes para completar o Hairpin R1",
+                                )
+                              : t(
+                                  "Inserir as 17 peças do Hairpin R1 · distâncias estimadas",
+                                )
+                            : incomplete
+                              ? t(
+                                  "São necessárias duas metades para montar a chicane",
+                                )
+                              : a.l || a.r
+                                ? t("Encaixar na sequência")
+                                : a.mount
+                                  ? t("Conectar a #") + a.mount
+                                  : t("Somente inventário")
+                        }
+                      >
+                        {partImage(a)}
+                        <b>
+                          {a.hairpin
+                            ? "Hairpin R1"
+                            : chicane && !incomplete
+                              ? t("Chicane completa")
+                              : a.name}
+                        </b>
+                        <small>
+                          #{a.id}{" "}
+                          {a.hairpin
+                            ? t("· 17 peças")
+                            : chicane
+                              ? incomplete
+                                ? t("· falta 1 metade")
+                                : t("· usa 2 metades")
+                              : a.mount
+                                ? "· #" + a.mount
+                                : !a.l && !a.r
+                                  ? t("· Estoque")
+                                  : ""}
+                        </small>
+                        {a.hairpin ? (
+                          <span className="remainingQty">
+                            {available}{" "}
+                            {available === 1 ? t("conjunto") : t("conjuntos")}
+                          </span>
+                        ) : onlyRemaining ? (
+                          <span className="remainingQty">
+                            {balanceLabel(available, chicane)}
+                          </span>
+                        ) : (
+                          <span>{stock[a.id] || 0}</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                  {visibleExtras.map((a, i) => (
+                    <button
+                      className="card"
+                      key={"extra-" + i}
+                      onClick={() => showCollection()}
+                    >
+                      <Box style={{ height: 65 }} />
+                      <b>{a.name}</b>
+                      <small>
+                        #{a.id} {t("· Estoque")}
+                      </small>
+                      <span className="remainingQty">{balanceLabel(a.q)}</span>
+                    </button>
+                  ))}
+                  {!visible.length && !visibleExtras.length && (
+                    <p>
+                      {onlyRemaining && !usage.unused && usage.total
+                        ? t("Todas as peças da coleção estão em uso.")
+                        : t(
+                            "Nenhuma peça disponível. Confira os filtros e a coleção.",
+                          )}
+                    </p>
+                  )}
+                </div>
+                <div className="templates">
+                  {parts.some((a) => a.r) && (
+                    <button
+                      className="example"
+                      onClick={() => planner("Pista em 8")}
+                    >
+                      <Route /> {t("Pista em 8")}
+                    </button>
+                  )}
+                  {p.line === "Digital 132" && (
+                    <button className="example" onClick={demo}>
+                      <Route />
+                      {t("Abrir exemplo digital")}
+                    </button>
+                  )}
+                </div>
+                <button className="direction" onClick={() => turn(!left)}>
+                  <ArrowLeftRight /> {t("Curvas para a")}{" "}
+                  {left ? t("esquerda") : t("direita")}
                 </button>
-              )}
-              {p.line === "Digital 132" && (
-                <button className="example" onClick={demo}>
-                  <Route />
-                  {t("Abrir exemplo digital")}
-                </button>
-              )}
-            </div>
-            <button className="direction" onClick={() => turn(!left)}>
-              <ArrowLeftRight /> {t("Curvas para a")}{" "}
-              {left ? t("esquerda") : t("direita")}
-            </button>
+              </div>
+            )}
           </aside>
         )}
         <section
@@ -918,7 +1486,9 @@ function App() {
               onPointerDown={(e) => {
                 if (!e.isPrimary) return;
                 if (!assembly.placing && !assembly.draft) {
-                  const target = (e.target as Element).closest("[data-shoulder]");
+                  const target = (e.target as Element).closest(
+                    "[data-shoulder]",
+                  );
                   const host = target?.closest("[data-index]");
                   if (target && host) {
                     e.stopPropagation();
@@ -926,7 +1496,7 @@ function App() {
                     const id = target.getAttribute("data-shoulder")!;
                     select(-1);
                     if (shoulder?.index !== index || shoulder.id !== id)
-                      pickShoulder({index,id});
+                      pickShoulder({ index, id });
                     return;
                   }
                 }
@@ -1008,7 +1578,8 @@ function App() {
                       style={{ cursor: free ? "grab" : "pointer" }}
                       onClick={(e) => {
                         e.stopPropagation();
-                        if ((e.target as Element).closest("[data-shoulder]")) return;
+                        if ((e.target as Element).closest("[data-shoulder]"))
+                          return;
                         if (!free) select(sel === i ? -1 : i);
                       }}
                     >
@@ -1019,9 +1590,11 @@ function App() {
                         guardrail={steps[i].guardrail}
                         fittings={rails.fittings[i]}
                         extensions={rails.extensions[i]}
-                        selectedShoulder={shoulder?.index === i ? shoulder.id : undefined}
+                        selectedShoulder={
+                          shoulder?.index === i ? shoulder.id : undefined
+                        }
                         stripes={stripes[i]}
-                      shoulderEnds={ends[i]}
+                        shoulderEnds={ends[i]}
                         elevated={steps[i].elevated}
                         divert={divert}
                         addons={attachments.map((id) =>
@@ -1190,9 +1763,7 @@ function App() {
                   : t("Esta linha ainda não tem geometria cadastrada.")}
                 <button
                   onClick={() =>
-                    parts.some((a) => a.r)
-                      ? sidebar(true)
-                      : open("Minha coleção")
+                    parts.some((a) => a.r) ? sidebar(true) : showCollection()
                   }
                 >
                   {parts.some((a) => a.r)
@@ -1204,27 +1775,93 @@ function App() {
             {shoulder && (
               <div className={free ? "selected freeSelection" : "selected"}>
                 #{shoulder.id}
-                <button title={t("Excluir peça")} onClick={() => {
-                  const {index,id} = shoulder;
-                  const attachments = p.steps[index].attachments?.filter(a => a !== id);
-                  updateStep(index,{attachments});
-                  select(-1);
-                }}>
+                <button
+                  title={t("Excluir peça")}
+                  onClick={() => {
+                    const { index, id } = shoulder;
+                    const attachments = p.steps[index].attachments?.filter(
+                      (a) => a !== id,
+                    );
+                    updateStep(index, { attachments });
+                    select(-1);
+                  }}
+                >
                   <Trash2 /> {t("Remover")}
                 </button>
-                <button onClick={() => select(-1)}><X /></button>
+                <button onClick={() => select(-1)}>
+                  <X />
+                </button>
               </div>
             )}
             {selected && (
               <div className={free ? "selected freeSelection" : "selected"}>
-                #{selected.id}{" "}
+                {current?.exit === "four"
+                  ? "#30350 + #30351"
+                  : "#" + selected.id}{" "}
+                {current?.exit === "four" ? (
+                  <button
+                    onClick={chooseLength}
+                    disabled={!!assembly.draft || !!assembly.placing}
+                  >
+                    {t("4 trilhos")} · {m(current.l - 1380)}
+                  </button>
+                ) : (
+                  <select
+                    style={{ maxWidth: 125 }}
+                    aria-label={t("4 trilhos")}
+                    value=""
+                    disabled={!!assembly.draft || !!assembly.placing}
+                    onChange={(event) => {
+                      if (event.target.value === "length")
+                        return chooseLength();
+                      if (event.target.value === "auto") return addExpansion();
+                      const board = parallelSection(
+                        {
+                          ...p,
+                          free:
+                            p.free ??
+                            fromSequence(p.line, p.steps, p.angle, p.profile),
+                        },
+                        sel,
+                        event.target.value === "left" ? -1 : 1,
+                      );
+                      if (!board)
+                        return say(
+                          t(
+                            "Sem peça paralela compatível neste lado. Verifique o raio e os guard rails.",
+                          ),
+                        );
+                      commitFree(board, p.steps.length, true);
+                    }}
+                  >
+                    <option value="" disabled>
+                      {t("4 trilhos")}
+                    </option>
+                    {["Digital 132", "Digital 124"].includes(p.line) && (
+                      <>
+                        <option value="auto">
+                          {t("Automático · 2 → 4 → 2")}
+                        </option>
+                        <option value="length">
+                          {t("Comprimento e curvas…")}
+                        </option>
+                      </>
+                    )}
+                    <option value="left">{t("Adicionar à esquerda")}</option>
+                    <option value="right">{t("Adicionar à direita")}</option>
+                  </select>
+                )}
                 <select
+                  disabled={current?.exit === "four"}
                   aria-label="Guard rail"
                   title={t("Guard rails e suportes")}
                   value={selected.guardrail ?? ""}
                   onChange={(event) => {
-                    const guardrail = (event.target.value || undefined) as Step["guardrail"];
-                    const candidate = p.steps.map((s, i) => i === sel ? { ...s, guardrail } : s);
+                    const guardrail = (event.target.value ||
+                      undefined) as Step["guardrail"];
+                    const candidate = p.steps.map((s, i) =>
+                      i === sel ? { ...s, guardrail } : s,
+                    );
                     if (guardrail && exceedsRails(candidate, p.free))
                       return say(t("Faltam guard rails ou suportes."));
                     edit({ steps: candidate });
@@ -1316,9 +1953,11 @@ function App() {
                   >
                     {selected.divert
                       ? t("Usar direta")
-                      : current.exit === "pit"
-                        ? t("Entrar nos boxes")
-                        : t("Trocar trilho")}
+                      : current.exit === "four"
+                        ? t("Usar externas")
+                        : current.exit === "pit"
+                          ? t("Entrar nos boxes")
+                          : t("Trocar trilho")}
                   </button>
                 ) : free ? null : (
                   t("· Inserir depois")
@@ -1474,6 +2113,183 @@ function App() {
                 <X />
               </button>
             </h2>
+            {modal === "4 trilhos · Retas e curvas" && (
+              <form
+                className="expansionLength"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  addExpansion(rows);
+                }}
+              >
+                <div className="row">
+                  {t("Pares de retas #20509")}
+                  <span className="qty">
+                    <button
+                      type="button"
+                      aria-label={t("Diminuir")}
+                      disabled={rows <= (bends.length ? 0 : 1)}
+                      onClick={() => setRowInput(String(rows - 1))}
+                    >
+                      <Minus />
+                    </button>
+                    <input
+                      aria-label={t("Pares de retas #20509")}
+                      type="number"
+                      inputMode="numeric"
+                      required
+                      min={bends.length ? 0 : 1}
+                      max={123}
+                      value={rowInput}
+                      onChange={(e) => setRowInput(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      aria-label={t("Aumentar")}
+                      disabled={rows >= 123}
+                      onClick={() => setRowInput(String(rows + 1))}
+                    >
+                      <Plus />
+                    </button>
+                  </span>
+                </div>
+                <div className="bendTools">
+                  <label>
+                    {t("Raios")}
+                    <select
+                      value={pair}
+                      onChange={(e) => setPair(Number(e.target.value))}
+                    >
+                      {fourPairs.map((_, i) => (
+                        <option key={i} value={i}>
+                          R{i + 1} / R{i + 2}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    {t("Após quantos pares?")}
+                    <select
+                      value={Math.min(after, validRows ? rows : 0)}
+                      onChange={(e) => setAfter(Number(e.target.value))}
+                    >
+                      {Array.from(
+                        { length: (validRows ? rows : 0) + 1 },
+                        (_, i) => (
+                          <option key={i} value={i}>
+                            {i === 0 ? t("Antes das retas") : i}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  </label>
+                  {[-1, 1].map((dir) => (
+                    <button
+                      key={dir}
+                      type="button"
+                      disabled={
+                        bends.length >= 24 ||
+                        !Number.isInteger(rows) ||
+                        rows < 0 ||
+                        rows > 123
+                      }
+                      onClick={() =>
+                        setBends(
+                          [
+                            ...centerBends,
+                            { dir, pair, after: Math.min(after, rows) },
+                          ].sort((a, b) => a.after - b.after),
+                        )
+                      }
+                    >
+                      {dir < 0 ? t("↶ Esquerda 30°") : t("Direita 30° ↷")}
+                    </button>
+                  ))}
+                </div>
+                {bends.length > 0 && (
+                  <div className="bendList">
+                    {centerBends.map((v, i) => (
+                      <button
+                        type="button"
+                        key={i}
+                        title={t("Remover curva")}
+                        onClick={() =>
+                          setBends(bends.filter((_, j) => j !== i))
+                        }
+                      >
+                        {v.after} · {v.dir === 1 ? "↷" : "↶"} R{v.pair + 1}/R
+                        {v.pair + 2} ×
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {previewFour ? (
+                  <div aria-live="polite">
+                    {bends.length > 0 && (
+                      <svg
+                        className="bendPreview"
+                        viewBox={[
+                          previewFour.left - 50,
+                          previewFour.top - 50,
+                          previewFour.width + 100,
+                          previewFour.height + 100,
+                        ].join(" ")}
+                      >
+                        <Rail
+                          p={previewFour.pieces[0].p}
+                          w={w}
+                          gap={gap}
+                          divert
+                          error={!!previewFour.collisions.size}
+                        />
+                      </svg>
+                    )}
+                    {previewFour.collisions.size > 0 && (
+                      <p role="alert">
+                        {t("O trecho cruza a si mesmo. Ajuste as curvas.")}
+                      </p>
+                    )}
+                    <div className="row">
+                      {bends.length
+                        ? t("Eixo central com 4 trilhos")
+                        : t("Trecho com 4 trilhos")}
+                      <b>{m(previewFour.pieces[0].p.l - 1380)}</b>
+                    </div>
+                    <div className="row">
+                      {t("Total com as transições")}
+                      <b>{m(previewFour.pieces[0].p.l)}</b>
+                    </div>
+                    <div className="row">
+                      #30350 + #30351
+                      <b>
+                        {Object.entries(counts([draftStep]))
+                          .filter(([id]) => id.startsWith("205"))
+                          .map(([id, n]) => n + " × #" + id)
+                          .join(" · ")}
+                      </b>
+                    </div>
+                  </div>
+                ) : (
+                  <p>
+                    {t("Adicione uma curva ou use de 1 a 123 pares de retas.")}
+                  </p>
+                )}
+                <p>
+                  {bends.length
+                    ? t(
+                        "Combine curvas de 30°. A posição 0 fica antes das retas. Toque em uma curva da lista para removê-la.",
+                      )
+                    : t(
+                        "Em circuitos fechados, o ajuste usa ou devolve retas vizinhas para manter o fechamento.",
+                      )}
+                </p>
+                <button
+                  className="primary"
+                  disabled={!previewFour || !!previewFour.collisions.size}
+                >
+                  {t("Aplicar comprimento")}
+                </button>
+              </form>
+            )}
             {modal === "Substituir trecho" && pending && (
               <>
                 {pending.edge && (
@@ -1630,13 +2446,15 @@ function App() {
                         {v.i + 1}. {v.p.name}
                         <small>
                           #{v.p.id} ·{" "}
-                          {v.p.exit === "pit"
-                            ? t("Esquerda → boxes → esquerda")
-                            : v.p.exit === "both"
-                              ? t("Inverte os dois trilhos")
-                              : v.p.exit === "right"
-                                ? t("Esquerda → direita")
-                                : t("Direita → esquerda")}
+                          {v.p.exit === "four"
+                            ? t("2 → 4 → 2 · externas")
+                            : v.p.exit === "pit"
+                              ? t("Esquerda → boxes → esquerda")
+                              : v.p.exit === "both"
+                                ? t("Inverte os dois trilhos")
+                                : v.p.exit === "right"
+                                  ? t("Esquerda → direita")
+                                  : t("Direita → esquerda")}
                         </small>
                       </span>
                       <b>{v.divert ? t("Desvio ativo") : t("Direta")}</b>
@@ -1900,268 +2718,6 @@ function App() {
                 </label>
               </>
             )}
-            {modal === "Caixas e sets" && (
-              <>
-                <button onClick={() => open("Minha coleção")}>
-                  {t("Minha coleção")}
-                </button>
-                <BoxPanel p={p} edit={edit} quantity={quantity} />
-              </>
-            )}
-            {modal === "Carros" && (
-              <>
-                <button onClick={() => open("Minha coleção")}>
-                  {t("Minha coleção")}
-                </button>
-                <button className="example" onClick={() => open("Meus carros")}>
-                  {t("Meus carros (")}
-                  {carCount}
-                  {t(") · Cadastro manual")}
-                </button>
-                <CarCatalog p={p} edit={edit} quantity={quantity} />
-              </>
-            )}
-            {modal === "Meus carros" && (
-              <>
-                <button onClick={() => open("Carros")}>
-                  {t("Voltar ao catálogo")}
-                </button>
-                <p>
-                  Carrera {p.line} · {p.name}
-                  {t(
-                    ". Cadastre aqui apenas carros avulsos ou de sets com modelos à escolha.",
-                  )}
-                </p>
-                {included.size > 0 && (
-                  <>
-                    <h3>{t("Carros das caixas")}</h3>
-                    {Array.from(included, ([code, q]) => {
-                      const model = modelFor(p.line, code)!;
-                      return (
-                        <div className="row" key={code}>
-                          <CarPhoto model={model} />
-                          <span>
-                            {model.name}
-                            <small>#{code}</small>
-                          </span>
-                          <b>× {q}</b>
-                        </div>
-                      );
-                    })}
-                    <button
-                      className="example"
-                      onClick={() => open("Caixas e sets")}
-                    >
-                      {t("Ajustar caixas")}
-                    </button>
-                  </>
-                )}
-                <h3>{t("Carros avulsos")}</h3>
-                <form
-                  className="carForm"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const form = e.currentTarget;
-                    const fields = new FormData(form);
-                    const name = String(fields.get("model")).trim();
-                    const code = String(fields.get("code")).trim() || undefined;
-                    const q = Number(fields.get("count"));
-                    const existing = cars.find(
-                      (c) =>
-                        c.code === code &&
-                        c.name.toLowerCase() === name.toLowerCase(),
-                    );
-                    if (existing && existing.q + q > 9999)
-                      return say(t("Máximo de 9999 unidades por modelo."));
-                    edit({
-                      cars: existing
-                        ? cars.map((c) =>
-                            c === existing ? { ...c, q: c.q + q } : c,
-                          )
-                        : [{ name, code, q }, ...cars],
-                    });
-                    form.reset();
-                  }}
-                >
-                  <input
-                    name="model"
-                    aria-label={t("Modelo do carro")}
-                    placeholder={t("Modelo do carro")}
-                    maxLength={80}
-                    required
-                    pattern=".*\S.*"
-                  />
-                  <input
-                    name="code"
-                    aria-label={t("Código do carro")}
-                    placeholder={t("Código (opcional)")}
-                    maxLength={80}
-                  />
-                  <input
-                    name="count"
-                    aria-label={t("Quantidade de carros")}
-                    type="number"
-                    min={1}
-                    max={9999}
-                    required
-                    defaultValue={1}
-                  />
-                  <button className="primary">
-                    <Car />
-                    {t("Adicionar carro")}
-                  </button>
-                </form>
-                {cars.map((car, i) => {
-                  const model = modelFor(p.line, car.code);
-                  return (
-                    <div className="row" key={i}>
-                      {model && <CarPhoto key={model.code} model={model} />}
-                      <span style={{ overflowWrap: "anywhere" }}>
-                        {car.name}
-                        {car.code && <small>#{car.code}</small>}
-                      </span>
-                      {quantity(car.q, (q) =>
-                        edit({
-                          cars: cars.map((c) => (c === car ? { ...c, q } : c)),
-                        }),
-                      )}
-                      <button
-                        aria-label={t("Excluir") + " " + car.name}
-                        onClick={() =>
-                          edit({ cars: cars.filter((c) => c !== car) })
-                        }
-                      >
-                        <X />
-                      </button>
-                    </div>
-                  );
-                })}
-              </>
-            )}
-            {modal === "Minha coleção" && (
-              <>
-                <button onClick={() => open("Projetos")}>
-                  Carrera {p.line} {t("· Trocar ou cadastrar linha")}{" "}
-                  <ChevronDown />
-                </button>
-                <p>
-                  {t(
-                    "Conte segmentos avulsos e módulos digitais completos. O kit Pit Lane inclui o adaptador. Não conte os componentes do kit novamente.",
-                  )}{" "}
-                  {ratio && t("Pista em escala") + " " + ratio + "."}{" "}
-                  {t("Clique no código para consultar a fonte.")}
-                </p>
-                <button
-                  className="example"
-                  onClick={() => open("Caixas e sets")}
-                >
-                  {t("Caixas e sets")}
-                </button>
-                <button className="example" onClick={() => open("Carros")}>
-                  <Car />
-                  {t("Carros (")}
-                  {carCount})
-                </button>
-                {exportButton}
-                <h3>{t("Peças avulsas")}</h3>
-                {parts.map((a) => (
-                  <div className="row" key={a.id}>
-                    <span>
-                      {a.name}
-                      <small>
-                        {a.source ? (
-                          <a href={a.source} target="_blank" rel="noreferrer">
-                            #{a.id}
-                          </a>
-                        ) : (
-                          "#" + a.id
-                        )}{" "}
-                        ·{" "}
-                        {a.l
-                          ? a.turn
-                            ? t("Reta + curva 1/60°")
-                            : a.l + " mm"
-                          : a.r
-                            ? t("Raio médio") + " " + a.r + " mm"
-                            : a.mount
-                              ? t("Conectar a #") + a.mount
-                              : t("Somente inventário")}
-                        {(stock[a.id] || 0) > (p.stock[a.id] || 0) && (
-                          <small>
-                            {stock[a.id] - (p.stock[a.id] || 0)}{" "}
-                            {t("das caixas ·")} {stock[a.id]} {t("no total")}
-                          </small>
-                        )}
-                      </small>
-                    </span>
-                    {quantity(p.stock[a.id] || 0, (q) =>
-                      edit({ stock: { ...p.stock, [a.id]: q } }),
-                    )}
-                  </div>
-                ))}
-                {!parts.some((a) => a.r) && p.line !== "HYBRID" && (
-                  <button onClick={() => open("Medidas da pista")}>
-                    {t("Cadastrar geometria de dois trilhos")}
-                  </button>
-                )}
-                {p.line === "HYBRID" && (
-                  <p>
-                    {t("Módulos sem ranhuras. Apenas inventário nesta versão.")}
-                  </p>
-                )}
-                <h3>{t("Outras peças e acessórios")}</h3>
-                <p>
-                  {t(
-                    "Cadastro manual para inventário, sem encaixe ou cálculo.",
-                  )}
-                </p>
-                {p.extras.map((a, i) => (
-                  <div className="row" key={i}>
-                    {a.name} #{a.id}
-                    {quantity(a.q, (q) =>
-                      edit({
-                        extras: p.extras.map((x, j) =>
-                          i === j ? { ...x, q } : x,
-                        ),
-                      }),
-                    )}
-                    <button
-                      onClick={() =>
-                        edit({ extras: p.extras.filter((_, j) => i !== j) })
-                      }
-                    >
-                      <X />
-                    </button>
-                  </div>
-                ))}
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const f = new FormData(e.currentTarget),
-                      name = String(f.get("name")).trim(),
-                      id = String(f.get("code")).trim();
-                    if (name && id) {
-                      edit({ extras: [...p.extras, { name, id, q: 1 }] });
-                      e.currentTarget.reset();
-                    }
-                  }}
-                >
-                  <input
-                    required
-                    name="name"
-                    maxLength={80}
-                    placeholder={t("Nome")}
-                  />
-                  <input
-                    required
-                    maxLength={80}
-                    name="code"
-                    placeholder={t("Código")}
-                  />
-                  <button className="primary">{t("Adicionar")}</button>
-                </form>
-              </>
-            )}
             {modal === "Medidas da pista" && (
               <>
                 <p>
@@ -2225,22 +2781,58 @@ function App() {
                   <section className="railReport">
                     <b>{t("Guard rails e suportes")}</b>
                     <table>
-                      <thead><tr><th></th><th>{t("Necessário")}</th><th>{t("Na coleção")}</th><th>{t("Faltam")}</th></tr></thead>
+                      <thead>
+                        <tr>
+                          <th></th>
+                          <th>{t("Necessário")}</th>
+                          <th>{t("Na coleção")}</th>
+                          <th>{t("Faltam")}</th>
+                        </tr>
+                      </thead>
                       <tbody>
-                        <tr><th>Guard rail</th><td>{m(rails.mm)}</td><td>{rails.supported ? m(rails.available) : "—"}</td><td>{rails.supported ? m(rails.missingMM) : "—"}</td></tr>
-                        <tr><th>{t("Suportes")}</th><td>{rails.supports}</td><td>{rails.supported ? rails.holders : "—"}</td><td>{rails.supported ? rails.missingSupports : "—"}</td></tr>
-                        {rails.supported && [rails.caps, rails.joins].map((item, i) => (
-                          <tr key={i}>
-                            <th>{i ? t("Conectores") : t("Ponteiras")}</th>
-                            <td>{item.needed}</td><td>{item.available}</td><td>{item.needed - item.installed}</td>
-                          </tr>
-                        ))}
+                        <tr>
+                          <th>Guard rail</th>
+                          <td>{m(rails.mm)}</td>
+                          <td>{rails.supported ? m(rails.available) : "—"}</td>
+                          <td>{rails.supported ? m(rails.missingMM) : "—"}</td>
+                        </tr>
+                        <tr>
+                          <th>{t("Suportes")}</th>
+                          <td>{rails.supports}</td>
+                          <td>{rails.supported ? rails.holders : "—"}</td>
+                          <td>
+                            {rails.supported ? rails.missingSupports : "—"}
+                          </td>
+                        </tr>
+                        {rails.supported &&
+                          [rails.caps, rails.joins].map((item, i) => (
+                            <tr key={i}>
+                              <th>{i ? t("Conectores") : t("Ponteiras")}</th>
+                              <td>{item.needed}</td>
+                              <td>{item.available}</td>
+                              <td>{item.needed - item.installed}</td>
+                            </tr>
+                          ))}
                       </tbody>
                     </table>
-                    {rails.supported && <small>{t("Verde indica suportes, vermelho indica ponteiras e azul indica emendas. Cada kit #85220 inclui 12 ponteiras e 6 conectores.")} </small>}
-                    <small>{t("Estimativa de 8 suportes por metro, mínimo de 2 por trecho e lado. Sem margem para cortes.")}{" "}
-                      {rails.supported ? t("Cada kit #85220 inclui 3 m e 24 suportes. Cada rolo #85509 tem 20 m. Suportes avulsos #85219.")
-                        : t("Estoque de guard rails não verificado para esta linha.")}
+                    {rails.supported && (
+                      <small>
+                        {t(
+                          "Verde indica suportes, vermelho indica ponteiras e azul indica emendas. Cada kit #85220 inclui 12 ponteiras e 6 conectores.",
+                        )}{" "}
+                      </small>
+                    )}
+                    <small>
+                      {t(
+                        "Estimativa de 8 suportes por metro, mínimo de 2 por trecho e lado. Sem margem para cortes.",
+                      )}{" "}
+                      {rails.supported
+                        ? t(
+                            "Cada kit #85220 inclui 3 m e 24 suportes. Cada rolo #85509 tem 20 m. Suportes avulsos #85219.",
+                          )
+                        : t(
+                            "Estoque de guard rails não verificado para esta linha.",
+                          )}
                     </small>
                   </section>
                 )}

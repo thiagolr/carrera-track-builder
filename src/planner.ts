@@ -1,8 +1,10 @@
+import { traces, smoothTraces, type Circuit } from "./famous";
 import { protectOuterCurves, railPlan } from "./guardrails";
 import { finishShoulders } from "./shoulders";
 import { equipment } from "./equipment";
 import {
   family,
+  fourPairs,
   hairpinItems,
   availableUnits,
   unitsPerStep,
@@ -11,7 +13,10 @@ import {
 } from "./catalog";
 import { layout, counts, point, type Stock, type Step } from "./engine";
 export type Style = "any" | "flat" | "technical" | "eight";
+export const maxFourSections = 10;
+
 export type Options = {
+  circuit?: Circuit;
   line: string;
   profile?: Profile;
   stock: Stock;
@@ -23,6 +28,10 @@ export type Options = {
   depth?: number;
   target?: number;
   digital?: boolean;
+  fourLanes?: boolean;
+  fourRows?: number;
+  fourSections?: number;
+  varyFour?: boolean;
   rotate?: boolean;
   required?: string[];
 };
@@ -40,13 +49,21 @@ export type Plan = {
   one: number;
   two: number;
   signature: string;
+  smooth?: boolean;
+  mapped?: boolean;
+  mapError?: number;
 };
 type Segment = {
+  expansion?: Step;
   hairpin?: boolean;
   angle: number;
   radius?: number;
   length?: number;
+  mapAngle?: number;
   bridge?: boolean;
+  smooth?: boolean;
+  mapped?: boolean;
+  mapError?: number;
 };
 const straight = (length: number, bridge = false): Segment => ({
   length,
@@ -103,7 +120,17 @@ function assemble(
 ) {
   const result: Step[] = [],
     used: Stock = {};
-  let budget = o.maximize ? 650 : 200;
+  // Reserve the entire expansion before backtracking over ordinary pieces.
+  const reserved = counts(
+    path.flatMap((s) => (s.expansion ? [s.expansion] : [])),
+  );
+  if (
+    o.limit &&
+    Object.entries(reserved).some(([id, n]) => n > (o.stock[id] ?? 0))
+  )
+    return null;
+  Object.assign(used, reserved);
+  let budget = o.maximize || path[0]?.mapped ? 650 : 200;
   const paired = o.line === "Evolution" || o.line === "Exclusiv";
   const bridge = path.some((s) => s.bridge);
   const hasExit = lines.some((p) => p.exit);
@@ -111,6 +138,7 @@ function assemble(
   // Keep the shuffled order among standard and fixed straights in free mode.
   const rankLength = (p: Part) => (!o.limit && p.fixed ? 345 : p.l);
   const choices = path.map((s, i) => {
+    if (s.expansion) return [];
     const next = path[i + 1];
     const pool = s.angle
       ? curves.filter(
@@ -136,12 +164,25 @@ function assemble(
         (a, b) => priority(b) - priority(a) || rankLength(b) - rankLength(a),
       );
     else if (random() < 0.7) list.sort((a, b) => b.angle - a.angle);
+    if (path[0]?.smooth && !o.maximize) {
+      // Prefer the longest equivalent pieces and keep ordinary straights
+      // unless a special part is required or needed to satisfy stock.
+      if (s.angle) list.sort((a, b) => b.angle - a.angle);
+      else
+        list.sort((a, b) => Number(!!a.fixed) - Number(!!b.fixed) || b.l - a.l);
+    }
+    // Unrequested lane swaps can unbalance the two lobes of a mapped crossing.
+    if (bridge && path[0]?.mapped && !s.angle && !o.limit)
+      list.sort(
+        (a, b) => Number(a.fixed === "cross") - Number(b.fixed === "cross"),
+      );
     const rank = (p: Part) => kit.required.indexOf(p.id) + 1 || 3;
     if (!s.angle) list.sort((a, b) => rank(a) - rank(b));
     return list;
   });
   for (const id of required) {
-    if (!choices.some((list) => list.some((p) => p.id === id))) return null;
+    if (!used[id] && !choices.some((list) => list.some((p) => p.id === id)))
+      return null;
   }
   function visit(
     i: number,
@@ -160,6 +201,25 @@ function assemble(
         (!bridge || Math.abs(turn) < 1e-7)
       );
     const s = path[i];
+    if (s.expansion) {
+      result.push({ ...s.expansion });
+      const degrees = s.expansion.fourBends!.reduce(
+        (sum, b) => sum + 30 * b.dir,
+        0,
+      );
+      if (
+        visit(
+          i + 1,
+          Math.abs(path[i + 1]?.angle || path[i + 1]?.length || 0),
+          hasModule,
+          side,
+          turn + side * degrees,
+        )
+      )
+        return true;
+      result.pop();
+      return false;
+    }
     if (remaining < 1e-7)
       return visit(
         i + 1,
@@ -277,6 +337,322 @@ function* withHairpins(
     yield path;
   }
 }
+function fourHeadings(count: number, random: () => number) {
+  const headings: number[] = [];
+  if (12 % count === 0) {
+    for (let j = 0; j < count; j++) headings.push((j * 12) / count);
+  } else {
+    if (count % 2) headings.push(0, 4, 8);
+    for (const j of order([0, 1, 2, 3, 4, 5], random)) {
+      if (headings.length === count) break;
+      if (!headings.includes(j) && !headings.includes(j + 6))
+        headings.push(j, j + 6);
+    }
+    headings.sort((a, b) => a - b);
+  }
+
+  return headings;
+}
+
+// Vary the center pieces while keeping a matching displacement on the
+// return leg. A shorter expansion can borrow ordinary straights outside
+// its transitions without adding any parallel stock to the center.
+function* variedFourTemplates(
+  o: Options,
+  standard: number,
+  pairs: number[],
+  radii: number[],
+  random: () => number,
+): Generator<Segment[]> {
+  const count = o.fourSections!;
+  const limit = o.fourRows ?? 8;
+  if (!Number.isInteger(limit) || limit < 2 || limit > 123) return;
+  const available = o.limit
+    ? Math.floor((o.stock["20509"] ?? 0) / 2)
+    : Infinity;
+  if (available < count + 1) return;
+  const pick = <T>(list: T[]) => list[Math.floor(random() * list.length)];
+  const attempts = Math.max(42, Math.floor(180 / count));
+  for (let i = 0; i < attempts; i++) {
+    const dir = random() < 0.5 ? -1 : 1;
+    const compact = i < 12;
+    const pool = order(pairs, random);
+    const maxRows = compact ? 2 : Math.min(limit, available - count + 1);
+    const rows = Array.from({ length: count }, (_, j) =>
+      compact ? (j === 0 ? 2 : 1) : 1 + Math.floor(random() * maxRows),
+    );
+    if (rows.every((n) => n === rows[0])) rows[0] = rows[0] === 1 ? 2 : 1;
+    if (rows.reduce((sum, n) => sum + n, 0) > available) continue;
+    const section = (
+      j: number,
+      after: number,
+      turns: number[],
+      bands: number[],
+    ): Segment => ({
+      angle: 0,
+      expansion: {
+        id: "30350",
+        dir: 1,
+        fourSpan: rows[j],
+        fourBends: turns.map((sign, k) => ({
+          dir: sign,
+          pair: bands[k],
+          after,
+        })),
+      },
+    });
+    if ((o.style === "flat" || o.style === "any") && pool.length > 1) {
+      const headings = fourHeadings(count, random);
+      const turn = 12 % count === 0 ? 12 / count : 1;
+      const radius = pick(radii);
+      const [a, b] = pool;
+      // Equal 180-degree displacements from A-B-A and B-A-B 60-degree arcs.
+      // For thirds, repeat a six-bend sequence on opposite sides. Otherwise
+      // use one radius per balanced set of headings (a pair or a triple).
+      const bands = (h: number, j: number) => {
+        if (count === 2) return j ? [b, b, a, a, b, b] : [a, a, b, b, a, a];
+        if (count === 3)
+          return Array.from({ length: 4 }, (_, k) => ((h + k) % 6 < 3 ? a : b));
+        const group = count % 2 && h % 4 === 0 ? 0 : headings.indexOf(h % 6);
+        return Array(turn).fill(pool[group % pool.length]);
+      };
+      const span = Math.max(...rows);
+      yield headings.flatMap((h, j) => {
+        const remaining = (headings[j + 1] ?? headings[0] + 12) - h - turn;
+        return [
+          straight(standard * (1 + span - rows[j])),
+          section(j, rows[j], Array(turn).fill(dir), bands(h, j)),
+          ...(remaining ? [arc(remaining * 30 * dir, radius)] : []),
+        ];
+      });
+    }
+    if (o.style === "flat") continue;
+    const out: Segment[] = [],
+      back: Segment[] = [];
+    const radius = compact ? radii[i % radii.length] : pick(radii);
+    for (let j = 0; j < count; j++) {
+      const first = j % 2 === 0 ? out : back,
+        second = j % 2 === 0 ? back : out;
+      const before = compact ? 0 : Math.floor(random() * (rows[j] + 1));
+      // A matched pair can use reversed radius order: the end pose of
+      // opposite, equal-angle arcs depends only on the sum of the radii.
+      if (j + 1 < count && pool.length > 1 && i % 2 === 0) {
+        const k = compact ? 1 : pick([1, 2, 3]);
+        const sign = compact ? -dir : pick([1, -1]);
+        const turns = [...Array(k).fill(sign), ...Array(k).fill(-sign)];
+        const bands = [...Array(k).fill(pool[0]), ...Array(k).fill(pool[1])];
+        const span = Math.max(rows[j], rows[j + 1]) + 1;
+        first.push(
+          straight((span - rows[j]) * standard),
+          section(j, rows[j], turns, bands),
+        );
+        second.push(
+          straight((span - rows[j + 1]) * standard),
+          section(j + 1, rows[j + 1], turns, bands.reverse()),
+        );
+        j++;
+        continue;
+      }
+      // An independent S has a two-lane equivalent on the opposite leg.
+      const pair = pool[j % pool.length];
+      const [inner, outer] = fourPairs[pair].parts;
+      const sign = compact ? -dir : pick([-1, 1]);
+      const k = j < 2 ? 1 + j : pick([1, 2, 3]);
+      const turns = [...Array(k).fill(sign), ...Array(k).fill(-sign)];
+      first.push(section(j, before, turns, Array(2 * k).fill(pair)));
+      second.push(
+        straight((2 + before) * standard),
+        arc(sign * 30 * k, inner.r),
+        arc(-sign * 30 * k, outer.r),
+        straight((2 + rows[j] - before) * standard),
+      );
+    }
+    if (o.style === "technical" || o.style === "any")
+      yield [...out, arc(180 * dir, radius), ...back, arc(180 * dir, radius)];
+    if (o.style === "eight" || o.style === "any") {
+      const path = eight(
+        radius,
+        dir,
+        pick([60, 90, 120]),
+        standard * pick([2, 3, 4, 5, 6]),
+        standard,
+      );
+      path.splice(7, 1, ...back);
+      path.splice(2, 1, ...out);
+      yield path;
+    }
+  }
+}
+
+// A U-turn of radius (R + r)/2 has the same endpoints as three
+// consecutive 60-degree bends of radii r, R, r. Opposing equal-angle
+// bends also depend only on the sum of the radii. This lets one pair of
+// kits close against ordinary two-lane curves on the return leg.
+function* fourLaneTemplates(
+  o: Options,
+  curves: Part[],
+  standard: number,
+  random: () => number,
+): Generator<Segment[]> {
+  const radii = [...new Set(curves.filter((c) => !c.hairpin).map((c) => c.r))];
+  const pick = <T>(a: T[]) => a[Math.floor(random() * a.length)];
+  const pairs = fourPairs
+    .map((_, i) => i)
+    .filter((i) => fourPairs[i].parts.every((p) => radii.includes(p.r)));
+  if (!pairs.length) return;
+  const diagonal = Math.hypot(o.width ?? Infinity, o.depth ?? Infinity);
+  const count = o.fourSections ?? 1;
+  if (o.varyFour && count > 1) {
+    yield* variedFourTemplates(o, standard, pairs, radii, random);
+    return;
+  }
+  const rowsLimit = o.limit
+    ? Math.min(123, Math.floor((o.stock["20509"] ?? 0) / (2 * count)))
+    : 123;
+  if (
+    !rowsLimit ||
+    (o.fourRows !== undefined &&
+      (!Number.isInteger(o.fourRows) ||
+        o.fourRows < 1 ||
+        o.fourRows > rowsLimit))
+  )
+    return;
+  for (
+    let i = 0;
+    i < (count === 1 ? 108 : Math.max(30, Math.ceil(120 / count)));
+    i++
+  ) {
+    const pair = pairs[i % pairs.length];
+    const [first, second] = fourPairs[pair].parts;
+    const [r, R] = random() < 0.5 ? [first.r, second.r] : [second.r, first.r];
+    const dir = random() < 0.5 ? -1 : 1;
+    const rows =
+      o.fourRows ??
+      (i < 12
+        ? 1
+        : 1 +
+          Math.floor(
+            random() * Math.min(rowsLimit, o.maximize ? rowsLimit : 8),
+          ));
+    // The longer straight leg includes one transition and at least half the rows.
+    if ((2 + Math.ceil(rows / 2)) * standard > diagonal + 1e-7) continue;
+    const expansion = (after: number, turns: number[]): Segment => ({
+      angle: 0,
+      expansion: {
+        id: "30350",
+        dir: 1,
+        fourSpan: rows,
+        fourBends: turns.map((dir) => ({ after, pair, dir })),
+      },
+    });
+    const gap = count === 1 ? 0 : standard * (i < 12 ? 1 : pick([1, 2, 3]));
+    if (count > 1 && (o.style === "flat" || o.style === "any")) {
+      // Closed sets of headings cancel equal displacements. For irregular
+      // polygons, use opposite pairs plus a 120-degree triple for odd counts.
+      const headings = fourHeadings(count, random);
+      const turn = 12 % count === 0 ? 12 / count : 1;
+      const section = expansion(Math.ceil(rows / 2), Array(turn).fill(dir));
+      yield headings.flatMap((heading, j) => {
+        const remaining =
+          (headings[j + 1] ?? headings[0] + 12) - heading - turn;
+        return [
+          straight(gap),
+          section,
+          ...(remaining ? [arc(remaining * 30 * dir, r)] : []),
+        ];
+      });
+    }
+    if (count === 1 && (o.style === "flat" || o.style === "any")) {
+      const after = Math.ceil(rows / 2);
+      const extra = i < 12 ? (rows % 2 ? 0 : 1) : Math.floor(random() * 6);
+      yield [
+        straight(extra * standard),
+        expansion(after, Array(6).fill(dir)),
+        straight((extra + 2 * after - rows) * standard),
+        arc(dir * 60, r),
+        arc(dir * 60, R),
+        arc(dir * 60, r),
+      ];
+    }
+    const after = i < 12 ? 0 : Math.floor(random() * (rows + 1));
+    const k = i < 12 ? 1 : pick([1, 2, 3]);
+    const sign = i < 12 ? -dir : pick([dir, -dir]);
+    const s = expansion(after, [
+      ...Array(k).fill(sign),
+      ...Array(k).fill(-sign),
+    ]);
+    const counterpart = [
+      straight((2 + after) * standard),
+      arc(sign * 30 * k, r),
+      arc(-sign * 30 * k, R),
+      straight((2 + rows - after) * standard),
+    ];
+    // Mirror each extra S on the other leg. With odd counts only the
+    // unpaired section needs a conventional two-lane counterpart.
+    const paired = repeat([straight(gap), s], Math.floor(count / 2));
+    const outbound =
+      count % 2 ? [...paired, ...(gap ? [straight(gap)] : []), s] : paired;
+    const inbound =
+      count % 2
+        ? [...paired, ...(gap ? [straight(gap)] : []), ...counterpart]
+        : paired;
+    const radius =
+      i < 12 ? radii[Math.floor(i / pairs.length) % radii.length] : pick(radii);
+    if (o.style === "technical" || o.style === "any") {
+      yield [
+        ...outbound,
+        arc(180 * dir, radius),
+        ...inbound,
+        arc(180 * dir, radius),
+      ];
+    }
+    if (o.style === "eight" || o.style === "any") {
+      const path = eight(
+        radius,
+        dir,
+        pick([60, 90, 120]),
+        standard * (1 + Math.floor(random() * 6)),
+        standard,
+      );
+      // Replace the two opposite non-bridge legs. Keep the crossing straight.
+      path.splice(7, 1, ...inbound);
+      path.splice(2, 1, ...outbound);
+      yield path;
+    }
+  }
+}
+// Positive turns are clockwise in the editor. Lowercase codes turn left.
+// Resolve dimensions from the selected catalog, including in limited mode
+// where the assembler can still substitute equivalent pieces.
+const traceParts: Record<string, string> = {
+  S: "20509",
+  T: "20611",
+  Q: "20612",
+  A: "20571",
+  B: "20577",
+  C: "20572",
+  D: "20573",
+  E: "20578",
+};
+function fittedSegments(code: string, parts: Part[], bridge: boolean) {
+  const path: Segment[] = [];
+  for (const token of code) {
+    const key = token.toUpperCase();
+    const part = parts.find((p) => p.id === traceParts[key]);
+    if (!part) return [];
+    const previous = path.at(-1);
+    if (part.l) {
+      if (previous?.length) previous.length += part.l;
+      else path.push(straight(part.l, bridge && !path.length));
+    } else {
+      const angle = part.angle * (token === key ? 1 : -1);
+      if (previous?.radius === part.r && previous.angle * angle > 0)
+        previous.angle += angle;
+      else path.push(arc(angle, part.r));
+    }
+  }
+  return path;
+}
 function* templates(
   o: Options,
   curves: Part[],
@@ -287,6 +663,71 @@ function* templates(
   const lengths = lines.map((p) => p.l);
   const radii = [...new Set(curves.map((c) => c.r))];
   const pick = <T>(a: T[]) => a[Math.floor(random() * a.length)];
+  if (o.circuit) {
+    const { name, profile } = o.circuit;
+    const bridge = name === "Suzuka" || name === "Autumn Ring";
+    if (standard === 345 && !o.profile) {
+      const { parts } = family(o.line);
+      for (const trace of smoothTraces[name] ?? []) {
+        const path = fittedSegments(trace.code, parts, bridge);
+        if (!path.length) continue;
+        Object.assign(path[0], {
+          mapped: true,
+          smooth: true,
+          mapAngle: trace.angle,
+          mapError: trace.error,
+        });
+        yield path;
+      }
+    }
+    // Compact legacy fits use standard straights and R1 60-degree turns.
+    // Group runs so the assembler can substitute equivalent catalog pieces.
+    if (standard === 345 && Object.hasOwn(traces, name)) {
+      for (const trace of traces[name]) {
+        const code = typeof trace === "string" ? trace : trace.code;
+        // Do not bring back alternating R1 bends on small tables.
+        if (/LR|RL/.test(code)) continue;
+        const runs = code.match(/S+|L+|R+/g)!;
+        const path = runs.map((run, i) =>
+          run[0] === "S"
+            ? straight(run.length * standard, bridge && i === 0)
+            : arc((run[0] === "L" ? -60 : 60) * run.length, 297),
+        );
+        path[0].mapped = true;
+        if (typeof trace !== "string") {
+          path[0].mapAngle = trace.angle;
+          path[0].mapError = trace.error;
+        }
+        yield path;
+      }
+    }
+    const [x, y, z, triangle, bend, offset] = profile;
+    for (const r of radii)
+      for (const scale of [1, 2, 3]) {
+        const unit = standard * scale;
+        if (bridge) {
+          yield eight(r, 1, 90, x * unit, y * unit);
+          continue;
+        }
+        // Opposing S-bends cancel even when placed at different points on each leg.
+        const path: Segment[] = [];
+        for (let i = 0; i < 6; i++) {
+          const span = [x, y, z][i % 3] + (i % 2 ? 0 : triangle);
+          if (bend && i % 3 === 0) {
+            const before = i === 0 ? offset : x - offset;
+            path.push(
+              straight(before * unit),
+              arc(bend, r),
+              arc(-bend, r),
+              straight((span - before) * unit),
+            );
+          } else path.push(straight(span * unit));
+          path.push(arc(60, r));
+        }
+        yield path;
+      }
+    return;
+  }
   const flat = o.style === "flat" || o.style === "any";
   const bridges = o.style === "eight" || o.style === "any";
   const technical = o.style === "technical" || o.style === "any";
@@ -517,6 +958,18 @@ function* addCurveShoulders(
 }
 
 function* validated(o: Options): Generator<Plan | null> {
+  const count = o.fourSections ?? 1;
+  if (
+    o.fourLanes &&
+    (!["Digital 132", "Digital 124"].includes(o.line) ||
+      o.profile ||
+      !Number.isInteger(count) ||
+      count < 1 ||
+      count > maxFourSections ||
+      (o.limit &&
+        ((o.stock["30350"] ?? 0) < count || (o.stock["30351"] ?? 0) < count)))
+  )
+    return;
   const random = rng(o.seed),
     { parts, w } = family(o.line, o.profile);
   const available = (p: Part) => availableUnits(p, o.stock);
@@ -569,7 +1022,9 @@ function* validated(o: Options): Generator<Plan | null> {
     .reduce((a, p) => a + p.angle * available(p), 0);
   const seen = new Set<string>();
   const hairpin = curves.find((c) => c.hairpin);
-  const paths = templates(o, curves, lines, parts[0].l, random);
+  const paths = o.fourLanes
+    ? fourLaneTemplates(o, curves, parts[0].l, random)
+    : templates(o, curves, lines, parts[0].l, random);
   for (const path of withHairpins(
     paths,
     hairpin,
@@ -599,10 +1054,26 @@ function* validated(o: Options): Generator<Plan | null> {
       attachments,
     );
     if (!steps) continue;
+    if (o.fourLanes && o.varyFour && count > 1) {
+      const mixed = steps.filter((s) => s.fourBends);
+      const patterns = new Set(
+        mixed.map((s) =>
+          s.fourBends!.map((b) => b.dir * (b.pair + 1)).join(","),
+        ),
+      );
+      if (patterns.size < 2 || new Set(mixed.map((s) => s.fourSpan)).size < 2)
+        continue;
+    }
     const consumed = counts(steps);
     if (requested.some((p) => !consumed[p.id])) continue;
     const signature = steps
-      .map((s) => s.id + (s.dir < 0 ? "-" : "+") + (s.elevated ? "*" : ""))
+      .map(
+        (s) =>
+          s.id +
+          (s.fourBends ? JSON.stringify([s.fourSpan, s.fourBends]) : "") +
+          (s.dir < 0 ? "-" : "+") +
+          (s.elevated ? "*" : ""),
+      )
       .join(".");
     if (seen.has(signature)) continue;
     seen.add(signature);
@@ -614,9 +1085,11 @@ function* validated(o: Options): Generator<Plan | null> {
     const style = bridge
       ? "eight"
       : new Set(
-            steps
-              .filter((s) => curves.some((c) => c.id === s.id))
-              .map((s) => s.dir),
+            steps.flatMap(
+              (s) =>
+                s.fourBends?.map((b) => b.dir) ??
+                (curves.some((c) => c.id === s.id) ? [s.dir] : []),
+            ),
           ).size > 1
         ? "technical"
         : "flat";
@@ -624,6 +1097,9 @@ function* validated(o: Options): Generator<Plan | null> {
       o.rotate === false
         ? [0]
         : [0, 90, 30, 60, 45, 120, 150, 135, 15, 75, 105, 165];
+    const orientation = path[0]?.mapAngle;
+    if (o.rotate !== false && orientation !== undefined)
+      angles.unshift(orientation);
     const check = layout(o.line, steps, 0, o.profile);
     if (!check.closed) continue;
     if (bridge) {
@@ -674,6 +1150,9 @@ function* validated(o: Options): Generator<Plan | null> {
         two: t.two,
         style,
         signature,
+        smooth: path[0]?.smooth,
+        mapped: path[0]?.mapped,
+        mapError: path[0]?.mapError,
       };
       break;
     }
@@ -701,18 +1180,27 @@ export function* search(o: Options): Generator<void, Plan[]> {
         : Math.log(length) * (pass.limit ? 0.65 : 0.18) + rand() * 1.5;
       const { parts, w } = family(o.line, o.profile);
       const pieces = o.maximize
-        ? Object.values(
-            {
-              ...finishShoulders(plan.steps, parts, o.stock, true).used,
-              ...railPlan(plan.steps, parts, w, o.stock, true).used,
-            },
-          ).reduce((sum, n) => sum + n, 0)
+        ? Object.values({
+            ...finishShoulders(plan.steps, parts, o.stock, true).used,
+            ...railPlan(plan.steps, parts, w, o.stock, true).used,
+          }).reduce((sum, n) => sum + n, 0)
         : 0;
       results.push({ plan, score, pieces });
     }
   }
+  // Use the compact interpretation only if no map fit meets the constraints.
+  const hasSmooth = results.some((r) => r.plan.smooth);
+  const hasMap = results.some((r) => r.plan.mapped);
   return results
-    .sort((a, b) => b.pieces - a.pieces || b.score - a.score)
+    .filter((r) => (hasSmooth ? r.plan.smooth : !hasMap || r.plan.mapped))
+    .sort(
+      (a, b) =>
+        b.pieces - a.pieces ||
+        (hasMap && !o.target
+          ? (a.plan.mapError ?? 0) - (b.plan.mapError ?? 0) ||
+            b.plan.one + b.plan.two - a.plan.one - a.plan.two
+          : b.score - a.score),
+    )
     .map((r) => r.plan);
 }
 export function generate(

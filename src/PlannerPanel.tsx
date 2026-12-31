@@ -1,3 +1,6 @@
+import license from "./F1-LICENSE.txt?raw";
+import openRoutes from "./openTraces.json";
+import { series, circuitName, suppliedMaps, smoothTraces } from "./famous";
 import { railPlan } from "./guardrails";
 import { t, locale } from "./i18n";
 import { CollectionUsage } from "./CollectionUsage";
@@ -15,10 +18,22 @@ import { family, availableUnits } from "./catalog";
 import { collectionUsage, inventory } from "./boxes";
 import { finishShoulders } from "./shoulders";
 import { layout } from "./engine";
-import { search, selectableParts, type Plan, type Style } from "./planner";
+import {
+  maxFourSections,
+  search,
+  selectableParts,
+  type Plan,
+  type Style,
+} from "./planner";
 import { Rail, Start, transform } from "./Track";
 import "./planner.css";
 
+const openFits = Object.fromEntries(
+  Object.keys(openRoutes).map((name) => [name, smoothTraces[name]]),
+);
+const openData =
+  "data:application/json;charset=utf-8," +
+  encodeURIComponent(JSON.stringify({ openRoutes, smoothTraces: openFits }));
 const styles: Record<Style, string> = {
   any: "Variado",
   flat: "Clássico",
@@ -65,9 +80,15 @@ export function Planner({ project, limited, bridge, apply }: Props) {
   );
   const [form, set] = useState(() => ({
     ...table(),
+    group: "F1 · 2026" as keyof typeof series,
+    circuit: "",
     limit: limited || haveCurves,
     maximize: false,
     digital: false,
+    fourLanes: false,
+    fourSections: 1,
+    varyFour: false,
+    fourRows: "",
     style: (bridge ? "eight" : "any") as Style,
     seed: seed(),
     target: "",
@@ -86,10 +107,19 @@ export function Planner({ project, limited, bridge, apply }: Props) {
   };
   const width = Number(form.width) * 10 || undefined,
     depth = Number(form.depth) * 10 || undefined;
+  const varied = form.fourLanes && form.fourSections > 1 && form.varyFour;
+  const invalidRows =
+    form.fourLanes &&
+    form.fourRows !== "" &&
+    (!Number.isInteger(Number(form.fourRows)) ||
+      Number(form.fourRows) < (varied ? 2 : 1) ||
+      Number(form.fourRows) > 123);
   const invalid =
+    invalidRows ||
     [form.width, form.depth, form.target].some(
       (v) => v !== "" && (!Number.isFinite(Number(v)) || Number(v) <= 0),
-    ) || !/^\d{1,9}$/.test(form.seed);
+    ) ||
+    !/^\d{1,9}$/.test(form.seed);
   useEffect(() => {
     if (stopped || invalid) {
       busy(false);
@@ -103,9 +133,16 @@ export function Planner({ project, limited, bridge, apply }: Props) {
       maximize: form.maximize,
       seed: Number(form.seed),
       style: form.style,
+      circuit: form.circuit
+        ? { name: form.circuit, profile: series[form.group][form.circuit] }
+        : undefined,
       width,
       depth,
       digital: form.digital,
+      fourLanes: form.fourLanes,
+      fourSections: form.fourSections,
+      varyFour: varied,
+      fourRows: form.fourLanes ? Number(form.fourRows) || undefined : undefined,
       required: form.required,
       target: Number(form.target) * 1000 || undefined,
     });
@@ -124,8 +161,9 @@ export function Planner({ project, limited, bridge, apply }: Props) {
     }
     timer = window.setTimeout(run, 160);
     return () => window.clearTimeout(timer);
-  }, [form, project, stopped, invalid, width, depth, line, profile]);
+  }, [form, project, stopped, invalid, width, depth, line, profile, varied]);
   const plan = plans[index];
+  const expansions = plan?.steps.filter((s) => s.fourBends?.length) ?? [];
   const preview = plan && layout(line, plan.steps, plan.angle, profile);
   const { used, ends, stripes, needed, installed } = finishShoulders(
     plan?.steps ?? [],
@@ -170,27 +208,115 @@ export function Planner({ project, limited, bridge, apply }: Props) {
           ))}
         </div>
         <b>{t("Traçado")}</b>
-        <div className="kinds">
-          {(Object.keys(styles) as Style[]).map((style) => (
-            <button
-              key={style}
-              aria-pressed={style === form.style}
-              onClick={() => patch({ style })}
+        <label className="switch">
+          <input
+            type="checkbox"
+            checked={!!form.circuit}
+            onChange={() =>
+              patch({
+                circuit: form.circuit ? "" : Object.keys(series[form.group])[0],
+                fourLanes: false,
+              })
+            }
+          />
+          {t("Pistas famosas")}
+        </label>
+        {form.circuit ? (
+          <>
+            <select
+              aria-label={t("Categoria de circuitos")}
+              value={form.group}
+              onChange={(e) => {
+                const group = e.target.value as keyof typeof series;
+                patch({ group, circuit: Object.keys(series[group])[0] });
+              }}
             >
-              {t(styles[style])}
-            </button>
-          ))}
-        </div>
-        <small>
-          {
-            {
-              any: t("Combina circuitos planos e elevados."),
-              flat: t("Curvas no mesmo sentido, sem ponte."),
-              technical: t("Curvas e contracurvas, sem ponte."),
-              eight: t("Dois laços com uma passagem elevada."),
-            }[form.style]
-          }
-        </small>
+              {Object.keys(series).map((g) => (
+                <option key={g} value={g}>
+                  {g === "Clássicos" ? t("Clássicos") : g}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label={t("Circuito")}
+              value={form.circuit}
+              onChange={(e) => patch({ circuit: e.target.value })}
+            >
+              {Object.keys(series[form.group]).map((n) => (
+                <option key={n} value={n}>
+                  {circuitName(n)}
+                </option>
+              ))}
+            </select>
+            <small>
+              {t(
+                plan?.mapped
+                  ? "Aproximação baseada no mapa do circuito. Dois trilhos, sem escala real."
+                  : "Traçados originais inspirados nos circuitos, sem escala real. Apenas dois trilhos.",
+              )}
+            </small>
+            {plan?.mapped &&
+              (suppliedMaps.has(form.circuit) ? (
+                <small>
+                  {form.circuit === "Autumn Ring"
+                    ? "StrategyWiki · Gran Turismo 5"
+                    : "GT ENG!NE · Gran Turismo 7"}
+                </small>
+              ) : Object.hasOwn(openRoutes, form.circuit) ? (
+                <small>
+                  ©{" "}
+                  <a
+                    href="https://www.openstreetmap.org/copyright"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    OpenStreetMap
+                  </a>{" "}
+                  ·{" "}
+                  <a
+                    href="https://github.com/chendo/opentrackdata"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    OpenTrackData
+                  </a>{" "}
+                  ·{" "}
+                  <a href={openData} download="openTraces.json">
+                    ODbL 1.0 ↓
+                  </a>
+                </small>
+              ) : (
+                <details>
+                  <summary>© Tomislav Bacinger · MIT</summary>
+                  <small>{license}</small>
+                </details>
+              ))}
+          </>
+        ) : (
+          <>
+            <div className="kinds">
+              {(Object.keys(styles) as Style[]).map((style) => (
+                <button
+                  key={style}
+                  aria-pressed={style === form.style}
+                  onClick={() => patch({ style })}
+                >
+                  {t(styles[style])}
+                </button>
+              ))}
+            </div>
+            <small>
+              {
+                {
+                  any: t("Combina circuitos planos e elevados."),
+                  flat: t("Curvas no mesmo sentido, sem ponte."),
+                  technical: t("Curvas e contracurvas, sem ponte."),
+                  eight: t("Dois laços com uma passagem elevada."),
+                }[form.style]
+              }
+            </small>
+          </>
+        )}
         <label className="switch">
           <input
             type="checkbox"
@@ -274,6 +400,75 @@ export function Planner({ project, limited, bridge, apply }: Props) {
             )}
           </small>
         )}
+        {["Digital 132", "Digital 124"].includes(line) && !profile && (
+          <>
+            <label className="switch">
+              <input
+                type="checkbox"
+                disabled={!!form.circuit}
+                checked={form.fourLanes}
+                onChange={() => patch({ fourLanes: !form.fourLanes })}
+              />
+              {t("4 trilhos com retas e curvas")}
+            </label>
+            {form.fourLanes && (
+              <>
+                <small>
+                  {t(
+                    "Cada trecho usa um kit #30350 e um #30351 para as transições 2 → 4 → 2.",
+                  )}
+                </small>
+                <div className="fields">
+                  <label>
+                    {t("Trechos de 4 trilhos")}
+                    <select
+                      value={form.fourSections}
+                      onChange={(e) =>
+                        patch({ fourSections: Number(e.target.value) })
+                      }
+                    >
+                      {Array.from({ length: maxFourSections }, (_, i) => (
+                        <option key={i} value={i + 1}>
+                          {i + 1}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    {varied ? t("Máx. de pares") : t("Pares por trecho")}
+                    <input
+                      type="number"
+                      min={varied ? 2 : 1}
+                      max={123}
+                      step={1}
+                      inputMode="numeric"
+                      placeholder={t("Automático")}
+                      value={form.fourRows}
+                      onChange={(e) => patch({ fourRows: e.target.value })}
+                    />
+                  </label>
+                </div>
+                {form.fourSections > 1 && (
+                  <label className="switch">
+                    <input
+                      type="checkbox"
+                      checked={form.varyFour}
+                      onChange={() => patch({ varyFour: !form.varyFour })}
+                    />
+                    {t("Variar comprimentos e curvas")}
+                  </label>
+                )}
+                {varied && (
+                  <small>
+                    {t(
+                      "O limite de pares vale para cada trecho. Deixe em branco para variar automaticamente.",
+                    )}
+                  </small>
+                )}
+              </>
+            )}
+          </>
+        )}
         {parts.some((p) => p.exit) && (
           <label className="switch">
             <input
@@ -317,7 +512,7 @@ export function Planner({ project, limited, bridge, apply }: Props) {
           <>
             <div className="planHead">
               <b>
-                {t(styles[plan.style])} ·{" "}
+                {circuitName(form.circuit) || t(styles[plan.style])} ·{" "}
                 {Object.values(used).reduce((n, q) => n + q, 0)} {t("peças")}
               </b>
               <div>
@@ -410,6 +605,65 @@ export function Planner({ project, limited, bridge, apply }: Props) {
                 {meters(preview.two)}
               </span>
             </div>
+            {expansions.length > 0 && (
+              <small className="expansionSummary">
+                <b>{expansions.length} × (2 → 4 → 2)</b> ·{" "}
+                {expansions
+                  .reduce((sum, s) => sum + 2 * (s.fourSpan ?? 1), 0)
+                  .toLocaleString(locale)}{" "}
+                × #20509 ·{" "}
+                {expansions.reduce(
+                  (sum, s) => sum + (s.fourBends?.length ?? 0),
+                  0,
+                )}{" "}
+                × 30° · {expansions.length} × #30350 + {expansions.length} ×
+                #30351
+                {varied &&
+                  preview.pieces
+                    .filter((piece) => piece.p.fourPath)
+                    .map(({ p, i }, j) => {
+                      const step = plan.steps[i];
+                      const turns: {
+                        pair: number;
+                        dir: number;
+                        after: number;
+                        angle: number;
+                      }[] = [];
+                      for (const bend of step.fourBends!) {
+                        const last = turns.at(-1);
+                        if (
+                          last &&
+                          last.pair === bend.pair &&
+                          last.dir === bend.dir &&
+                          last.after === bend.after
+                        )
+                          last.angle += 30;
+                        else turns.push({ ...bend, angle: 30 });
+                      }
+                      return (
+                        <span className="sectionBreakdown" key={i}>
+                          <b>
+                            {t("Trecho")} {j + 1} · {meters(p.l - 1380)}
+                          </b>
+                          <span>
+                            {2 * step.fourSpan!} × #20509 ·{" "}
+                            {turns
+                              .map(
+                                (b) =>
+                                  (b.dir < 0 ? "↶" : "↷") +
+                                  b.angle +
+                                  "° R" +
+                                  (b.pair + 1) +
+                                  "/R" +
+                                  (b.pair + 2),
+                              )
+                              .join(" · ")}
+                          </span>
+                        </span>
+                      );
+                    })}
+              </small>
+            )}
             {!!used["20613"] && (
               <small>
                 Hairpin R1 #20613 ×{" "}
@@ -431,12 +685,20 @@ export function Planner({ project, limited, bridge, apply }: Props) {
             )}
             {rails.supported && (
               <small className="railCoverage">
-                {t("Curvas com guard rail externo")} · {plan.steps.filter(s => s.guardrail).length}/{preview.pieces.filter(({p}) => p.r && p.angle).length}
-                {" · "}{meters(rails.mm)} · {rails.supports} {t("suportes")}
-                {rails.mm > 0 && <>
-                  <br />{t("Ponteiras")} {rails.caps.installed}/{rails.caps.needed}
-                  {" · "}{t("Conectores")} {rails.joins.installed}/{rails.joins.needed}
-                </>}
+                {t("Curvas com guard rail externo")} ·{" "}
+                {plan.steps.filter((s) => s.guardrail).length}/
+                {preview.pieces.filter(({ p }) => p.r && p.angle).length}
+                {" · "}
+                {meters(rails.mm)} · {rails.supports} {t("suportes")}
+                {rails.mm > 0 && (
+                  <>
+                    <br />
+                    {t("Ponteiras")} {rails.caps.installed}/{rails.caps.needed}
+                    {" · "}
+                    {t("Conectores")} {rails.joins.installed}/
+                    {rails.joins.needed}
+                  </>
+                )}
               </small>
             )}
             <CollectionUsage usage={usage} parts={parts} />
@@ -487,7 +749,15 @@ export function Planner({ project, limited, bridge, apply }: Props) {
             ) : stopped ? (
               t("Busca cancelada. Sua pista foi preservada.")
             ) : invalid ? (
-              t("Use medidas positivas e uma semente numérica.")
+              invalidRows ? (
+                varied ? (
+                  t("Para variar, use um máximo de 2 a 123 pares.")
+                ) : (
+                  t("Use um número inteiro de 1 a 123.")
+                )
+              ) : (
+                t("Use medidas positivas e uma semente numérica.")
+              )
             ) : (
               <>
                 <AlertTriangle />
@@ -499,32 +769,49 @@ export function Planner({ project, limited, bridge, apply }: Props) {
                     ? t(
                         "Falta a Control Unit #30352. Cadastre a peça ou desative “Só minha coleção”.",
                       )
-                    : form.required.length
+                    : form.fourLanes &&
+                        form.limit &&
+                        ((stock["30350"] ?? 0) < form.fourSections ||
+                          (stock["30351"] ?? 0) < form.fourSections)
                       ? t(
-                          "Não foi possível combinar as peças obrigatórias nesta busca. Revise a seleção, os encaixes, o estoque ou a área disponível.",
+                          "Cada trecho exige um kit #30350 e um #30351. Reduza a quantidade de trechos ou desative “Só minha coleção”.",
                         )
-                      : form.limit && !haveCurves
-                        ? t("Cadastre curvas ou desative “Só minha coleção”.")
-                        : form.limit &&
-                            form.style === "eight" &&
-                            totalDegrees < 720
-                          ? t("Esta coleção soma") +
-                            " " +
-                            totalDegrees +
-                            t(
-                              "° em curvas. Para este modelo em 8 são necessários 720°. Tente o traçado variado.",
+                      : varied
+                        ? t(
+                            "Não foi possível variar os trechos. Confira as retas e os raios disponíveis, amplie a área ou tente outro traçado.",
+                          )
+                        : form.fourLanes
+                          ? t(
+                              "Revise a área, os pares de retas e as curvas de raios vizinhos. Tente o traçado variado ou outra semente.",
                             )
-                          : form.style === "eight"
+                          : form.required.length
                             ? t(
-                                "Experimente ampliar a área ou usar o traçado variado. O oito precisa de curvas para dois laços completos.",
+                                "Não foi possível combinar as peças obrigatórias nesta busca. Revise a seleção, os encaixes, o estoque ou a área disponível.",
                               )
-                            : form.digital
+                            : form.limit && !haveCurves
                               ? t(
-                                  "Tente desativar os módulos digitais ou aumentar a área.",
+                                  "Cadastre curvas ou desative “Só minha coleção”.",
                                 )
-                              : t(
-                                  "Aumente o espaço, troque a semente ou revise a coleção.",
-                                )}
+                              : form.limit &&
+                                  form.style === "eight" &&
+                                  totalDegrees < 720
+                                ? t("Esta coleção soma") +
+                                  " " +
+                                  totalDegrees +
+                                  t(
+                                    "° em curvas. Para este modelo em 8 são necessários 720°. Tente o traçado variado.",
+                                  )
+                                : form.style === "eight"
+                                  ? t(
+                                      "Experimente ampliar a área ou usar o traçado variado. O oito precisa de curvas para dois laços completos.",
+                                    )
+                                  : form.digital
+                                    ? t(
+                                        "Tente desativar os módulos digitais ou aumentar a área.",
+                                      )
+                                    : t(
+                                        "Aumente o espaço, troque a semente ou revise a coleção.",
+                                      )}
                 </span>
               </>
             )}

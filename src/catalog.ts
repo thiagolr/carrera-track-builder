@@ -19,11 +19,13 @@ const book =
   "https://www.slotcar-union.com/img/cms/gallery/catalogues/Anciens/CARRERA%20Catalog%202009-2010.pdf#page=32";
 const go =
   "https://www.carreraclub.com/fileadmin/user_upload/downloads/Carrera_Catalogue_US_2012.pdf#page=122";
+export type FourBend = { after: number; pair: number; dir: number };
 type Options = {
+  fourPath?: { l: number; r: number }[];
   hairpin?: boolean;
   fixed?: "cross" | "narrow";
   edge?: number;
-  exit?: "both" | "left" | "right" | "pit";
+  exit?: "both" | "left" | "right" | "pit" | "four";
   turn?: 1 | -1;
   mount?: string;
   group?: string;
@@ -104,6 +106,15 @@ const big = [
     fixed: "narrow",
   }),
 ];
+// Each pair spans 30 degrees. R4 needs two 15-degree pieces.
+export const fourPairs = [
+  ["20577", "20572"],
+  ["20572", "20573"],
+  ["20573", "20578"],
+].map((ids) => {
+  const parts = ids.map((id) => big.find((p) => p.id === id)!);
+  return { radius: (parts[0].r + parts[1].r) / 2, parts };
+});
 const accessories =
   "https://www.toy.cz/db/downloads/370_carrera_katalog_2023_original.pdf#page=90";
 const electronics =

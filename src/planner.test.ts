@@ -1,3 +1,4 @@
+import { series, traces, smoothTraces } from "./famous";
 import { it, expect } from "vitest";
 import { search, type Options } from "./planner";
 import { layout, counts } from "./engine";
@@ -408,16 +409,336 @@ it("keeps inner shoulders when outer shoulders exceed the table", () => {
 });
 
 it("protects both turn directions on generated eights within stock", () => {
-  const stock = {20571:12, 20509:3, 30352:1, 85509:1, 85219:48};
-  const opts = { stock, limit:true, style:"eight" as const, width:1800, depth:1400 };
+  const stock = { 20571: 12, 20509: 3, 30352: 1, 85509: 1, 85219: 48 };
+  const opts = {
+    stock,
+    limit: true,
+    style: "eight" as const,
+    width: 1800,
+    depth: 1400,
+  };
   const [plan] = solve(opts);
-  const turns = plan.steps.filter(s => s.id === "20571");
+  const turns = plan.steps.filter((s) => s.id === "20571");
   expect(turns).toHaveLength(12);
-  expect(new Set(turns.map(s => s.guardrail))).toEqual(new Set(["left","right"]));
+  expect(new Set(turns.map((s) => s.guardrail))).toEqual(
+    new Set(["left", "right"]),
+  );
   for (const s of plan.steps)
-    expect(s.guardrail).toBe(s.id === "20571" ? (s.dir === 1 ? "left" : "right") : undefined);
-  const [partial] = solve({...opts,stock:{...stock,85219:4}});
-  expect(partial.steps.filter(s => s.guardrail)).toHaveLength(1);
-  const [none] = solve({...opts,stock:{...stock,85509:0}});
-  expect(none.steps.some(s => s.guardrail)).toBe(false);
+    expect(s.guardrail).toBe(
+      s.id === "20571" ? (s.dir === 1 ? "left" : "right") : undefined,
+    );
+  const [partial] = solve({ ...opts, stock: { ...stock, 85219: 4 } });
+  expect(partial.steps.filter((s) => s.guardrail)).toHaveLength(1);
+  const [none] = solve({ ...opts, stock: { ...stock, 85509: 0 } });
+  expect(none.steps.some((s) => s.guardrail)).toBe(false);
+});
+
+it("generates closed mixed four-lane sections in each style", () => {
+  for (const style of ["flat", "technical", "eight"] as const) {
+    const plans = solve({ style, fourLanes: true, fourRows: 3 });
+
+    expect(plans.length).toBeGreaterThan(0);
+    for (const plan of plans) {
+      expect(plan.style).toBe(style);
+      const expansion = plan.steps.find((s) => s.fourBends);
+      expect(expansion?.fourSpan).toBe(3);
+      expect(expansion?.fourBends?.length).toBeGreaterThan(0);
+      expect(layout(base.line, plan.steps, plan.angle).closed).toBe(true);
+    }
+  }
+});
+
+it("reserves the paired kits and their physical curves before filling the return leg", () => {
+  const stock = {
+    "30350": 1,
+    "30351": 1,
+    "20509": 2,
+    "20577": 6,
+    "20572": 8,
+    "20571": 2,
+    "30352": 1,
+  };
+  const opts: Partial<Options> = {
+    fourLanes: true,
+    style: "flat",
+    fourRows: 1,
+    limit: true,
+    stock,
+    required: ["20577", "20509"],
+    width: 3200,
+    depth: 1500,
+  };
+  const plans = solve(opts);
+  expect(plans.length).toBeGreaterThan(0);
+  for (const plan of plans) {
+    expect(counts(plan.steps)).toEqual(stock);
+    expect(plan.width).toBeLessThanOrEqual(3200);
+    expect(plan.depth).toBeLessThanOrEqual(1500);
+  }
+  expect(solve(opts)).toEqual(plans);
+  for (const id of ["30350", "30351", "20509", "20577", "20572"])
+    expect(solve({ ...opts, stock: { ...stock, [id]: 0 } })).toEqual([]);
+  expect(solve({ ...opts, width: 800 })).toEqual([]);
+  expect(solve({ ...opts, fourRows: 2 })).toEqual([]);
+});
+it("keeps four-lane generation opt-in and limited to supported digital families", () => {
+  expect(solve({ line: "Evolution", fourLanes: true })).toEqual([]);
+  expect(
+    solve({
+      line: "Digital 124",
+      fourLanes: true,
+      style: "technical",
+      digital: true,
+    }).length,
+  ).toBeGreaterThan(0);
+  expect(solve({}).every((p) => !p.steps.some((s) => s.fourBends))).toBe(true);
+});
+
+it("closes multiple separate four-lane sections in all styles", () => {
+  for (const style of ["flat", "technical", "eight"] as const) {
+    for (const fourSections of [2, 3, 5, 10]) {
+      const opts = { style, fourLanes: true, fourRows: 1, fourSections };
+      const plans = solve(opts);
+      expect(plans.length, style + fourSections).toBeGreaterThan(0);
+      for (const p of plans) {
+        const sections = p.steps.filter((s) => s.fourBends?.length);
+        expect(sections).toHaveLength(fourSections);
+        expect(sections.every((s) => s.fourSpan === 1)).toBe(true);
+        expect(counts(p.steps)).toMatchObject({
+          "30350": fourSections,
+          "30351": fourSections,
+        });
+        expect(layout(base.line, p.steps, p.angle).closed).toBe(true);
+      }
+    }
+  }
+}, 15000);
+it("requires stock for every requested section and never silently reduces the count", () => {
+  const stock = {
+    "30350": 2,
+    "30351": 2,
+    "20509": 5,
+    "20577": 12,
+    "20572": 12,
+    "30352": 1,
+  };
+  const opts: Partial<Options> = {
+    style: "flat",
+    fourLanes: true,
+    fourRows: 1,
+    fourSections: 2,
+    limit: true,
+    stock,
+  };
+  const plans = solve(opts);
+  expect(plans.length).toBeGreaterThan(0);
+  expect(solve(opts)).toEqual(plans);
+  for (const p of plans) expect(counts(p.steps)).toEqual(stock);
+  for (const id of ["30350", "30351", "20509", "20577", "20572"] as const)
+    expect(
+      solve({ ...opts, stock: { ...stock, [id]: stock[id] - 1 } }),
+    ).toEqual([]);
+  for (const fourSections of [0, -1, 1.5, 11])
+    expect(solve({ ...opts, limit: false, fourSections })).toEqual([]);
+  expect(solve({ ...opts, width: 400, depth: 400 })).toEqual([]);
+});
+
+it("varies both straight counts and actual bend patterns within each suggestion", () => {
+  for (const style of ["flat", "technical", "eight"] as const) {
+    for (const fourSections of [2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+      const opts = {
+        style,
+        fourLanes: true,
+        varyFour: true,
+        fourRows: 4,
+        fourSections,
+      };
+      const plans = solve(opts);
+      expect(plans.length, style + fourSections).toBeGreaterThan(0);
+      for (const p of plans) {
+        const sections = p.steps.filter((s) => s.fourBends);
+        expect(sections).toHaveLength(fourSections);
+        expect(new Set(sections.map((s) => s.fourSpan)).size).toBeGreaterThan(
+          1,
+        );
+        expect(sections.every((s) => s.fourSpan! <= 4)).toBe(true);
+        expect(
+          new Set(
+            sections.map((s) =>
+              s.fourBends!.map((b) => b.dir * (b.pair + 1)).join(","),
+            ),
+          ).size,
+        ).toBeGreaterThan(1);
+      }
+      const track = layout(base.line, plans[0].steps, plans[0].angle);
+      expect(track.closed).toBe(true);
+      expect(
+        new Set(
+          track.pieces
+            .filter((p) => p.p.fourPath)
+            .map((p) => Math.round(p.p.l)),
+        ).size,
+      ).toBeGreaterThan(1);
+    }
+  }
+}, 20000);
+it("varies sections deterministically with a limited collection and rejects impossible limits", () => {
+  const stock = {
+    "30350": 2,
+    "30351": 2,
+    "30352": 1,
+    "20509": 8,
+    "20577": 2,
+    "20572": 4,
+    "20573": 2,
+    "20571": 6,
+  };
+  const options: Partial<Options> = {
+    fourLanes: true,
+    fourSections: 2,
+    fourRows: 2,
+    varyFour: true,
+    stock,
+    limit: true,
+    style: "technical",
+  };
+  const plans = solve(options);
+  expect(plans.length).toBeGreaterThan(0);
+  expect(solve(options)).toEqual(plans);
+  for (const p of plans) expect(counts(p.steps)).toEqual(stock);
+  expect(solve({ ...options, fourRows: 1 })).toEqual([]);
+  expect(solve({ ...options, stock: { ...stock, "20509": 5 } })).toEqual([]);
+  expect(solve({ ...options, width: 500, depth: 500 })).toEqual([]);
+  expect(solve({ ...options, stock: { ...stock, "30351": 1 } })).toEqual([]);
+});
+
+it("closes every famous circuit and respects constraints", () => {
+  expect(Object.keys(traces)).toHaveLength(69);
+  expect(Object.values(series).map((g) => Object.keys(g).length)).toEqual([
+    23, 50, 4,
+  ]);
+  for (const group of Object.values(series))
+    for (const [name, profile] of Object.entries(group)) {
+      const circuit = { name, profile };
+      const plans = solve({ circuit });
+      if (Object.hasOwn(traces, name)) {
+        expect.soft(plans[0]?.mapped, name).toBe(true);
+        expect.soft(plans[0]?.smooth, name).toBe(true);
+        expect.soft(plans.length, name).toBe(smoothTraces[name].length);
+        if (name === "Suzuka")
+          expect(plans[0].steps.some((s) => s.elevated)).toBe(true);
+      }
+      expect.soft(plans.length, name).toBeGreaterThan(0);
+      for (const p of plans)
+        expect(layout(base.line, p.steps, p.angle).closed).toBe(true);
+      expect(solve({ circuit, limit: true })).toEqual([]);
+      expect(solve({ circuit, width: 100 })).toEqual([]);
+    }
+});
+
+it("prefers the closest supplied map fit and rechecks table bounds", () => {
+  const name = "Trial Mountain",
+    circuit = { name, profile: series["Gran Turismo 7"][name] };
+  const plans = solve({ circuit });
+  const best = plans[0];
+  expect(best.mapError).toBeLessThan(0.04);
+  expect(plans.every((p) => p.mapError! >= best.mapError!)).toBe(true);
+  const compact = plans.at(-1)!;
+  const limited = solve({
+    circuit,
+    width: compact.width,
+    depth: compact.depth,
+  });
+  expect(limited[0].mapped).toBe(true);
+  expect(
+    limited.every(
+      (p) => p.width <= compact.width + 1e-6 && p.depth <= compact.depth + 1e-6,
+    ),
+  ).toBe(true);
+});
+
+it("keeps the Autumn Ring crossing separated on each fitted route", () => {
+  const name = "Autumn Ring",
+    circuit = { name, profile: series["Gran Turismo 7"][name] };
+  const plans = solve({ circuit });
+  expect(plans).toHaveLength(smoothTraces[name].length);
+  for (const plan of plans) {
+    expect(plan.style).toBe("eight");
+    expect(plan.mapped).toBe(true);
+    expect(
+      layout(
+        base.line,
+        plan.steps.map((s) => ({ ...s, elevated: false })),
+        plan.angle,
+      ).collisions.size,
+    ).toBeGreaterThan(0);
+  }
+});
+
+it("uses catalog radii and fractional straights without immediate counterturns", () => {
+  const ids = new Set<string>();
+  const profiles = Object.assign({}, ...Object.values(series));
+  for (const name of Object.keys(smoothTraces)) {
+    const profile = profiles[name];
+    const plans = solve({ circuit: { name, profile } });
+    for (const plan of plans) {
+      let dir = 0,
+        span = Infinity;
+      for (const { p, dir: side } of layout(base.line, plan.steps, plan.angle)
+        .pieces) {
+        ids.add(p.id);
+        if (p.angle) {
+          if (dir && dir !== side)
+            expect(span, name).toBeGreaterThanOrEqual(172.5);
+          dir = side;
+          span = 0;
+        } else span += p.l;
+      }
+    }
+  }
+  expect([...ids]).toEqual(
+    expect.arrayContaining([
+      "20571",
+      "20577",
+      "20572",
+      "20573",
+      "20578",
+      "20611",
+      "20612",
+    ]),
+  );
+}, 15000);
+
+it("rebuilds a fitted circuit using only its exact inventory", () => {
+  const name = "Deep Forest",
+    circuit = { name, profile: series["Gran Turismo 7"][name] };
+  const first = solve({ circuit })[0],
+    stock = counts(first.steps);
+  const rebuilt = solve({ circuit, stock, limit: true });
+  expect(rebuilt.some((p) => p.signature === first.signature)).toBe(true);
+  for (const p of rebuilt)
+    for (const [id, n] of Object.entries(counts(p.steps)))
+      expect(n).toBeLessThanOrEqual(stock[id] ?? 0);
+});
+
+it("keeps the Senna S and the sweeping Curva do Sol in each Interlagos fit", () => {
+  const name = "Interlagos",
+    circuit = { name, profile: series["Gran Turismo 7"][name] };
+  const plans = solve({ circuit });
+  expect(plans).toHaveLength(7);
+  for (const plan of plans) {
+    const turns: number[] = [];
+    let straight = 0;
+    for (const { p, dir } of layout(base.line, plan.steps, plan.angle).pieces) {
+      if (!p.angle) {
+        straight += p.l;
+        if (turns.length === 3 && straight >= 345) break;
+        continue;
+      }
+      straight = 0;
+      if (Math.sign(turns.at(-1) ?? 0) !== dir) turns.push(0);
+      turns[turns.length - 1] += dir * p.angle;
+    }
+    expect(turns).toEqual([-120, 75, -105]);
+  }
 });

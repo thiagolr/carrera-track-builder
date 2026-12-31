@@ -1,5 +1,7 @@
 import {
   edgeSide,
+  fourPairs,
+  type FourBend,
   pitShoulders,
   hairpinItems,
   family,
@@ -8,6 +10,8 @@ import {
   type Part,
 } from "./catalog";
 export type Step = {
+  fourSpan?: number;
+  fourBends?: FourBend[];
   guardrail?: "left" | "right" | "both";
   id: string;
   dir: number;
@@ -27,6 +31,25 @@ export function hairpinOffset(t: number, offset: number) {
   return offset * (1 - (1 - 9 / 25) * u * u * (3 - 2 * u));
 }
 export function point(start: Pose, p: Part, d: number, t = 1, offset = 0) {
+  if (p.fourPath) {
+    let { x, y, a } = start,
+      remaining = t * p.l;
+    for (const { l, r } of p.fourPath) {
+      const run = Math.min(l, remaining);
+      if (r) {
+        const end = a + run / r;
+        x += r * (Math.sin(end) - Math.sin(a));
+        y += r * (Math.cos(a) - Math.cos(end));
+        a = end;
+      } else {
+        x += run * Math.cos(a);
+        y += run * Math.sin(a);
+      }
+      remaining -= run;
+      if (remaining <= 0) break;
+    }
+    return { x: x - offset * Math.sin(a), y: y + offset * Math.cos(a), a };
+  }
   const split = p.l && p.r ? 0.5 : 1;
   const straight = Math.min(t / split, 1);
   const arc = p.hairpin
@@ -58,6 +81,53 @@ export function fits(a: Pose, b: Pose) {
     Math.hypot(a.x - b.x, a.y - b.y) < 0.01 && Math.cos(a.a - b.a) > 1 - 1e-10
   );
 }
+// Signed radii describe the midline between the two adjacent roadbeds.
+function fourPath(step: Step) {
+  const straight = { l: 345, r: 0 };
+  const path = [straight, straight];
+  for (let i = 0; i <= (step.fourSpan ?? 1); i++) {
+    if (i) path.push(straight);
+    for (const bend of step.fourBends ?? []) {
+      if (bend.after !== i) continue;
+      const radius = fourPairs[bend.pair].radius;
+      path.push({ l: radius * 30 * rad, r: radius * bend.dir });
+    }
+  }
+  return [...path, straight, straight];
+}
+export function fourSamples(p: Part, smooth = false) {
+  const ts = [0];
+  let distance = 0;
+  for (const seg of p.fourPath!) {
+    const n = seg.r ? 10 : smooth ? 8 : 1;
+    for (let k = 1; k <= n; k++) ts.push((distance + (seg.l * k) / n) / p.l);
+    distance += seg.l;
+  }
+  return ts;
+}
+export function fourWidth(p: Part, t: number, w: number) {
+  return (w / 2) * (1 + Math.min(1, (Math.min(t, 1 - t) * p.l) / 345));
+}
+// A placed #30350 represents the paired assembly. Keep the individual
+// inventory entries separate so neither kit can be placed on its own.
+export function assemblyPart(base: Part, step: Step): Part {
+  if (base.id === "30350" && base.group === "Inventário") {
+    const path = step.fourBends?.length ? fourPath(step) : undefined;
+    return {
+      ...base,
+      name: "Four-lane expansion",
+      fourPath: path,
+      l: path
+        ? path.reduce((sum, seg) => sum + seg.l, 0)
+        : (4 + (step.fourSpan ?? 1)) * 345,
+      exit: "four",
+      source: "https://www.carreraslots.com/slot-car/30350.html",
+    };
+  }
+  return step.attachments?.includes("30341")
+    ? { ...base, l: base.l + 345 }
+    : base;
+}
 export function counts(steps: Step[]) {
   const result: Stock = {};
   for (const s of steps) {
@@ -69,6 +139,14 @@ export function counts(steps: Step[]) {
           result[piece] = (result[piece] || 0) + qty;
       } else result[id] = (result[id] || 0) + unitsPerStep(id);
     }
+    if (s.id === "30350") {
+      result["30351"] = (result["30351"] || 0) + 1;
+      for (const bend of s.fourBends ?? [])
+        for (const curve of fourPairs[bend.pair].parts)
+          result[curve.id] = (result[curve.id] || 0) + 30 / curve.angle;
+      if (s.fourSpan !== 0)
+        result["20509"] = (result["20509"] || 0) + 2 * (s.fourSpan ?? 1);
+    }
     if (s.attachments?.includes("30341"))
       result["20509"] = (result["20509"] || 0) + 1;
   }
@@ -77,6 +155,10 @@ export function counts(steps: Step[]) {
 // Fixed paths are symmetric. Reuse the integration across search candidates.
 const fixedLengths = new WeakMap<Part, { gap: number; distance: number }>();
 export function lengths(p: Part, d: number, gap: number) {
+  if (p.fourPath) {
+    const turn = point(origin, p, d).a;
+    return [p.l + (turn * gap) / 2, p.l - (turn * gap) / 2];
+  }
   if (p.hairpin) {
     // Simpson integration of the cubic approach, followed by an exact arc.
     const delta = gap / 2 - hairpinOffset(0.5, gap / 2);
@@ -104,6 +186,7 @@ export function lengths(p: Part, d: number, gap: number) {
 }
 export function eligible(p: Part, lane: number) {
   return (
+    p.exit === "four" ||
     p.exit === "both" ||
     p.exit === (lane === 0 ? "right" : "left") ||
     (p.exit === "pit" && lane === 0)
@@ -113,8 +196,10 @@ export function eligible(p: Part, lane: number) {
 // keeps the tangent parallel to the slot at both ends of each transition.
 export function branch(p: Part, d: number, gap: number, lane: number, n = 128) {
   const smooth = (v: number) => v * v * (3 - 2 * v);
-  return Array.from({ length: n + 1 }, (_, k) => {
-    const t = k / n;
+  const samples = p.fourPath
+    ? fourSamples(p, true)
+    : Array.from({ length: n + 1 }, (_, k) => k / n);
+  return samples.map((t) => {
     let o = (lane - 0.5) * gap * (1 - 2 * smooth(t));
     // Approximate throat / entry spacing from the #26956 box diagram (18/34).
     if (p.fixed === "narrow")
@@ -122,6 +207,11 @@ export function branch(p: Part, d: number, gap: number, lane: number, n = 128) {
         (lane - 0.5) *
         gap *
         (1 - (1 - 18 / 34) * smooth(2 * Math.min(t, 1 - t)));
+    if (p.exit === "four")
+      o =
+        (lane - 0.5) *
+        gap *
+        (1 + 2 * smooth(Math.min(1, (p.l / 690) * Math.min(t, 1 - t))));
     if (p.exit === "pit")
       o =
         -gap *
@@ -129,7 +219,19 @@ export function branch(p: Part, d: number, gap: number, lane: number, n = 128) {
     return point(origin, p, d, t, o);
   });
 }
-function estimate(p: Part, d: number, gap: number, lane: number) {
+function estimate(p: Part, d: number, gap: number, lane: number): number {
+  if (p.fourPath) {
+    // Integrate only the two schematic transitions. The circular center is exact.
+    const transitions = estimate(
+      { ...p, fourPath: undefined, l: 1380 },
+      d,
+      gap,
+      lane,
+    );
+    return (
+      transitions + p.l - 1380 - (lane - 0.5) * 3 * gap * point(origin, p, d).a
+    );
+  }
   let last = 0;
   for (let n = 32; n <= 4096; n *= 2) {
     const pts = branch(p, d, gap, lane, n);
@@ -201,9 +303,7 @@ export function layout(
     collisions = new Set<number>();
   const pieces = steps.map(({ id, dir, divert, attachments = [] }, i) => {
     const base = parts.find((p) => p.id === id)!;
-    const p = attachments.includes("30341")
-      ? { ...base, l: base.l + 345 }
-      : base;
+    const p = assemblyPart(base, steps[i]);
     const at = poses?.[i] ?? end;
     end = point(at, p, dir);
     const direct = lengths(p, dir, gap);
@@ -216,14 +316,16 @@ export function layout(
       }
       if (!divert || !eligible(p, lane)) return direct[lane];
       estimated[j] = true;
-      if (p.exit !== "pit") lanes[j] = 1 - lane;
+      if (p.exit !== "pit" && p.exit !== "four") lanes[j] = 1 - lane;
       return estimate(p, dir, gap, lane);
     });
     one += a;
     two += b;
     const n = Math.max(
       1,
-      Math.ceil(p.angle / 3) * (p.turn || p.hairpin ? 2 : 1),
+      p.exit === "four"
+        ? p.l / 345
+        : Math.ceil(p.angle / 3) * (p.turn || p.hairpin ? 2 : 1),
     );
     const sides = attachments.map((id) =>
       edgeSide(
@@ -231,7 +333,9 @@ export function layout(
         dir,
       ),
     );
-    const fractions = Array.from({ length: n + 1 }, (_, k) => k / n);
+    const fractions = p.fourPath
+      ? fourSamples(p)
+      : Array.from({ length: n + 1 }, (_, k) => k / n);
     if (p.angle) {
       const startDeg = (at.a / rad) % 360;
       for (
@@ -250,13 +354,35 @@ export function layout(
       .sort((a, b) => a - b)
       .map((t) =>
         [
-          (p.exit === "pit" ? -w : -w / 2) - (sides.includes(-1) ? 100 : 0),
-          w / 2 + (sides.includes(1) ? 100 : 0),
+          (p.exit === "four"
+            ? -fourWidth(p, t, w)
+            : p.exit === "pit"
+              ? -w
+              : -w / 2) - (sides.includes(-1) ? 100 : 0),
+          (p.exit === "four" ? fourWidth(p, t, w) : w / 2) +
+            (sides.includes(1) ? 100 : 0),
         ].map((o) =>
           point(at, p, dir, t, p.hairpin ? o + Math.sign(o) * 100 : o),
         ),
       );
     const strips = edges.slice(1).map(([a, b], k) => [...edges[k], b, a]);
+    if (p.fourPath) {
+      const bounds = strips.map(box);
+      if (
+        strips.some((s, j) =>
+          strips.some(
+            (v, k) =>
+              k > j + 1 &&
+              bounds[j].left < bounds[k].right &&
+              bounds[k].left < bounds[j].right &&
+              bounds[j].top < bounds[k].bottom &&
+              bounds[k].top < bounds[j].bottom &&
+              overlap(s, v),
+          ),
+        )
+      )
+        collisions.add(i);
+    }
     return { at, p, dir, i, attachments, divert, strips, ...box(edges.flat()) };
   });
   for (const a of pieces)
