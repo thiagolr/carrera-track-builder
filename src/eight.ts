@@ -1,18 +1,17 @@
-import { family, large, small } from "./catalog";
+import { family, lines } from "./catalog";
 import type { Step } from "./engine";
 
 export function figureEight(line: string): Step[] {
-  const mini = small.includes(line);
-  if (!mini && !large.includes(line)) return [];
+  if (!lines.includes(line)) return [];
   const straight = (elevated = false) =>
     Array.from({ length: 2 }, () => ({
-      id: mini ? "61602" : "20509",
+      id: "20509",
       dir: 1,
       elevated,
     }));
   const turn = (dir: number) =>
-    Array.from({ length: mini ? 1 : 3 }, () => ({
-      id: mini ? "61603" : "20577",
+    Array.from({ length: 3 }, () => ({
+      id: "20577",
       dir,
     }));
   const steps: Step[] = [

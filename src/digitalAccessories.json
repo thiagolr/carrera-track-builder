@@ -1,0 +1,587 @@
+[
+  {
+    "id": "10114",
+    "name": "WIRELESS+ Single Charging Station",
+    "source": "https://carrera-toys.com/en/products/20010114-wireless-charging-station-single",
+    "pack": {
+      "name": "Single Wireless Charging Station",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_de3c068f505579d6d80d7f253ce0d8c34caef87e97d711435548af4b2f056a3e_20010114.jpg?v=1794991635",
+      "items": {
+        "10114": 1
+      }
+    }
+  },
+  {
+    "id": "10121",
+    "name": "Wireless 2.0 Controller",
+    "source": "https://carrera-toys.com/en/products/20010121-wireless-2-0-controller-digital-132-124",
+    "pack": {
+      "name": "Wireless 2.0 Controller Digital 132/124",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_f73b1d47b691d31e17c2691cd4198995b86301eebc4a39e071a83e65d8a722f3_20010121.jpg?v=1796121553",
+      "items": {
+        "10121": 1
+      }
+    }
+  },
+  {
+    "id": "10122",
+    "name": "Wireless 2.0 Receiver",
+    "source": "https://carrera-toys.com/en/products/20010122-wireless-2-0-receiver",
+    "pack": {
+      "name": "Wireless 2.0 Receiver",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_b6e78165dc6c381466cc6f238288bcd08e13293a245acc93880059ecc3420475_20010122.jpg?v=1796121553",
+      "items": {
+        "10122": 1
+      }
+    }
+  },
+  {
+    "id": "30340",
+    "name": "Wired Speed Controller",
+    "source": "https://carrera-toys.com/en/products/20030340-digital-132-124-speed-controller",
+    "pack": {
+      "name": "Digital 132/124 Speed Controller",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_131b6ce81250eab268c615d3a09a52725dd40bfab5e664506e9b21da97920eac_20030340.jpg?v=1796209911",
+      "items": {
+        "30340": 1
+      }
+    }
+  },
+  {
+    "id": "30348",
+    "name": "Speed Controller Extension",
+    "source": "https://carrera-toys.com/en/products/20030348-speed-controller-extension-set",
+    "pack": {
+      "name": "Speed Controller Extension Set",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_d91fcf02a9e54851b0827a3bea0c5e7c91104cab6377629764c4de4e85a67f98_20030348.jpg?v=1794993649",
+      "items": {
+        "30348": 1
+      }
+    }
+  },
+  {
+    "id": "30358",
+    "name": "Shoulder Connecting Section",
+    "source": "https://carrera-toys.com/en/products/20030358-shoulder-connecting-section",
+    "pack": {
+      "name": "Shoulder Connecting Section",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_954218deed79634b65275c872cb6191e3d038cf71c747e635b02585235d5fa13_20030358.jpg?v=1794993886",
+      "items": {
+        "30358": 1,
+        "30359": 1,
+        "trava-10109": 4
+      }
+    }
+  },
+  {
+    "id": "30359",
+    "name": "Shoulder Complement",
+    "source": "https://carrera-toys.com/en/products/20030359-shoulder-complement",
+    "pack": {
+      "name": "Shoulder Complement",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_2c02487e4424f2b6a26709b1c372aebe763261a03316bec15e6fa293c2ac8703_20030359.jpg?v=1794993910",
+      "items": {
+        "30359": 1
+      }
+    }
+  },
+  {
+    "id": "30368",
+    "name": "Single-Lane Adapter Unit",
+    "source": "https://carrera-toys.com/en/products/20030368-single-lane-adapter-unit",
+    "pack": {
+      "name": "Single-Lane Adapter Unit",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_2512da79ba662a7bb2adc79f7ccad7e53871f3a2ada1ce06b666c6f719785468_20030368.jpg?v=1796209925",
+      "items": {
+        "30368": 1
+      }
+    }
+  },
+  {
+    "id": "30370",
+    "name": "Multistart Lane",
+    "source": "https://carrera-toys.com/en/products/20030370-multistart-lane",
+    "pack": {
+      "name": "Multistart Lane",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_d630b9bc6ccad3133695fac58b43296e07c4ff2c17562fdebda4b39378e5cfa1_20030370.jpg?v=1794994042",
+      "items": {
+        "30370": 1
+      }
+    }
+  },
+  {
+    "id": "30371",
+    "name": "Check Lane",
+    "source": "https://carrera-toys.com/en/products/20030371-check-lane",
+    "pack": {
+      "name": "Check Lane",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_8050d152ac7a3e9e397ec564e9e4d32c2fc2524773c8a846c7685d12fd95dfcd_20030371.jpg?v=1796209927",
+      "items": {
+        "30371": 1
+      }
+    }
+  },
+  {
+    "id": "85203",
+    "name": "Variable Support Head",
+    "source": "https://carrera-toys.com/en/products/20085203-support-props-variabel"
+  },
+  {
+    "id": "85204",
+    "name": "Track Locking Mechanism",
+    "source": "https://carrera-toys.com/en/products/20085204-lane-locking-mechanism-24",
+    "pack": {
+      "name": "Lane-locking mechanism (24)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_90ec9645b4c3058052883fd7052195fd0d82aed9707a6f839a5d52d0ec41d3dc_20085204.jpg?v=1795078388",
+      "items": {
+        "85204": 24
+      }
+    }
+  },
+  {
+    "id": "85209",
+    "name": "Track Screw Clip",
+    "source": "https://carrera-toys.com/en/products/20085209-clips-for-track-screw-connection"
+  },
+  {
+    "id": "85245",
+    "name": "Track Connection Clip",
+    "source": "https://carrera-toys.com/en/products/20085245-track-connection-clips-20",
+    "pack": {
+      "name": "Track Connection Clips (20)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_5735659fba559d51d7a5396a2ffe10b60be21fef46f13eae612998b4b8d958e4_20085245.jpg?v=1796209986",
+      "items": {
+        "85245": 20
+      }
+    },
+    "line": "Digital 124"
+  },
+  {
+    "id": "30326",
+    "name": "Digital 132 Transformer EU",
+    "source": "https://carrera-toys.com/en/products/20030326-digital-132-transformer-eu",
+    "line": "Digital 132"
+  },
+  {
+    "id": "20768",
+    "name": "Digital 124 Power Supply EU 18 V",
+    "source": "https://carrera-toys.com/en/products/20020768-transformator-digital-124-eu-18-v-54-va",
+    "line": "Digital 124"
+  },
+  {
+    "id": "30341",
+    "source": "https://carrera-toys.com/en/products/20030341-single-lane-track-section-for-pit-stop-extension",
+    "pack": {
+      "name": "Single-Lane Track Section for Pit Stop Extension",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_bcc7bf7674635a280d037cc34484651d2515a457d77401db0cebe6ff2924225c_20030341.jpg?v=1794993581",
+      "items": {
+        "30341": 1
+      }
+    }
+  },
+  {
+    "id": "30343",
+    "source": "https://carrera-toys.com/en/products/20030343-lane-change-section-left",
+    "pack": {
+      "name": "Lane Change Section, left",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_cdb976b1a89f7b2481e5e3fffc20f4c4233884ccae65bbed614fa53cadafb0d5_20030343.jpg?v=1794993597",
+      "items": {
+        "30343": 1
+      }
+    }
+  },
+  {
+    "id": "30345",
+    "source": "https://carrera-toys.com/en/products/20030345-lane-change-section-right",
+    "pack": {
+      "name": "Lane Change Section, right",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_bb19984ebc255ad200b4e9b90d8a30c7a2bec02fe96e662d99524f11a6152494_20030345.jpg?v=1794993616",
+      "items": {
+        "30345": 1
+      }
+    }
+  },
+  {
+    "id": "30347",
+    "source": "https://carrera-toys.com/en/products/20030347-double-lane-change-section",
+    "pack": {
+      "name": "Double Lane Change Section",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_1fba36216c82bc5b6886c8d065e87ef39eb9d1a28104442fb59304075a09d79c_20030347.jpg?v=1796209911",
+      "items": {
+        "30347": 1
+      }
+    }
+  },
+  {
+    "id": "30350",
+    "source": "https://carrera-toys.com/en/products/20030350-digital-narrow-section-left",
+    "pack": {
+      "name": "Digital Narrow Section, left",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_14c96014d7c9027a5d24104b46f0c37e7df8c1e0590d71bea8d2760313104b3c_20030350.jpg?v=1794993665",
+      "items": {
+        "30350": 1
+      }
+    }
+  },
+  {
+    "id": "30351",
+    "source": "https://carrera-toys.com/en/products/20030351-digital-narrow-section-right",
+    "pack": {
+      "name": "Digital Narrow Section, right",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_2544facaab937379c924e50eeebda75bb145f44c1a0e2df499719d10c5d49fe2_20030351.jpg?v=1794993709",
+      "items": {
+        "30351": 1
+      }
+    }
+  },
+  {
+    "id": "30355",
+    "source": "https://carrera-toys.com/en/products/20030355-lap-counter",
+    "pack": {
+      "name": "Lap Counter",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_8540a78f5c8f96f6bd089a3f512fa747cdb3df7df00de55700e6fe30958bcf9a_20030355.jpg?v=1796209918",
+      "items": {
+        "30355": 1
+      }
+    }
+  },
+  {
+    "id": "30356",
+    "source": "https://carrera-toys.com/en/products/20030356-pit-lane",
+    "pack": {
+      "name": "Pit Lane",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_7744373d922db6d66c31027295ffc1cb27ca591e173a9890512d066c6b8d32ca_20030356.jpg?v=1795013896",
+      "items": {
+        "30356": 1
+      }
+    }
+  },
+  {
+    "id": "30360",
+    "source": "https://carrera-toys.com/en/products/20030360-adapter-unit",
+    "pack": {
+      "name": "Adapter Unit",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_6161dff64fb57f086f3308fd151f52455d5a74c7a3d74b87c738fba38e6bce84_20030360.jpg?v=1796209918",
+      "items": {
+        "30360": 1
+      }
+    }
+  },
+  {
+    "id": "30361",
+    "source": "https://carrera-toys.com/en/products/20030361-pit-stop-adapter-unit",
+    "pack": {
+      "name": "Pit Stop Adapter Unit",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_fa05ee71aebae4906d9f1e98601ae74595cf4aaf47002403528867770efe3c49_20030361.jpg?v=1796209919",
+      "items": {
+        "30361": 1
+      }
+    }
+  },
+  {
+    "id": "30362",
+    "source": "https://carrera-toys.com/en/products/20030362-lane-change-curve-left-in-to-out",
+    "pack": {
+      "name": "Lane Change: Curve to the left, from the inside to the outside",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_7326b00833abd4b05ff85675fc728273643c5340b9e70a388eb513655151631e_20030362.jpg?v=1795013915",
+      "items": {
+        "30362": 1
+      }
+    }
+  },
+  {
+    "id": "30363",
+    "source": "https://carrera-toys.com/en/products/20030363-lane-change-curve-left-out-to-in",
+    "pack": {
+      "name": "Lane Change: Curve to the left, from the outside to the inside",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_00eec4d63edf7c6910a7afb00fc7e88ed796a08a43c9da59f713f83418d5542c_20030363.jpg?v=1796209920",
+      "items": {
+        "30363": 1
+      }
+    }
+  },
+  {
+    "id": "30364",
+    "source": "https://carrera-toys.com/en/products/20030364-lane-change-curve-right-in-to-out",
+    "pack": {
+      "name": "Lane Change: Curve to the right, from the inside to the outside",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_a6ac6badb7122dc0e917c98f91057d5c67a90984b2ea8e4fde80d49a0cb64cd2_20030364.jpg?v=1794993964",
+      "items": {
+        "30364": 1
+      }
+    }
+  },
+  {
+    "id": "30365",
+    "source": "https://carrera-toys.com/en/products/20030365-lane-change-curve-right-out-to-in",
+    "pack": {
+      "name": "Lane Change: Curve to the right, from outside to inside",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_b3e379a719e5b50f51c9083882bc27368bbfe4c10d8e017a1e404a1bb5612d89_20030365.jpg?v=1796209926",
+      "items": {
+        "30365": 1
+      }
+    }
+  },
+  {
+    "id": "30369",
+    "source": "https://carrera-toys.com/en/products/20030369-carrera-bluetooth-connect",
+    "pack": {
+      "name": "Carrera Bluetooth Connect",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_01eef8fa32c5258b9a0b279e6951eae1ff30f8ca77e29a294fa98ea14383d62a_20030369.jpg?v=1796121583",
+      "items": {
+        "30369": 1
+      }
+    }
+  },
+  {
+    "id": "30373",
+    "source": "https://carrera-toys.com/en/products/20030373-chicane-for-digital-124-132",
+    "pack": {
+      "name": "Chicane for Digital 124/132",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_c725ba6f8bb7b7380d0dfb8e4107d0fd837e468845190387c6aa4ea188ab377c_20030373.jpg?v=1794994078",
+      "items": {
+        "30373": 1
+      }
+    }
+  },
+  {
+    "id": "10111",
+    "source": "https://carrera-toys.com/en/products/20010111-wireless-controller-digital-132-124",
+    "pack": {
+      "name": "Wireless Controller Digital 132/124",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_fe73f62603f8abe6e2934a40d34751e381d027c2529f87d9381845c62177a7b9_20010111.jpg?v=1794995852",
+      "items": {
+        "10111": 1
+      }
+    }
+  },
+  {
+    "id": "10112",
+    "source": "https://carrera-toys.com/en/products/20010112-wireless-receiver",
+    "pack": {
+      "name": "Wireless Receiver",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_8d904481c9e79b3e0ddbd27f4bf2b1dfff9392eff6d2122853858ee4b042ce12_20010112.jpg?v=1794991606",
+      "items": {
+        "10112": 1
+      }
+    }
+  },
+  {
+    "id": "10113",
+    "source": "https://carrera-toys.com/en/products/20010113-wireless-charging-station-double",
+    "pack": {
+      "name": "Dual Wireless Charging Station",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_849c054a34c59bc2769555cc6d387fb3761f1293229f685caaab3381ca208c74_20010113.jpg?v=1794991620",
+      "items": {
+        "10113": 1
+      }
+    }
+  },
+  {
+    "id": "26959",
+    "source": "https://carrera-toys.com/en/products/20026959-extension-set-4",
+    "pack": {
+      "name": "Expansion Kit 4",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_b96cd278d6ba98d4d477bdd4a1f410bd97a2ca76d1f838649eab5cb6f7dff6aa_20026959.jpg?v=1796209905",
+      "items": {
+        "20509": 4,
+        "20573": 4
+      }
+    }
+  },
+  {
+    "id": "30374",
+    "source": "https://carrera-toys.com/en/products/20030374-pit-lane-with-shoulder",
+    "pack": {
+      "name": "Pit Lane with Shoulder",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_a438afe1211c0ea5b94dc466f8c4118c9c8c8a16a36e7981a11f402aa8aa603f_20030374.jpg?v=1796209926",
+      "items": {
+        "20602": 1,
+        "30356": 1,
+        "reta-20602": 1,
+        "saida-20602": 1,
+        "terminal-20602": 2
+      }
+    }
+  },
+  {
+    "id": "30352",
+    "source": "https://carrera-toys.com/en/products/20030352-control-unit",
+    "pack": {
+      "name": "Control Unit",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_145111911e1b88d8ff78087f1c181f4a5a2a968060b5782759ee90d829ad060e_20030352.jpg?v=1794993747",
+      "items": {
+        "20598": 2,
+        "30352": 1
+      }
+    }
+  },
+  {
+    "id": "30357",
+    "source": "https://carrera-toys.com/en/products/20030357-position-tower",
+    "pack": {
+      "name": "Position Tower",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_c2431ad665e0544180ba209f0283c7f971f0bd99d2a3a671974a08e4fbea4d82_20030357.jpg?v=1796121585",
+      "items": {
+        "30357": 1,
+        "30360": 1
+      }
+    }
+  },
+  {
+    "id": "30354",
+    "source": "https://carrera-toys.com/en/products/20030354-startlight",
+    "pack": {
+      "name": "Startlight",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_cc6b7472f60500d633e3739835b4fb8d7eb840526e646913a6f344db3ef71dbd_20030354.jpg?v=1796209912",
+      "items": {
+        "20598": 4,
+        "30354": 1,
+        "30360": 1
+      }
+    }
+  },
+  {
+    "id": "10120",
+    "source": "https://carrera-toys.com/en/products/20010120-wireless-2-0-set-duo-digital-132-124",
+    "pack": {
+      "name": "Wireless 2.0 Duo Set Digital 132/124",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_033500c57e14c46ed74e42a516995b51709d49e6233421c41e97b0a11a0c4ab8_20010120.jpg?v=1796213302",
+      "items": {
+        "10121": 2,
+        "10122": 1
+      }
+    }
+  },
+  {
+    "id": "10110",
+    "source": "https://carrera-toys.com/en/products/20010110-wireless-set-single-digital-132-124",
+    "pack": {
+      "name": "Wireless Set Single Digital 132/124",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/81217.webp?v=1754379765",
+      "items": {
+        "10111": 1,
+        "10112": 1,
+        "10114": 1,
+        "20598": 2,
+        "30360": 1,
+        "bateria-10109": 1,
+        "borda-10109": 1
+      }
+    }
+  },
+  {
+    "id": "85201",
+    "source": "https://carrera-toys.com/en/products/20085201-track-supports-set-standard",
+    "pack": {
+      "name": "Standard track supports set",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_d60dddb2ab5e8d77c7de829c922d1e5eae534cf02c5f7486e6bf6a6ca31ff68f_20085201.jpg?v=1795078377",
+      "items": {
+        "short-85201": 2,
+        "long-85201": 2,
+        "foot-85201": 2
+      }
+    }
+  },
+  {
+    "id": "short-85201",
+    "name": "Short Support",
+    "source": "https://carrera-toys.com/en/products/20085201-track-supports-set-standard"
+  },
+  {
+    "id": "long-85201",
+    "name": "Long Support",
+    "source": "https://carrera-toys.com/en/products/20085201-track-supports-set-standard"
+  },
+  {
+    "id": "foot-85201",
+    "name": "Support Foot",
+    "source": "https://carrera-toys.com/en/products/20085201-track-supports-set-standard"
+  },
+  {
+    "id": "20603",
+    "source": "https://carrera-toys.com/en/products/20020603-shoulders-for-digital-narrow-section-6",
+    "pack": {
+      "name": "Shoulders for digital narrow section (6)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_321d2ccf4f255bfe9ee5ba2d85112128db743b6812d6ed845d7946a4c11de50f_20020603.jpg?v=1794992515",
+      "items": {
+        "20603": 2,
+        "exit-20603": 2,
+        "end-20603": 2
+      }
+    }
+  },
+  {
+    "id": "exit-20603",
+    "name": "Bottleneck Exit Shoulder",
+    "source": "https://carrera-toys.com/en/products/20020603-shoulders-for-digital-narrow-section-6"
+  },
+  {
+    "id": "end-20603",
+    "name": "Bottleneck Shoulder End Piece",
+    "source": "https://carrera-toys.com/en/products/20020603-shoulders-for-digital-narrow-section-6"
+  },
+  {
+    "id": "20604",
+    "source": "https://carrera-toys.com/en/products/20020604-shoulders-for-chicane-3",
+    "pack": {
+      "name": "Shoulders for a Chicane (3)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_bf78a531bace8bf0644a8fd29fe24aa4ae6842ee56559572ee23f56e349d7809_20020604.jpg?v=1794992553",
+      "items": {
+        "20604": 3
+      }
+    }
+  },
+  {
+    "id": "85202",
+    "name": "Banked Curve Support Set",
+    "source": "https://carrera-toys.com/en/products/20085202-track-supports-set-sharp-corner"
+  },
+  {
+    "id": "21143",
+    "name": "Grand Stand Building",
+    "source": "https://carrera-toys.com/en/products/20021143-grand-stand-building"
+  },
+  {
+    "id": "21144",
+    "name": "Pit Stop Building with VIP Floor",
+    "line": "Digital 124",
+    "source": "https://carrera-toys.com/en/products/20021144-pit-stop-building-with-vip-floor"
+  },
+  {
+    "id": "21145",
+    "name": "Advertising Arch Building",
+    "line": "Digital 124",
+    "source": "https://carrera-toys.com/en/products/20021145-advertising-arch-building"
+  },
+  {
+    "id": "21146",
+    "name": "Grandstand Spectator (Unpainted)",
+    "line": "Digital 124",
+    "source": "https://carrera-toys.com/en/products/20021146-50-spectators-for-grand-stand-unpainted",
+    "pack": {
+      "name": "Grandstand Spectators (50)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_b2df288c88c973e67f2aa1240f121cfdb13438b58513a5a8af54a23531afffd2_20021146.jpg?v=1796209904",
+      "items": {
+        "21146": 50
+      }
+    }
+  },
+  {
+    "id": "26732",
+    "name": "Digital Decoder",
+    "line": "Digital 132",
+    "source": "https://carrera-toys.com/en/products/20026732-digital-decoder"
+  },
+  {
+    "id": "26743",
+    "name": "Digital Decoder with Flashing Light Function",
+    "line": "Digital 132",
+    "source": "https://carrera-toys.com/en/products/20026743-digital-decoder-with-flashing-light-function"
+  },
+  {
+    "id": "10102",
+    "name": "WIRELESS+ Duo Connecting Section Set",
+    "source": "https://carrera-toys.com/en/products/wireless-anschlussstuck-4-spurig"
+  }
+]

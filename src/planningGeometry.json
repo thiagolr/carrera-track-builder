@@ -1,0 +1,81 @@
+{
+  "bankGuide": "https://www.toy.cz/db/downloads/364_carrera_autorennbahn_racetrack_2022.pdf#page=93",
+  "banks": [
+    {
+      "id": "20574",
+      "flat": "20577",
+      "inside": "20569",
+      "outside": "20564"
+    },
+    {
+      "id": "20575",
+      "flat": "20572",
+      "inside": "20594",
+      "outside": "20565"
+    },
+    {
+      "id": "20576",
+      "flat": "20573",
+      "inside": "20595",
+      "outside": "20566"
+    },
+    {
+      "id": "20579",
+      "flat": "20578",
+      "inside": "20596",
+      "outside": "20580"
+    }
+  ],
+  "straights": [
+    {
+      "id": "30371",
+      "tag": "CHECK",
+      "group": "Digitais",
+      "lengthMM": 345,
+      "source": "https://omnislotbox.com/collections/track-parts/products/carrera-30371-check-lane-digital-124-132-sector-timing-track-20030371"
+    },
+    {
+      "id": "30370",
+      "tag": "MULTI",
+      "group": "Digitais",
+      "lengthMM": 345,
+      "source": "https://amandas-hobbies.com/products/carrera-digital-124-132-start-finish-multi-lane-section-30370-1-24-1-32-slot-car-track"
+    },
+    {
+      "id": "10118",
+      "tag": "RF",
+      "group": "Especiais",
+      "lengthMM": 345,
+      "source": "https://www.slotcar-union.com/en/power-supplies-controllers/3828-carrera-evolution-10118-wireless-set-for-multi-lane-extension-4007486101180.html"
+    },
+    {
+      "id": "start-10118",
+      "tag": "START",
+      "group": "Especiais",
+      "lengthMM": 345,
+      "source": "https://www.slotcar-union.com/en/power-supplies-controllers/3828-carrera-evolution-10118-wireless-set-for-multi-lane-extension-4007486101180.html"
+    },
+    {
+      "id": "10119",
+      "tag": "RF",
+      "group": "Especiais",
+      "lengthMM": 345,
+      "source": "https://www.slotcar-union.com/en/power-supplies-controllers/3829-carrera-evolution-10119-wireless-connecting-track-section-for-multi-lane-extension-4007486101197.html"
+    }
+  ],
+  "equipment": {
+    "71590": ["20509", "LAP"],
+    "10112": ["30352", "RX+"],
+    "10113": ["30352", "CHG2", "30360"],
+    "10114": ["30352", "CHG", "30360"],
+    "10122": ["30352", "RX2"],
+    "20709": ["20515", "CTRL"],
+    "20768": ["30352", "PSU"],
+    "26716": ["20518", "USA"],
+    "30326": ["30352", "PSU"],
+    "30340": ["30352", "CTRL"],
+    "30348": ["30352", "EXT"],
+    "61671": ["20518", "CTRL"],
+    "controller-10118": ["10118", "RF"]
+  }
+}

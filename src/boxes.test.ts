@@ -53,32 +53,22 @@ it.each(["Digital 132", "Digital 124"])(
     expect(inventory({ ...saved, boxes: {} })).toEqual(stock);
   },
 );
-it.each([
-  "Digital 132",
-  "Digital 124",
-  "Evolution",
-  "Exclusiv",
-  "GO!!!",
-  "GO!!! Plus",
-  "Digital 143",
-])("restores support packs and loose items for %s", (line) => {
-  const mini = family(line).mini;
-  const id = mini ? "61642" : "85219";
-  const stock: Record<string, number> = mini
-    ? { 61642: 1 }
-    : { 85219: 1, "terminal-85219": 1, "conector-85219": 1 };
-  const project = { ...empty(line, "Teste"), stock, boxes: { [id]: 2 } };
-  const saved = schema.parse({ ...initial, projects: [project] }).projects[0];
-  expect(inventory(saved)).toEqual(
-    mini
-      ? { 61642: 17 }
-      : { 85219: 33, "terminal-85219": 9, "conector-85219": 5 },
-  );
-  expect(inventory({ ...saved, boxes: {} })).toEqual(stock);
-  expect(
-    inventory({ ...saved, boxes: { [mini ? "85219" : "61642"]: 1 } }),
-  ).toEqual(stock);
-});
+it.each(["Digital 132", "Digital 124", "Evolution"])(
+  "restores support packs and loose items for %s",
+  (line) => {
+    const id = "85219";
+    const stock = { 85219: 1, "terminal-85219": 1, "conector-85219": 1 };
+    const project = { ...empty(line, "Teste"), stock, boxes: { [id]: 2 } };
+    const saved = schema.parse({ ...initial, projects: [project] }).projects[0];
+    expect(inventory(saved)).toEqual({
+      85219: 33,
+      "terminal-85219": 9,
+      "conector-85219": 5,
+    });
+    expect(inventory({ ...saved, boxes: {} })).toEqual(stock);
+    expect(inventory({ ...saved, boxes: { 61642: 1 } })).toEqual(stock);
+  },
+);
 it.each(["Digital 132", "Digital 124", "Evolution"])(
   "tracks packs separately from loose items for %s",
   (line) => {
@@ -95,14 +85,7 @@ it.each(["Digital 132", "Digital 124", "Evolution"])(
     expect(inventory({ ...saved, boxes: {} })).toEqual(stock);
   },
 );
-it("restricts support 61642 to compact lines", () => {
-  for (const line of ["GO!!!", "GO!!! Plus", "Digital 143", "Digital 132"]) {
-    const support = family(line).parts.find((part) => part.id === "61642");
-    if (line === "Digital 132") expect(support).toBeUndefined();
-    else expect(support).toMatchObject({ group: "Inventário", l: 0, r: 0 });
-  }
-});
-it.each(["Digital 132", "Digital 124", "Evolution", "Exclusiv"])(
+it.each(["Digital 132", "Digital 124", "Evolution"])(
   "counts 12 physical pieces per #26956 pack for %s",
   (line) => {
     const project = {

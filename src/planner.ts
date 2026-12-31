@@ -1,9 +1,16 @@
+import { siteBounds, sceneConflicts, hardwareUsage } from "./installation";
 import { traces, smoothTraces, type Circuit } from "./famous";
 import { protectOuterCurves, railPlan } from "./guardrails";
 import { finishShoulders } from "./shoulders";
 import { equipment } from "./equipment";
 import {
   family,
+  alternativeAccessory,
+  compatibleControl,
+  projectParts,
+  type WirelessMeasurements,
+  pitExtensionCount,
+  mountsOn,
   fourPairs,
   hairpinItems,
   availableUnits,
@@ -16,6 +23,10 @@ export type Style = "any" | "flat" | "technical" | "eight";
 export const maxFourSections = 10;
 
 export type Options = {
+  site?: Parameters<typeof hardwareUsage>[0];
+  legacy?: boolean;
+  bridgeMM?: number;
+  wirelessMM?: WirelessMeasurements;
   circuit?: Circuit;
   line: string;
   profile?: Profile;
@@ -131,12 +142,14 @@ function assemble(
     return null;
   Object.assign(used, reserved);
   let budget = o.maximize || path[0]?.mapped ? 650 : 200;
-  const paired = o.line === "Evolution" || o.line === "Exclusiv";
+  const pitLength = 345 * pitExtensionCount(attachments.map((a) => a.id));
+  const paired = o.line === "Evolution";
   const bridge = path.some((s) => s.bridge);
   const hasExit = lines.some((p) => p.exit);
   const priority = (p: Part) => (p.fixed ? (o.limit ? 1 : 0) : p.group ? 2 : 0);
   // Keep the shuffled order among standard and fixed straights in free mode.
   const rankLength = (p: Part) => (!o.limit && p.fixed ? 345 : p.l);
+  const bankIds = new Set(curves.filter((p) => p.banked).map((p) => p.id));
   const choices = path.map((s, i) => {
     if (s.expansion) return [];
     const next = path[i + 1];
@@ -146,7 +159,7 @@ function assemble(
         )
       : lines.filter(
           (c) =>
-            (!s.bridge || !c.group) &&
+            (c.bridge ? !!s.bridge : !s.bridge || !c.group) &&
             (!c.turn ||
               (next &&
                 !next.hairpin &&
@@ -157,7 +170,7 @@ function assemble(
     const list = order(pool, random);
     if (o.maximize) {
       // Prefer more physical pieces per degree or millimetre.
-      const span = (p: Part) => (p.l || p.angle) / unitsPerStep(p.id);
+      const span = (p: Part) => (p.l || p.angle) / unitsPerStep(p.id, o.line);
       list.sort((a, b) => span(a) - span(b) || priority(b) - priority(a));
     } else if (!s.angle)
       list.sort(
@@ -181,6 +194,7 @@ function assemble(
     return list;
   });
   for (const id of required) {
+    if (id === "30350" && path.some((p) => p.expansion)) continue;
     if (!used[id] && !choices.some((list) => list.some((p) => p.id === id)))
       return null;
   }
@@ -239,12 +253,27 @@ function assemble(
           ]
         : list;
     for (const c of candidates) {
+      if (
+        c.id === "30344" &&
+        attachments.some((p) => p.id === "30342") &&
+        result.at(-1)?.id !== "20509"
+      )
+        continue;
+      // Keep each banked bend at a single radius and inclination.
+      if (s.angle && remaining < Math.abs(s.angle) - 1e-7) {
+        const previous = result.at(-1)?.id;
+        if ((c.banked || bankIds.has(previous ?? "")) && previous !== c.id)
+          continue;
+      }
+      if (
+        c.banked &&
+        (Math.abs(s.angle) % c.angle ||
+          !path[(i + path.length - 1) % path.length].length ||
+          !path[(i + 1) % path.length].length)
+      )
+        continue;
       const amount =
-        c.id === "30356" &&
-        used[c.id] &&
-        attachments.some((a) => a.id === "30341")
-          ? c.l - 345
-          : c.l || c.angle;
+        c.id === "30356" && used[c.id] ? c.l - pitLength : c.l || c.angle;
       if (c.turn && Math.abs(remaining - amount) > 1e-7) continue;
       if (kit.required.includes(c.id) && used[c.id]) continue;
       if (
@@ -257,13 +286,18 @@ function assemble(
       const dir = c.turn ?? (s.angle < 0 ? -1 : 1);
       result.push({
         id: c.id,
+        ...(c.measuredSpan ? { spanMM: c.measuredSpan } : {}),
         dir,
-        ...(s.bridge ? { elevated: true } : {}),
+        ...(s.bridge || c.bridge ? { elevated: true } : {}),
       });
       const moduleUsed =
         hasModule ||
         !!c.exit ||
-        (!!c.group && !c.fixed && !hasExit && !kit.required.includes(c.id));
+        (!!c.group &&
+          !c.fixed &&
+          !c.bridge &&
+          !hasExit &&
+          !kit.required.includes(c.id));
       // On an eight, opposite turns must still balance after lane swaps.
       const nextSide = c.fixed === "cross" ? -side : side;
       const nextTurn = turn + side * dir * c.angle;
@@ -289,7 +323,12 @@ function assemble(
     return null;
   const steps = kit.attach(result);
   for (const part of attachments) {
-    const host = steps.find((s) => s.id === part.mount);
+    const host = steps.find(
+      (s) =>
+        mountsOn(part, s.id, s.elevated) &&
+        s.id === part.mount &&
+        !s.attachments?.includes(alternativeAccessory(part.id) ?? ""),
+    );
     if (!host) return null;
     if (!host.attachments?.includes(part.id))
       host.attachments = [...(host.attachments ?? []), part.id];
@@ -751,7 +790,7 @@ function* templates(
     for (const p of lines.filter((p) => !p.turn).sort((a, b) => a.l - b.l)) {
       const pairs = Math.min(
         125,
-        Math.floor(o.stock[p.id] / (2 * unitsPerStep(p.id))),
+        Math.floor(o.stock[p.id] / (2 * unitsPerStep(p.id, o.line))),
       );
       for (let n = 1; n <= pairs; n++) {
         spans.add(n * p.l);
@@ -762,6 +801,12 @@ function* templates(
     for (const x of spans)
       for (const r of radii) yield repeat([straight(x), arc(180, r)], 2);
   }
+  if (bridges)
+    for (const span of lines.filter((p) => p.bridge).map((p) => p.l))
+      for (const r of radii)
+        for (const a of [90, 60, 120])
+          for (const y of [standard, 2 * standard, 4 * standard])
+            yield eight(r, d(), a, span, y);
   // A few compact candidates keep small collections and small tables useful.
   for (const r of radii) {
     if (flat)
@@ -900,12 +945,12 @@ function* addCurveShoulders(
   const options = parts.filter(
     (a) =>
       a.group === "Bordas" &&
-      a.edge &&
+      (a.edge || a.id === "20603") &&
       (o.stock[a.id] ?? 0) > (consumed[a.id] ?? 0),
   );
   if (!options.length) return base;
   const candidates = base.pieces.flatMap(({ p, i, attachments }) =>
-    p.r
+    p.r || p.bridge || p.exit === "four" || p.fixed === "chicane"
       ? options
           .filter((a) => a.mount === p.id && !attachments.includes(a.id))
           .map((a) => ({ i, id: a.id }))
@@ -913,7 +958,18 @@ function* addCurveShoulders(
   );
   if (!candidates.length) return base;
   const original = steps.slice();
-  const remaining = (id: string) => (o.stock[id] ?? 0) - (consumed[id] ?? 0);
+  const remaining = (id: string) =>
+    id === "20603"
+      ? Math.floor(
+          Math.min(
+            ...["20603", "exit-20603", "end-20603"].map(
+              (k) => (o.stock[k] ?? 0) - (consumed[k] ?? 0),
+            ),
+          ) / 2,
+        )
+      : Math.floor(
+          ((o.stock[id] ?? 0) - (consumed[id] ?? 0)) / unitsPerStep(id, o.line),
+        );
   const available = new Map(options.map((a) => [a.id, remaining(a.id)]));
   function attach(i: number, id: string) {
     steps[i] = {
@@ -923,9 +979,11 @@ function* addCurveShoulders(
   }
   function validate() {
     const t = layout(o.line, steps, angle, o.profile);
+    const b = siteBounds(t, o.site?.scene);
     return t.closed &&
-      t.width <= (o.width ?? Infinity) + 1e-7 &&
-      t.height <= (o.depth ?? Infinity) + 1e-7
+      !sceneConflicts(t, o.site?.scene).size &&
+      b.width <= (o.width ?? Infinity) + 1e-7 &&
+      b.height <= (o.depth ?? Infinity) + 1e-7
       ? t
       : null;
   }
@@ -971,7 +1029,10 @@ function* validated(o: Options): Generator<Plan | null> {
   )
     return;
   const random = rng(o.seed),
-    { parts, w } = family(o.line, o.profile);
+    { parts: raw, w } = family(o.line, o.profile);
+  const parts = projectParts(raw, o).filter((p) =>
+    compatibleControl(p.id, o.legacy),
+  );
   const available = (p: Part) => availableUnits(p, o.stock);
   const selected = new Set(o.required);
   const requested = selectableParts(parts, o.stock).filter((p) =>
@@ -991,21 +1052,31 @@ function* validated(o: Options): Generator<Plan | null> {
   const usable = parts.filter(
     (p) => (!p.hairpin && !o.limit) || available(p) > 0,
   );
-  const curves = usable.filter((p) => p.r && !p.turn);
-  const kit = equipment(parts, o.stock);
-  if (o.limit && kit.control && !o.stock["30352"]) return;
+  const curves = usable.filter(
+    (p) =>
+      p.r &&
+      !p.turn &&
+      (!p.banked || normal.required.has(p.id) || available(p) > 0),
+  );
+  const kit = equipment(parts, o.stock, o.legacy);
+  if (o.limit && kit.control && !o.stock[kit.central]) return;
+  const extraPitLength = 345 * pitExtensionCount(o.required);
   const lines = usable
     .filter(
       (p) =>
         p.l &&
         (normal.required.has(p.id) ||
           kit.required.includes(p.id) ||
-          p.fixed ||
+          (p.fixed && (p.fixed !== "chicane" || available(p) > 0)) ||
           !p.group ||
-          o.digital),
+          (p.bridge ? available(p) > 0 : !p.fixed && o.digital)),
     )
     .map((p) =>
-      p.id === "30356" && selected.has("30341") ? { ...p, l: p.l + 345 } : p,
+      p.id === "30344" && selected.has("30342")
+        ? { ...p, l: 690 }
+        : p.id === "30356" && extraPitLength
+          ? { ...p, l: p.l + extraPitLength }
+          : p,
     );
   const W = o.width ?? Infinity,
     H = o.depth ?? Infinity;
@@ -1013,7 +1084,9 @@ function* validated(o: Options): Generator<Plan | null> {
     !curves.length ||
     Math.min(W, H) < w ||
     (o.digital &&
-      !lines.some((p) => p.group && !p.fixed && !kit.required.includes(p.id)))
+      !lines.some(
+        (p) => p.group && !p.fixed && !p.bridge && !kit.required.includes(p.id),
+      ))
   )
     return;
   const maxRun = lines.reduce((a, p) => a + p.l * available(p), 0);
@@ -1064,7 +1137,10 @@ function* validated(o: Options): Generator<Plan | null> {
       if (patterns.size < 2 || new Set(mixed.map((s) => s.fourSpan)).size < 2)
         continue;
     }
-    const consumed = counts(steps);
+    const consumed = {
+      ...counts(steps, o.line),
+      ...hardwareUsage(o.site ?? {}, steps, true),
+    };
     if (requested.some((p) => !consumed[p.id])) continue;
     const signature = steps
       .map(
@@ -1132,7 +1208,14 @@ function* validated(o: Options): Generator<Plan | null> {
         if (maxX - minX > W + 1e-7 || maxY - minY > H + 1e-7) continue;
       }
       const t = angle ? layout(o.line, steps, angle, o.profile) : check;
-      if (!t.closed || t.width > W + 1e-7 || t.height > H + 1e-7) continue;
+      const b = siteBounds(t, o.site?.scene);
+      if (
+        !t.closed ||
+        b.width > W + 1e-7 ||
+        b.height > H + 1e-7 ||
+        sceneConflicts(t, o.site?.scene).size
+      )
+        continue;
       const fitted = yield* addCurveShoulders(
         o,
         parts,
@@ -1144,8 +1227,8 @@ function* validated(o: Options): Generator<Plan | null> {
       yield {
         steps: protectOuterCurves(steps, parts, w, o.stock),
         angle,
-        width: fitted.width,
-        depth: fitted.height,
+        width: siteBounds(fitted, o.site?.scene).width,
+        depth: siteBounds(fitted, o.site?.scene).height,
         one: t.one,
         two: t.two,
         style,

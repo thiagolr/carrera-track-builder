@@ -3,7 +3,10 @@ import { railOffset } from "./guardrails";
 import React from "react";
 import { edgeSide, type Part } from "./catalog";
 import {
-  branch, fourWidth,fourSamples,
+  branch,
+  chicaneInset,
+  fourWidth,
+  fourSamples,
   eligible,
   origin,
   point,
@@ -60,6 +63,44 @@ export function Rail({
           ? "#f59e0b"
           : "#667085";
     const l = p.l;
+    const borders = addons.some((a) => a.id === "20603") && (
+      <g data-shoulder="20603">
+        {[-1, 1].flatMap((sign) =>
+          [false, true].map((end) => {
+            const path = (offset: number) =>
+              [0, 1, 2, 3, 4]
+                .map((k) => {
+                  const t = end ? 1 - (k * 172.5) / l : (k * 172.5) / l;
+                  const v = point(
+                    origin,
+                    p,
+                    dir,
+                    t,
+                    sign * (fourWidth(p, t, w) + offset),
+                  );
+                  return v.x + "," + v.y;
+                })
+                .join(" ");
+            return (
+              <g key={sign + ":" + end} fill="none">
+                <polyline
+                  points={path(50)}
+                  stroke="#676e76"
+                  strokeWidth="100"
+                />
+                <polyline points={path(84)} stroke="#fff" strokeWidth="26" />
+                <polyline
+                  points={path(84)}
+                  stroke="#d53942"
+                  strokeDasharray="45 45"
+                  strokeWidth="26"
+                />
+              </g>
+            );
+          }),
+        )}
+      </g>
+    );
     if (p.fourPath) {
       const ts = fourSamples(p);
       const coords = (v: Pose) => v.x + "," + v.y;
@@ -70,6 +111,7 @@ export function Rail({
       let distance = 0;
       return (
         <g data-expansion="four">
+          {borders}
           <polygon
             points={[...left, ...right.slice().reverse()].map(coords).join(" ")}
             fill={elevated ? "#465467" : "#25282d"}
@@ -117,6 +159,7 @@ export function Rail({
     }
     return (
       <g data-expansion="four">
+        {borders}
         <polygon
           points={`0,${-w / 2} 345,${-w} ${l - 345},${-w} ${l},${-w / 2} ${l},${w / 2} ${l - 345},${w} 345,${w} 0,${w / 2}`}
           fill={elevated ? "#465467" : "#25282d"}
@@ -216,6 +259,12 @@ export function Rail({
       strokeDashoffset={offset}
     />
   );
+  const taper =
+    p.fixed === "chicane"
+      ? Array.from({ length: 37 }, (_, i) =>
+          [(p.l * i) / 36, dir * (w / 2 - chicaneInset(i / 36, gap))].join(","),
+        ).join(" ")
+      : "";
   function shoulder(side: number, part?: Part) {
     const stripe = stripes?.[side];
     const dash = stripe?.dash ?? stripeLength;
@@ -262,6 +311,12 @@ export function Rail({
               </g>
             </g>
           ))}
+        {taper && (
+          <polygon
+            points={taper + " " + p.l + "," + center + " 0," + center}
+            fill={active ? "#195eb5" : "#292a2c"}
+          />
+        )}
         {stroke(center, active ? "#1575ff" : "#101113", 100)}
         {stroke(center, active ? "#195eb5" : "#292a2c", active ? 88 : 96)}
         {stroke(center + side * 36, "#f6f3eb", 24)}
@@ -313,14 +368,28 @@ export function Rail({
           );
         })}
       {elevated && stroke(0, "#087d93", 232)}
-      {stroke(
-        0,
-        selected ? "#1575ff" : error ? "#fb313d" : "#101113",
-        selected || error ? 216 : 199,
+      {taper ? (
+        <polygon
+          points={
+            taper + " " + p.l + "," + (-dir * w) / 2 + " 0," + (-dir * w) / 2
+          }
+          stroke={selected ? "#1575ff" : error ? "#fb313d" : "#101113"}
+          strokeWidth={selected || error ? 12 : 3}
+          fill={error ? "#743244" : selected ? "#334b68" : "#242527"}
+        />
+      ) : (
+        <>
+          {stroke(
+            0,
+            selected ? "#1575ff" : error ? "#fb313d" : "#101113",
+            selected || error ? 216 : 199,
+          )}
+          {stroke(0, error ? "#743244" : selected ? "#334b68" : "#242527", 195)}
+        </>
       )}
-      {stroke(0, error ? "#743244" : selected ? "#334b68" : "#242527", 195)}
+      {p.banked && stroke(-dir * 84, "#e39a38", 12, "13 8")}
       {addons.filter((a) => a.edge).map((a) => shoulder(edgeSide(a, dir), a))}
-      {stroke(0, "#efeee8", 3, 31 * k + " " + 26 * k)}
+      {!taper && stroke(0, "#efeee8", 3, 31 * k + " " + 26 * k)}
       {!p.fixed &&
         [-1, 1].map((i) => (
           <g key={i}>
@@ -397,6 +466,16 @@ export function Rail({
           )}
         </g>
       )}
+      {p.id === "30344" && p.l === 690 && (
+        <line
+          x1={345}
+          x2={345}
+          y1={-w / 2}
+          y2={w / 2}
+          stroke="#eee"
+          strokeWidth={3}
+        />
+      )}
       {p.tag && (
         <g>
           <rect x={85} y={-26} width={175} height={52} rx={8} fill="#10161f" />
@@ -418,9 +497,14 @@ export function Rail({
           key={a.id}
           transform={
             "translate(" +
-            (p.l * (i + 1)) / (labels.length + 1) +
+            (p.l * ((i % 2) + 1)) /
+              (Math.min(2, labels.length - 2 * Math.floor(i / 2)) + 1) +
             " " +
-            (p.exit ? -219 : -122) +
+            ((p.exit ? -219 : -122) -
+              48 * Math.floor(i / 2) -
+              (addons.some((a) => a.edge && edgeSide(a, dir) === -1)
+                ? 100
+                : 0)) +
             ")"
           }
         >
@@ -449,7 +533,7 @@ export function Rail({
       <path d={"M0 " + -w / 2 + "v" + w} stroke="#15191e" strokeWidth={3 * k} />
       {(guardrail || extensions.length > 0) &&
         [-1, 1].map((side) => {
-          const tails = extensions.filter(e => e.side === side);
+          const tails = extensions.filter((e) => e.side === side);
           if (
             !tails.length &&
             guardrail !== "both" &&
@@ -458,13 +542,26 @@ export function Rail({
             return null;
           const offset = railOffset(p, w, dir, addons, side) + side * 6 * k;
           const railPath = tails.length
-            ? tails.map(e => `M${e.from * p.l} ${offset}H${e.to * p.l}`).join(" ")
+            ? tails
+                .map((e) => `M${e.from * p.l} ${offset}H${e.to * p.l}`)
+                .join(" ")
             : path(offset);
           return (
-            <g key={side} data-guardrail={side} data-extension={tails.length || undefined} pointerEvents="none" fill="none">
+            <g
+              key={side}
+              data-guardrail={side}
+              data-extension={tails.length || undefined}
+              pointerEvents="none"
+              fill="none"
+            >
               <path d={railPath} stroke="#263342" strokeWidth={14 * k} />
               <path d={railPath} stroke="#ffb526" strokeWidth={9 * k} />
-              <path d={railPath} stroke="#fff4ce" strokeWidth={4 * k} strokeDasharray="18 18" />
+              <path
+                d={railPath}
+                stroke="#fff4ce"
+                strokeWidth={4 * k}
+                strokeDasharray="18 18"
+              />
               {fittings
                 .filter((f) => f.side === side && f.kind === "support")
                 .map(({ fraction }, i) => (

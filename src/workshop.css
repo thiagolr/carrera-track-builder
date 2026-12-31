@@ -1,0 +1,135 @@
+.workOverlay article {
+  width: min(960px, 96vw);
+  max-width: 96vw;
+}
+.workshop nav {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 10px 0 16px;
+}
+.workshop nav button[aria-pressed="true"] {
+  background: #123a61;
+  color: white;
+}
+.workGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 18px;
+  margin-bottom: 16px;
+}
+.workMap svg {
+  width: 100%;
+  height: clamp(240px, 43vh, 480px);
+  border-radius: 12px;
+  background:
+    radial-gradient(#cad7e4 1px, transparent 1px) 0 0/18px 18px,
+    #f4f8fc;
+  touch-action: none;
+}
+.workFields,
+.workBinding,
+.workFields label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  align-items: stretch;
+  font-size: 14px;
+}
+.workFields select,
+.workFields input:not([type="checkbox"]),
+.useFilter {
+  width: 100%;
+  min-width: 0;
+  border-radius: 7px;
+  padding: 8px;
+  background: white;
+  color: #23384c;
+  border: 1px solid #c7d2e0;
+}
+.workFields button {
+  height: auto;
+  white-space: normal;
+  padding: 9px;
+  overflow-wrap: anywhere;
+}
+.workFields small,
+.workshop > small {
+  font-size: 13px;
+  color: #53657c;
+  line-height: 1.45;
+  display: block;
+}
+.workBinding {
+  border-top: 1px solid #cad7e4;
+  padding-top: 10px;
+}
+.workCoords {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.workshop [role="alert"],
+.workshop .problem {
+  color: #b52231;
+}
+.workshop > .primary {
+  margin-top: 10px;
+}
+.useBadge {
+  display: block;
+  font: 600 10px/1.35 system-ui;
+  color: #146454;
+}
+.useBadge.u1 {
+  color: #275594;
+}
+.useBadge.u2 {
+  color: #7044a3;
+}
+.useBadge.u3 {
+  color: #697787;
+}
+.useFilter {
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+@media (max-width: 680px) {
+  .workGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .workMap svg {
+    height: 22vh;
+  }
+  .workshop nav button {
+    font-size: 12px;
+    padding: 6px;
+  }
+}
+
+.duoConfirm {
+  grid-column: 1/-1;
+  background: #f0f6fc;
+  border-radius: 10px;
+  color: #23384c;
+  padding: 14px;
+  font-size: 14px;
+}
+.duoConfirm summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.duoConfirm button {
+  padding: 10px;
+  height: auto;
+  white-space: normal;
+}
+
+.useBadge.u4 {
+  color: #8a5306;
+}
+.useBadge.u5 {
+  color: #275594;
+}

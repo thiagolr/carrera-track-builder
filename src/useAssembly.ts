@@ -104,7 +104,15 @@ export function useAssembly(
     const node = { x: at.x - delta.x, y: at.y - delta.y, a: 0, next: null };
     const b = {
       ...board,
-      steps: [...board.steps, { id: part.id, dir }],
+      steps: [
+        ...board.steps,
+        {
+          id: part.id,
+          spanMM: part.measuredSpan,
+          dir,
+          ...(part.bridge ? { elevated: true } : {}),
+        },
+      ],
       free: [...board.free, node],
     };
     const radius = 26 * view.unit;

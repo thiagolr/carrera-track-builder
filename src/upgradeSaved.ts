@@ -20,7 +20,16 @@ function fitModule(p: Project, id: string): Project {
       let cursor: number | null = i;
       while (cursor !== null && span.size < size && !span.has(cursor)) {
         const s = steps[cursor];
-        if (!s || s.id !== code || s.elevated || s.attachments?.length) break;
+        if (
+          !s ||
+          s.id !== code ||
+          s.elevated ||
+          s.support ||
+          s.heightMM ||
+          s.cable ||
+          s.attachments?.length
+        )
+          break;
         span.add(cursor);
         cursor = free ? free[cursor].next : cursor + 1;
       }
@@ -68,7 +77,11 @@ function fitModule(p: Project, id: string): Project {
 
 function upgrade(p: Project): Project {
   if (!p.steps.length || p.equipmentUpdated) return p;
-  const kit = equipment(family(p.line, p.profile).parts, inventory(p));
+  const kit = equipment(
+    family(p.line, p.profile).parts,
+    inventory(p),
+    p.legacy,
+  );
   if (!kit.control) return p;
   const fitted = kit.required.reduce(fitModule, p);
   return {

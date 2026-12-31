@@ -1,3 +1,5 @@
+import { siteBounds, hardwareUsage } from "./installation";
+import { SiteLayer } from "./Workshop";
 import license from "./F1-LICENSE.txt?raw";
 import openRoutes from "./openTraces.json";
 import { series, circuitName, suppliedMaps, smoothTraces } from "./famous";
@@ -14,7 +16,12 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import type { Project } from "./data";
-import { family, availableUnits } from "./catalog";
+import {
+  family,
+  availableUnits,
+  compatibleControl,
+  projectParts,
+} from "./catalog";
 import { collectionUsage, inventory } from "./boxes";
 import { finishShoulders } from "./shoulders";
 import { layout } from "./engine";
@@ -67,7 +74,12 @@ export function Planner({ project, limited, bridge, apply }: Props) {
   const { line, profile } = project;
   const stock = inventory(project);
   const { parts, w, gap } = family(line, profile);
-  const options = selectableParts(parts, stock);
+  const options = selectableParts(
+    projectParts(parts, project).filter((p) =>
+      compatibleControl(p.id, project.legacy),
+    ),
+    stock,
+  );
   const [query, filter] = useState("");
   const matches = options.filter((p) =>
     (p.name + " 200" + p.id).toLowerCase().includes(query.trim().toLowerCase()),
@@ -126,6 +138,10 @@ export function Planner({ project, limited, bridge, apply }: Props) {
       return;
     }
     const iterator = search({
+      site: project,
+      legacy: project.legacy,
+      bridgeMM: project.bridgeMM,
+      wirelessMM: project.wirelessMM,
       line,
       stock: inventory(project),
       profile,
@@ -164,15 +180,23 @@ export function Planner({ project, limited, bridge, apply }: Props) {
   }, [form, project, stopped, invalid, width, depth, line, profile, varied]);
   const plan = plans[index];
   const expansions = plan?.steps.filter((s) => s.fourBends?.length) ?? [];
-  const preview = plan && layout(line, plan.steps, plan.angle, profile);
-  const { used, ends, stripes, needed, installed } = finishShoulders(
+  const drawing = plan && layout(line, plan.steps, plan.angle, profile);
+  const preview = drawing && {
+    ...drawing,
+    ...siteBounds(drawing, project.scene),
+  };
+  const { used, ends, stripes, needed, installed, narrow } = finishShoulders(
     plan?.steps ?? [],
     parts,
     stock,
     true,
   );
   const rails = railPlan(plan?.steps ?? [], parts, w, stock, true);
-  Object.assign(used, rails.used);
+  Object.assign(
+    used,
+    rails.used,
+    hardwareUsage(project, plan?.steps ?? [], true),
+  );
   const usage = collectionUsage(stock, used, project.extras);
   const missing = Object.entries(used).reduce(
     (sum, [id, n]) => sum + Math.max(0, n - (stock[id] || 0)),
@@ -216,6 +240,7 @@ export function Planner({ project, limited, bridge, apply }: Props) {
               patch({
                 circuit: form.circuit ? "" : Object.keys(series[form.group])[0],
                 fourLanes: false,
+                required: form.required.filter((id) => id !== "20603"),
               })
             }
           />
@@ -355,6 +380,12 @@ export function Planner({ project, limited, bridge, apply }: Props) {
                       checked={form.required.includes(p.id)}
                       onChange={(e) =>
                         patch({
+                          ...(e.target.checked && p.id === "20603"
+                            ? { fourLanes: true, circuit: "" }
+                            : {}),
+                          ...(e.target.checked && p.bridge
+                            ? { style: "eight" as const, circuit: "" }
+                            : {}),
                           required: e.target.checked
                             ? [...form.required, p.id]
                             : form.required.filter((id) => id !== p.id),
@@ -407,7 +438,14 @@ export function Planner({ project, limited, bridge, apply }: Props) {
                 type="checkbox"
                 disabled={!!form.circuit}
                 checked={form.fourLanes}
-                onChange={() => patch({ fourLanes: !form.fourLanes })}
+                onChange={() =>
+                  patch({
+                    fourLanes: !form.fourLanes,
+                    required: form.fourLanes
+                      ? form.required.filter((id) => id !== "20603")
+                      : form.required,
+                  })
+                }
               />
               {t("4 trilhos com retas e curvas")}
             </label>
@@ -578,6 +616,11 @@ export function Planner({ project, limited, bridge, apply }: Props) {
                     />
                   </g>
                 ))}
+              <SiteLayer
+                track={preview}
+                steps={plan.steps}
+                scene={project.scene}
+              />
               <g transform={transform(preview.start)}>
                 <Start w={w} />
               </g>
@@ -585,7 +628,9 @@ export function Planner({ project, limited, bridge, apply }: Props) {
             <div className="numbers">
               <span>
                 <small>{t("Dimensões")}</small>
-                {used["20613"] && "≈ "}
+                {preview.pieces.some(
+                  ({ p }) => p.hairpin || p.banked || p.bridge,
+                ) && "≈ "}
                 {cm(preview.width)} × {cm(preview.height)}
               </span>
               <span>
@@ -671,6 +716,13 @@ export function Planner({ project, limited, bridge, apply }: Props) {
                 {t("· medidas estimadas")}
               </small>
             )}
+            {preview.pieces.some(({ p }) => p.banked) && (
+              <small className="warning">
+                {t(
+                  "Curvas inclinadas em projeção plana. Confira as retas de transição e os suportes antes da montagem.",
+                )}
+              </small>
+            )}
             {plan.style === "eight" && (
               <small className="warning">
                 {t(
@@ -680,7 +732,10 @@ export function Planner({ project, limited, bridge, apply }: Props) {
             )}
             {needed > 0 && (
               <small>
-                {t("Ponteiras #20598")} · {installed}/{needed}
+                {narrow
+                  ? t("Ponteiras #20598 / #20599")
+                  : t("Ponteiras #20598")}{" "}
+                · {installed}/{needed}
               </small>
             )}
             {rails.supported && (
@@ -718,6 +773,20 @@ export function Planner({ project, limited, bridge, apply }: Props) {
                   </div>
                 ))}
             </details>
+            {project.steps.some((s) => s.heightMM || s.cable || s.support) && (
+              <small className="warning">
+                {t(
+                  "A nova pista substitui as alturas, os cabos e os suportes das peças atuais.",
+                )}
+              </small>
+            )}
+            {used["26715"] > 0 && (
+              <small className="warning">
+                {t(
+                  "A ficha #20518 indica #26715, mas a ficha do transformador cita #20515. Confirme a versão com a Carrera antes de ligar.",
+                )}
+              </small>
+            )}
             <div className="actions">
               <button
                 disabled={plans.length < 2}
@@ -765,10 +834,12 @@ export function Planner({ project, limited, bridge, apply }: Props) {
                 <span>
                   {form.limit &&
                   parts.some((p) => p.id === "30352") &&
-                  !stock["30352"]
-                    ? t(
-                        "Falta a Control Unit #30352. Cadastre a peça ou desative “Só minha coleção”.",
-                      )
+                  !stock[project.legacy ? "30344" : "30352"]
+                    ? project.legacy
+                      ? "Black Box #30344 · 0"
+                      : t(
+                          "Falta a Control Unit #30352. Cadastre a peça ou desative “Só minha coleção”.",
+                        )
                     : form.fourLanes &&
                         form.limit &&
                         ((stock["30350"] ?? 0) < form.fourSections ||

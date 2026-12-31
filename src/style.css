@@ -82,6 +82,11 @@ header button:hover:not(:disabled) {
   letter-spacing: -1px;
   font-weight: 1000;
 }
+.brand img {
+  width: 1.6em;
+  height: 1.6em;
+  margin-right: 0.35em;
+}
 .brand span {
   color: #ff404c;
 }

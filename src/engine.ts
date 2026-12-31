@@ -1,15 +1,22 @@
 import {
+  measuredStraight,
   edgeSide,
+  bottleneckSet,
   fourPairs,
   type FourBend,
   pitShoulders,
   hairpinItems,
   family,
+  pitExtensionCount,
   unitsPerStep,
   type Profile,
   type Part,
 } from "./catalog";
 export type Step = {
+  spanMM?: number;
+  heightMM?: number;
+  cable?: "20584" | "20585";
+  support?: string;
   fourSpan?: number;
   fourBends?: FourBend[];
   guardrail?: "left" | "right" | "both";
@@ -105,6 +112,10 @@ export function fourSamples(p: Part, smooth = false) {
   }
   return ts;
 }
+// Nominal shoulder envelope over the entry and exit of the paired assembly.
+export function transitionBorder(p: Part, t: number) {
+  return Math.min(t, 1 - t) * p.l < 690 - 1e-6 ? 100 : 0;
+}
 export function fourWidth(p: Part, t: number, w: number) {
   return (w / 2) * (1 + Math.min(1, (Math.min(t, 1 - t) * p.l) / 345));
 }
@@ -124,20 +135,38 @@ export function assemblyPart(base: Part, step: Step): Part {
       source: "https://www.carreraslots.com/slot-car/30350.html",
     };
   }
-  return step.attachments?.includes("30341")
-    ? { ...base, l: base.l + 345 }
-    : base;
+  if (base.requiresMeasurement && step.spanMM)
+    return measuredStraight(base, step.spanMM);
+  if (base.id === "ponte-30130" && step.spanMM)
+    return {
+      ...base,
+      l: step.spanMM,
+      measuredSpan: step.spanMM,
+      bridge: true,
+      tag: "30130",
+      group: "Especiais",
+    };
+  if (base.id === "30344" && step.attachments?.includes("30342"))
+    return { ...base, l: 690 };
+  const extra = pitExtensionCount(step.attachments);
+  return extra ? { ...base, l: base.l + 345 * extra } : base;
 }
-export function counts(steps: Step[]) {
+export function counts(steps: Step[], line?: string) {
   const result: Stock = {};
   for (const s of steps) {
     for (const id of [s.id, ...(s.attachments ?? [])]) {
+      if (id === "20603") {
+        for (const [key, n] of Object.entries(bottleneckSet))
+          result[key] = (result[key] ?? 0) + n;
+        continue;
+      }
+      if (id === "30358") result["30359"] = (result["30359"] ?? 0) + 1;
       if (id === "20602" || id === "20613") {
         for (const [piece, qty] of Object.entries(
           id === "20613" ? hairpinItems : pitShoulders,
         ))
           result[piece] = (result[piece] || 0) + qty;
-      } else result[id] = (result[id] || 0) + unitsPerStep(id);
+      } else result[id] = (result[id] || 0) + unitsPerStep(id, line);
     }
     if (s.id === "30350") {
       result["30351"] = (result["30351"] || 0) + 1;
@@ -147,12 +176,18 @@ export function counts(steps: Step[]) {
       if (s.fourSpan !== 0)
         result["20509"] = (result["20509"] || 0) + 2 * (s.fourSpan ?? 1);
     }
-    if (s.attachments?.includes("30341"))
-      result["20509"] = (result["20509"] || 0) + 1;
+    const extra = pitExtensionCount(s.attachments);
+    if (extra) result["20509"] = (result["20509"] || 0) + extra;
   }
   return result;
 }
-// Fixed paths are symmetric. Reuse the integration across search candidates.
+// The #30373 product photo shows one straight slot. At the throat
+// the slot spacing measures about 11/44 of the spacing at the ends.
+export function chicaneInset(t: number, gap: number) {
+  const u = Math.min(1, 3 * t, 3 * (1 - t));
+  return gap * 0.75 * u * u * (3 - 2 * u);
+}
+// Cache the deflected path. Only one lane bends on #30373.
 const fixedLengths = new WeakMap<Part, { gap: number; distance: number }>();
 export function lengths(p: Part, d: number, gap: number) {
   if (p.fourPath) {
@@ -178,8 +213,11 @@ export function lengths(p: Part, d: number, gap: number) {
   if (p.fixed) {
     const cached = fixedLengths.get(p);
     const distance =
-      cached?.gap === gap ? cached.distance : estimate(p, d, gap, 0);
+      cached?.gap === gap
+        ? cached.distance
+        : estimate(p, d, gap, p.fixed === "chicane" && d > 0 ? 1 : 0);
     if (cached?.gap !== gap) fixedLengths.set(p, { gap, distance });
+    if (p.fixed === "chicane") return d > 0 ? [p.l, distance] : [distance, p.l];
     return [distance, distance];
   }
   return [-1, 1].map((i) => p.l + (p.r - (i * d * gap) / 2) * p.angle * rad);
@@ -202,6 +240,10 @@ export function branch(p: Part, d: number, gap: number, lane: number, n = 128) {
   return samples.map((t) => {
     let o = (lane - 0.5) * gap * (1 - 2 * smooth(t));
     // Approximate throat / entry spacing from the #26956 box diagram (18/34).
+    if (p.fixed === "chicane")
+      o =
+        (lane - 0.5) * gap -
+        (lane === (d > 0 ? 1 : 0) ? d * chicaneInset(t, gap) : 0);
     if (p.fixed === "narrow")
       o =
         (lane - 0.5) *
@@ -248,12 +290,16 @@ function estimate(p: Part, d: number, gap: number, lane: number): number {
 }
 export function replaceSpan(steps: Step[], index: number, p: Part) {
   if (!p.group || !p.l || index < 0) return 0;
+  if (p.l % 345) return 0;
   const ids = Array(p.l / 345).fill("20509");
   if (p.turn) ids.push("20571");
   return ids.every(
     (id, k) =>
       steps[index + k]?.id === id &&
       !steps[index + k].attachments?.length &&
+      !steps[index + k].support &&
+      !steps[index + k].heightMM &&
+      !steps[index + k].cable &&
       (!p.turn || !k || steps[index + k].dir === p.turn),
   )
     ? ids.length
@@ -261,7 +307,7 @@ export function replaceSpan(steps: Step[], index: number, p: Part) {
 }
 // Convex strips, one per 3 degrees. Edge contact alone is allowed.
 type Poly = Pose[];
-function overlap(a: Poly, b: Poly) {
+export function overlap(a: Poly, b: Poly) {
   for (const poly of [a, b])
     for (let i = 0; i < 4; i++) {
       const u = poly[i],
@@ -291,7 +337,7 @@ export function layout(
   steps: Step[],
   angle = 0,
   profile?: Profile,
-  poses?: Pose[],
+  poses?: (Pose & { next?: number | null })[],
 ) {
   const { parts, w, gap } = family(line, profile);
   const lanes = [0, 1];
@@ -307,8 +353,19 @@ export function layout(
     const at = poses?.[i] ?? end;
     end = point(at, p, dir);
     const direct = lengths(p, dir, gap);
+    const height = steps[i].heightMM ?? 0;
+    const next = poses
+      ? poses[i]?.next
+      : i + 1 < steps.length
+        ? i + 1
+        : fits(start, end)
+          ? 0
+          : null;
+    const exitHeight = next == null ? height : (steps[next].heightMM ?? 0);
+    const rise = exitHeight - height;
+    if (rise) estimated.fill(true);
     const [a, b] = lanes.map((lane, j) => {
-      if (p.hairpin) estimated[j] = true;
+      if (p.hairpin || p.banked || p.bridge) estimated[j] = true;
       if (p.fixed) {
         estimated[j] = true;
         if (p.fixed === "cross") lanes[j] = 1 - lane;
@@ -319,13 +376,17 @@ export function layout(
       if (p.exit !== "pit" && p.exit !== "four") lanes[j] = 1 - lane;
       return estimate(p, dir, gap, lane);
     });
-    one += a;
-    two += b;
+    one += Math.hypot(a, rise);
+    two += Math.hypot(b, rise);
     const n = Math.max(
       1,
-      p.exit === "four"
-        ? p.l / 345
-        : Math.ceil(p.angle / 3) * (p.turn || p.hairpin ? 2 : 1),
+      p.fixed === "chicane"
+        ? 36
+        : p.bridge
+          ? 4
+          : p.exit === "four"
+            ? p.l / 345
+            : Math.ceil(p.angle / 3) * (p.turn || p.hairpin ? 2 : 1),
     );
     const sides = attachments.map((id) =>
       edgeSide(
@@ -348,6 +409,8 @@ export function layout(
           fractions.push(p.hairpin ? 0.25 + u / 2 : p.l ? (1 + u) / 2 : u);
       }
     }
+    const flared = attachments.includes("20603");
+    if (flared) fractions.push((690 - 0.001) / p.l, 1 - (690 - 0.001) / p.l);
     const edges = [
       ...new Set(fractions.map((t) => Math.round(t * 1e12) / 1e12)),
     ]
@@ -355,14 +418,27 @@ export function layout(
       .map((t) =>
         [
           (p.exit === "four"
-            ? -fourWidth(p, t, w)
+            ? -fourWidth(p, t, w) - (flared ? transitionBorder(p, t) : 0)
             : p.exit === "pit"
               ? -w
               : -w / 2) - (sides.includes(-1) ? 100 : 0),
-          (p.exit === "four" ? fourWidth(p, t, w) : w / 2) +
-            (sides.includes(1) ? 100 : 0),
+          (p.exit === "four"
+            ? fourWidth(p, t, w) + (flared ? transitionBorder(p, t) : 0)
+            : w / 2) + (sides.includes(1) ? 100 : 0),
         ].map((o) =>
-          point(at, p, dir, t, p.hairpin ? o + Math.sign(o) * 100 : o),
+          point(
+            at,
+            p,
+            dir,
+            t,
+            p.fixed === "chicane" &&
+              Math.sign(o) === dir &&
+              !sides.includes(dir)
+              ? o - dir * chicaneInset(t, gap)
+              : p.hairpin
+                ? o + Math.sign(o) * 100
+                : o,
+          ),
         ),
       );
     const strips = edges.slice(1).map(([a, b], k) => [...edges[k], b, a]);
@@ -383,20 +459,47 @@ export function layout(
       )
         collisions.add(i);
     }
-    return { at, p, dir, i, attachments, divert, strips, ...box(edges.flat()) };
+    return {
+      at,
+      p,
+      dir,
+      i,
+      attachments,
+      divert,
+      strips,
+      height,
+      exitHeight,
+      ...box(edges.flat()),
+    };
   });
   for (const a of pieces)
     for (const b of pieces) {
       if (
         a.i >= b.i ||
-        !!steps[a.i].elevated !== !!steps[b.i].elevated ||
         a.left >= b.right ||
         a.right <= b.left ||
         a.top >= b.bottom ||
         a.bottom <= b.top
       )
         continue;
-      if (a.strips.some((s) => b.strips.some((t) => overlap(s, t)))) {
+      const measured = a.height || b.height || a.exitHeight || b.exitHeight;
+      const separate = measured
+        ? Math.max(a.height, a.exitHeight) < Math.min(b.height, b.exitHeight) ||
+          Math.max(b.height, b.exitHeight) < Math.min(a.height, a.exitHeight)
+        : !!steps[a.i].elevated !== !!steps[b.i].elevated;
+      if (separate && !a.p.bridge && !b.p.bridge) continue;
+      // Only the middle two sections have clearance in the projected bridge.
+      if (
+        a.strips.some((s, j) =>
+          b.strips.some(
+            (t, k) =>
+              (!separate ||
+                (a.p.bridge && (j === 0 || j === 3)) ||
+                (b.p.bridge && (k === 0 || k === 3))) &&
+              overlap(s, t),
+          ),
+        )
+      ) {
         collisions.add(a.i);
         collisions.add(b.i);
       }

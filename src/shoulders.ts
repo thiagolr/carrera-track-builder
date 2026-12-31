@@ -15,7 +15,10 @@ export function finishShoulders(
   joined: boolean,
   free?: { next: number | null }[],
 ) {
-  const used = counts(steps);
+  const used = counts(
+    steps,
+    parts.find((p) => p.bridge)?.units === 4 ? "Evolution" : undefined,
+  );
   const ends = steps.map((): ShoulderEnd[] => []);
   const reserved = used["20598"] ?? 0;
   let available = Math.max(0, (stock["20598"] ?? 0) - reserved);
@@ -33,6 +36,25 @@ export function finishShoulders(
       return a?.edge && a.group === "Bordas" ? [edgeSide(a, s.dir)] : [];
     }),
   );
+  // The narrow inside border needs #20600 where it meets a standard border.
+  const narrowAt = (i: number, side: number) =>
+    catalog.get(steps[i].id)?.banked === true && side === steps[i].dir;
+  next.forEach((j, i) => {
+    if (j === null) return;
+    for (const side of sides[i]) {
+      if (
+        sides[j].includes(side) &&
+        narrowAt(i, side) !== narrowAt(j, side) &&
+        (used["20600"] ?? 0) < (stock["20600"] ?? 0)
+      )
+        used["20600"] = (used["20600"] ?? 0) + 1;
+    }
+  });
+  const supports = Math.min(
+    stock["support-20587"] ?? 0,
+    steps.filter((s) => s.id === "20587").length * 8,
+  );
+  if (supports) used["support-20587"] = supports;
   const stripes = steps.map((): Stripes => ({}));
   function stripeRun(start: number, side: number) {
     const run: number[] = [];
@@ -54,7 +76,9 @@ export function finishShoulders(
       for (const j of run) stripes[j][side].dash = distance / (2 * pairs);
     }
   }
-  let needed = 0;
+  let needed = 0,
+    narrow = 0;
+  let needsNarrow = false;
   function place(i: number, side: number, at: ShoulderEnd["at"]) {
     // Carrera #20561 specifies the approach and exit straights.
     const neighbor = at === "start" ? previous[i] : next[i];
@@ -62,6 +86,13 @@ export function finishShoulders(
     const host = catalog.get(steps[neighbor].id);
     if (!host?.l || host.r || host.turn || host.exit === "pit") return;
     needed++;
+    if (narrowAt(i, side)) {
+      needsNarrow = true;
+      if (narrow >= (stock["20599"] ?? 0)) return;
+      used["20599"] = ++narrow;
+      ends[i].push({ side, at });
+      return;
+    }
     if (!available) return;
     available--;
     ends[i].push({ side, at });
@@ -97,6 +128,7 @@ export function finishShoulders(
     ends,
     stripes,
     needed,
-    installed: (used["20598"] ?? 0) - reserved,
+    narrow: needsNarrow,
+    installed: narrow + (used["20598"] ?? 0) - reserved,
   };
 }

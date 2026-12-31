@@ -1,3 +1,5 @@
+import digitalAccessories from "./digitalAccessories.json";
+import evolutionProducts from "./evolution.json";
 import digital132 from "./digital132.json";
 import setCars from "./setCars.json";
 import models from "./cars.json";
@@ -19,7 +21,6 @@ export function boxedCars(p: Project) {
 import {
   extension26956Source,
   guardrailSource,
-  supportSource,
   pitShoulders,
   pitShoulderSource,
   hairpinSource,
@@ -39,6 +40,35 @@ export type Box = {
   items: Record<string, number>;
 };
 export const boxes: Box[] = [
+  ...[
+    ...evolutionProducts.map((p) => ({
+      ...p,
+      lines: p.shared
+        ? ["Evolution", "Digital 132", "Digital 124"]
+        : ["Evolution"],
+    })),
+    ...digitalAccessories.map((p) => ({
+      ...p,
+      lines: p.line ? [p.line] : ["Digital 132", "Digital 124"],
+    })),
+  ].flatMap(({ id, source, pack, lines }): Box[] =>
+    pack
+      ? [
+          {
+            id,
+            source,
+            lines,
+            ...pack,
+            items: Object.fromEntries(
+              Object.entries(pack.items).map(([id, count]) => [
+                id,
+                Number(count),
+              ]),
+            ),
+          },
+        ]
+      : [],
+  ),
   {
     id: "85509",
     name: "Guardrail Roll 20 m",
@@ -94,26 +124,16 @@ export const boxes: Box[] = [
   {
     id: "85219",
     name: "Guardrail Supports (22 pcs)",
-    lines: ["Digital 132", "Digital 124", "Evolution", "Exclusiv"],
+    lines: ["Digital 132", "Digital 124", "Evolution"],
     source: guardrailSource,
     photo:
       "https://www.slotcar-union.com/42748-large_default/carrera-85219-guard-rail-supports.webp",
     items: { 85219: 16, "terminal-85219": 4, "conector-85219": 2 },
   },
   {
-    id: "61642",
-    name: "3D Support System (4 pairs)",
-    lines: ["GO!!!", "GO!!! Plus", "Digital 143"],
-    source: supportSource,
-    photo:
-      "https://www.slotcar-union.com/1099-large_default/carrera-go-61642-3d-support.webp",
-    items: { 61642: 8 },
-    note: "Os 8 suportes formam 4 pares para montagem em dois níveis.",
-  },
-  {
     id: "26956",
-    name: "Track Extension Set 2 · Expansion kit",
-    lines: ["Digital 132", "Digital 124", "Evolution", "Exclusiv"],
+    name: "Extension Set 3 · Expansion kit",
+    lines: ["Digital 132", "Digital 124", "Evolution"],
     source: extension26956Source,
     manual:
       "https://oakridgestores.com/race-sets/1-32-scale-slot-car-racing/carrera-digital-slot-car-track-accessories/carrera-slot-car-track-extension-set-2-1-32-1-24-scale-26956/",
@@ -229,4 +249,35 @@ export function collectionUsage(
     remaining,
     ratio: total ? applied / total : null,
   };
+}
+
+// Only convert a loose record after its owner identifies the Digital Duo variant.
+// The product listing does not quantify the extra shoulder ends.
+export function unpackDigitalDuo(p: Project): Partial<Project> | undefined {
+  const count = p.stock["10102"] ?? 0;
+  if (!["Digital 132", "Digital 124"].includes(p.line) || count < 1) return;
+  return { ...addDigitalDuo(p), stock: { ...p.stock, "10102": count - 1 } };
+}
+export const duoName = "WIRELESS+ Digital Duo #10102";
+export function addDigitalDuo(p: Project) {
+  if (!["Digital 132", "Digital 124"].includes(p.line)) return;
+  const name = duoName;
+  const items: Record<string, number> = {
+    "10111": 2,
+    "10112": 1,
+    "10113": 1,
+    "30360": 1,
+    "borda-10109": 1,
+  };
+  const customBoxes = [...(p.customBoxes ?? [])];
+  const i = customBoxes.findIndex(
+    (b) =>
+      b.name === name &&
+      b.q < 9999 &&
+      Object.keys(b.items).length === Object.keys(items).length &&
+      Object.entries(items).every(([id, n]) => b.items[id] === n),
+  );
+  if (i < 0) customBoxes.unshift({ name, items, q: 1 });
+  else customBoxes[i] = { ...customBoxes[i], q: customBoxes[i].q + 1 };
+  return { customBoxes };
 }

@@ -97,8 +97,46 @@ try {
       await page.locator(".card").first().click();
       assert.equal(await page.locator(".badge").innerText(), "Pista aberta");
       await page.locator('[title="Configurações"]').click();
-      await page.locator("[name=line]").selectOption("GO!!!");
+      assert.deepEqual(
+        await page.locator("[name=line] option").allTextContents(),
+        ["Digital 132", "Digital 124", "Evolution"],
+      );
+      for (const line of ["Digital 132", "Digital 124"]) {
+        await page.locator("[name=line]").selectOption(line);
+        await page.getByText("Criar", { exact: true }).click();
+        await page.locator(".collection").click();
+        await page.locator(".stockActions button").first().click();
+        for (const id of [
+          "30368",
+          "30371",
+          "20596",
+          line === "Digital 132" ? "30326" : "20768",
+        ]) {
+          await page
+            .locator(".stockItem")
+            .filter({ hasText: id })
+            .first()
+            .waitFor();
+        }
+        await page.keyboard.press("Escape");
+        await page.locator('[title="Configurações"]').click();
+      }
+      await page.locator("[name=line]").selectOption("Evolution");
       await page.getByText("Criar", { exact: true }).click();
+      await page.locator(".collection").click();
+      await page.locator(".stockActions button").first().click();
+      for (const id of ["20518", "20515", "20568", "20579", "20587"]) {
+        await page
+          .locator(".stockItem")
+          .filter({ hasText: id })
+          .first()
+          .waitFor();
+      }
+      assert.equal(
+        await page.locator(".stockItem").filter({ hasText: "30352" }).count(),
+        0,
+      );
+      await page.keyboard.press("Escape");
       await page.locator("header .primary").click();
       await page.getByText("Usar pista").click();
       assert.equal(

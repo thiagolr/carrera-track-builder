@@ -1,6 +1,6 @@
 import { t } from "./i18n";
 import { useState } from "react";
-import { boxes, carsInBox } from "./boxes";
+import { boxes, carsInBox, addDigitalDuo, duoName } from "./boxes";
 import type { Project } from "./data";
 import { family } from "./catalog";
 export function Boxes({
@@ -75,6 +75,12 @@ export function Boxes({
         </div>
       </>
     );
+  const duo = parts.find((a) => a.id === "10102" && !a.requiresMeasurement);
+  const showDuo =
+    duo &&
+    !collectionOnly &&
+    !owned &&
+    (duoName + " 20010102").toLowerCase().includes(search.trim().toLowerCase());
   const list = [
     ...custom.map((b, i) => ({
       ...b,
@@ -139,7 +145,7 @@ export function Boxes({
               {t("Só minhas caixas")}
             </label>
             <span>
-              {list.length} {t("resultado(s)")}
+              {list.length + Number(!!showDuo)} {t("resultado(s)")}
             </span>
           </div>
           {parts.length > 0 && (
@@ -150,6 +156,48 @@ export function Boxes({
         </>
       )}
       <div className="packList">
+        {showDuo && (
+          <details className="duoConfirm" open={!!search.trim()}>
+            <summary>{duoName}</summary>
+            <p>
+              <a href={duo.source} target="_blank" rel="noreferrer">
+                {t("Fonte")}
+              </a>{" "}
+              ·{" "}
+              {t(
+                "Somente para a versão Digital Duo de 2,4 GHz. Para o conector analógico, use Evolution.",
+              )}
+            </p>
+            <p>
+              2 × #10111 · #10112 · #10113 · #30360 ·{" "}
+              {t("Compensador de borda")}
+            </p>
+            <p>
+              {t(
+                "Registre as ponteiras separadamente. A caixa ficará em Conjuntos.",
+              )}
+            </p>
+            {p.stock["10102"] > 0 ? (
+              <p>
+                {t(
+                  "Você já tem uma unidade avulsa. Para convertê-la sem duplicar o estoque, abra #10102 em Pistas.",
+                )}
+              </p>
+            ) : null}
+            <button
+              onClick={() => {
+                const patch = addDigitalDuo(p);
+                if (patch) {
+                  edit(patch);
+                  filter("10102");
+                  showOwned(true);
+                }
+              }}
+            >
+              {t("Adicionar caixa")}
+            </button>
+          </details>
+        )}
         {list.map((b, i) => (
           <div className="boxCard" key={b.id || i}>
             <div className="row">
@@ -204,7 +252,7 @@ export function Boxes({
           </div>
         ))}
       </div>
-      {!list.length && (
+      {!showDuo && !list.length && (
         <p>
           {collectionOnly
             ? t("Você ainda não adicionou caixas.")

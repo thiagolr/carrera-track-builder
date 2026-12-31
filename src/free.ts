@@ -202,6 +202,7 @@ export function parallelSection(b: Board, index: number, side: -1 | 1) {
         !source.hairpin &&
         !p.l &&
         !p.hairpin &&
+        !!p.banked === !!source.banked &&
         !p.exit &&
         p.r > 0 &&
         p.r === source.r - dir * offset &&
@@ -275,6 +276,9 @@ export function expandRoad(b: Board, selected: number) {
     return (
       s.id === "20509" &&
       !s.guardrail &&
+      !s.support &&
+      !s.heightMM &&
+      !s.cable &&
       !s.attachments?.length &&
       !!s.elevated === !!elevated
     );
@@ -389,6 +393,9 @@ export function resizeExpansion(
     return (
       s?.id === "20509" &&
       !s.guardrail &&
+      !s.support &&
+      !s.heightMM &&
+      !s.cable &&
       !s.attachments?.length &&
       !!s.elevated === !!step.elevated
     );

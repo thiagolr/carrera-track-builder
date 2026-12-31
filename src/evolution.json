@@ -1,0 +1,607 @@
+[
+  {
+    "id": "10102",
+    "name": "WIRELESS Analog Four-Lane Extension · Connecting Section",
+    "source": "https://www.slotcar-union.com/img/cms/gallery/catalogues/Anciens/CARRERA%20Catalog%202006-2007.pdf#page=11"
+  },
+  {
+    "id": "10119",
+    "name": "Wireless Multilane Extension Track",
+    "source": "https://carrera-toys.com/en/products/20010119-wireless-track-for-multilane-extension-evolution"
+  },
+  {
+    "id": "20509",
+    "source": "https://carrera-toys.com/en/products/20020509-standard-straights-4",
+    "pack": {
+      "name": "Standard Straights (4)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_6b00e32a1800bedc012dd86931a6f97471db5fb996bef862642c64b9e0ff6fd2_20020509.jpg?v=1796121553",
+      "items": {
+        "20509": 4
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20515",
+    "name": "Analog Connecting Section",
+    "source": "https://carrera-toys.com/en/products/20020515-evolution-connecting-section",
+    "pack": {
+      "name": "Analog Connecting Section + Straight",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_fb91a46521968e39c0876c6865fbf94881c4704eded36e37bd0d5a7074732d31_20020515.jpg?v=1795013291",
+      "items": {
+        "20509": 1,
+        "20515": 1
+      }
+    },
+    "lengthMM": 345
+  },
+  {
+    "id": "20517",
+    "source": "https://carrera-toys.com/en/products/20020517-lane-change-section-2",
+    "pack": {
+      "name": "Lane Change Section (2)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/78309.webp?v=1754384834",
+      "items": {
+        "20517": 2
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20518",
+    "name": "Electronic Connecting Section",
+    "source": "https://carrera-toys.com/en/products/20020518-evolution-connecting-section",
+    "pack": {
+      "name": "Electronic Connecting Section + Straight",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_47fa2d9e1c051b06e1df817631648e7dc8a6566110a29036698138eeecc0812d_20020518.jpg?v=1794994156",
+      "items": {
+        "20509": 1,
+        "20518": 1
+      }
+    },
+    "lengthMM": 345
+  },
+  {
+    "id": "20551",
+    "source": "https://carrera-toys.com/en/products/20020551-inside-shoulder-curve-1-60-3-end-piece-2",
+    "pack": {
+      "name": "Inner Shoulder Curve 1/60° (3), end piece (2)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_66f7baf1c027bce3eaf590520bdbb283c92d2857c979e68b58a0d462c390bf9c_20020551.jpg?v=1796121553",
+      "items": {
+        "20551": 3,
+        "20598": 2
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20560",
+    "source": "https://carrera-toys.com/en/products/20020560-outside-shoulder-for-straight-6",
+    "pack": {
+      "name": "Outside Shoulder for straight (6)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_0188dd7a0388db8d1cbe353a6c3e9df55dde3e40bf3f91062e331d5567f3b32f_20020560.jpg?v=1796209877",
+      "items": {
+        "20560": 6
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20561",
+    "source": "https://carrera-toys.com/en/products/20020561-outside-shoulder-for-curve-1-60-3-end-piece-2",
+    "pack": {
+      "name": "Outer shoulder for 1/60° curve (3), end piece (2)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_1a955fd2683a1b24bbaea7fff06594c75ff940de4bc7c0ef2d18d69b150785c9_20020561.jpg?v=1796209877",
+      "items": {
+        "20561": 3,
+        "20598": 2
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20562",
+    "source": "https://carrera-toys.com/en/products/20020562-outside-shoulder-for-curve-2-30-6-end-piece-2",
+    "pack": {
+      "name": "Outside Shoulder 2/30° (6), End Pieces (2)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_c91a38d76ca3669c6a7cc2052eb942731d5beae838f49231b2b629a23d343fe8_20020562.jpg?v=1796209884",
+      "items": {
+        "20562": 6,
+        "20598": 2
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20563",
+    "source": "https://carrera-toys.com/en/products/20020563-outside-shoulder-for-curve-3-30-6-end-piece-2",
+    "pack": {
+      "name": "Outer shoulder for curve 3/30° (6), end piece (2)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_8d8fa6943b6691d247fdb4aebe3efa3efa7d917edf4a289420ed467a5bdc9c28_20020563.jpg?v=1796209884",
+      "items": {
+        "20563": 6,
+        "20598": 2
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20564",
+    "name": "Outside Shoulder for Banked Curve 1/30°",
+    "source": "https://carrera-toys.com/en/products/20020564-outside-shoulder-for-high-banked-curve-1-30-6-end-piece-2",
+    "pack": {
+      "name": "Outer shoulder for high-banked curve 1/30° (6), end piece (2)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/83611.webp?v=1754387807",
+      "items": {
+        "20564": 6,
+        "20598": 2
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20565",
+    "name": "Outside Shoulder for Banked Curve 2/30°",
+    "source": "https://carrera-toys.com/en/products/20020565-outside-shoulder-for-high-banked-curve-2-30-6-end-piece-2",
+    "pack": {
+      "name": "Outer shoulder for high-banked curve 2/30° (6), end piece (2)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_1f2179728721f376829e5aed7d39df3baf9f8ee09410c6c306f39daba11b647a_20020565.jpg?v=1794991823",
+      "items": {
+        "20565": 6,
+        "20598": 2
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20566",
+    "name": "Outside Shoulder for Banked Curve 3/30°",
+    "source": "https://carrera-toys.com/en/products/20020566-outside-shoulder-for-high-banked-curve-3-30-6-end-piece-2",
+    "pack": {
+      "name": "Outer shoulder for high-banked curve 3/30° (6), end piece (2)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/78315.webp?v=1754390128",
+      "items": {
+        "20566": 6,
+        "20598": 2
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20567",
+    "source": "https://carrera-toys.com/en/products/20020567-outside-shoulder-for-curve-1-30-6-end-piece-2",
+    "pack": {
+      "name": "Outer shoulder for 1/30° curve (6), end piece (2)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_834c5b4aeea844a9648fffd0cb47a35e9ee92479c1ec3934d06756bd9519f4ea_20020567.jpg?v=1796209884",
+      "items": {
+        "20567": 6,
+        "20598": 2
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20568",
+    "source": "https://carrera-toys.com/en/products/20020568-outside-shoulder-for-curve-4-15-12-end-piece-2",
+    "pack": {
+      "name": "Outer shoulder for 4/15° curve (12), end piece (2)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_f88db645319f0cfbdc5a1f0545399188cd1692590ff85a3dc25684d16249dd56_20020568.jpg?v=1796209884",
+      "items": {
+        "20568": 12,
+        "20598": 2
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20569",
+    "name": "Inside Shoulder for Banked Curve 1/30°",
+    "source": "https://carrera-toys.com/en/products/20020569-inside-shoulder-for-high-banked-curve-1-30-6-end-piece-2",
+    "pack": {
+      "name": "Inner shoulder for high-banked curve 1/30° (6), end piece (2)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_7eed3c7123abffc644a6f1bb13f42284bc1e89482416e23ef75c9a0da2f41979_20020569.jpg?v=1794991881",
+      "items": {
+        "20569": 6,
+        "20599": 2
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20572",
+    "source": "https://carrera-toys.com/en/products/20020572-curve-2-30-6",
+    "pack": {
+      "name": "Curve 2/30° (6)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_007581e3f7228e98aacaf38e83ce60aecbfac3348659278e9d7e67b251532fc0_20020572.jpg?v=1796209891",
+      "items": {
+        "20572": 6
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20573",
+    "source": "https://carrera-toys.com/en/products/20020573-curve-3-30-6",
+    "pack": {
+      "name": "Curve 3/30° (6)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_ee8eeb9ae6fdbdd6a3d4681bd3d629c5da47a04a661a5253944b6043e6a75fab_20020573.jpg?v=1796121563",
+      "items": {
+        "20573": 6
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20574",
+    "source": "https://carrera-toys.com/en/products/20020574-high-banked-curve-1-30-6",
+    "pack": {
+      "name": "High-Banked Curve 1/30° (6)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_ed5eebc9e8b411e7b3731aa2f3ecf70a2f2a5e6e09897f60fd957014ee1d4c61_20020574.jpg?v=1794991938",
+      "items": {
+        "20574": 6
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20575",
+    "source": "https://carrera-toys.com/en/products/20020575-high-banked-curve-2-30-6",
+    "pack": {
+      "name": "High-Banked Curve 2/30° (6)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_6e5fcc5d43fa423b604e7478f770567ec268fbacce0f573a1c2963d9028d76d4_20020575.jpg?v=1794991955",
+      "items": {
+        "20575": 6
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20576",
+    "source": "https://carrera-toys.com/en/products/20020576-high-banked-curve-3-30-6",
+    "pack": {
+      "name": "High-Banked Curve 3/30° (6)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_ab94169c2c50b6da6153826ae51d2b8fce6e8596e4f423f3de6357f256fb1a2e_20020576.jpg?v=1794991972",
+      "items": {
+        "20576": 6
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20578",
+    "source": "https://carrera-toys.com/en/products/20020578-curve-4-15-12",
+    "pack": {
+      "name": "Curve 4/15° (12)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_6251147722243701ae9019d2cb3b59de4d72ed155494a25eeea649ab3f777cc0_20020578.jpg?v=1796121561",
+      "items": {
+        "20578": 12
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20579",
+    "source": "https://carrera-toys.com/en/products/20020579-high-banked-curve-4-15-12",
+    "pack": {
+      "name": "High-Banked Curve 4/15° (12)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_6ac852bdd542d38e6395d727912daaae9d8c32bf33c980dc310953c4afa22de6_20020579.jpg?v=1794992047",
+      "items": {
+        "20579": 12
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20580",
+    "name": "Outside Shoulder for Banked Curve 4/15°",
+    "source": "https://carrera-toys.com/en/products/20020580-outside-shoulder-for-high-banked-curve-4-15-12-end-piece-2",
+    "pack": {
+      "name": "Outer shoulder for high-banked curve 4/15° (12), end piece (2)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_0527a42eb074d94710bd90aa0b154ca68c601c20d748b64e93c5d9d1fbd07693_20020580.jpg?v=1794992072",
+      "items": {
+        "20580": 12,
+        "20598": 2
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20584",
+    "name": "Additional Power Supply Cable 5 m",
+    "source": "https://carrera-toys.com/en/products/20020584-additional-supply-5m",
+    "shared": true
+  },
+  {
+    "id": "20585",
+    "name": "Additional Power Supply Cable 10 m",
+    "source": "https://carrera-toys.com/en/products/20020585-additional-supply-10m",
+    "shared": true
+  },
+  {
+    "id": "20587",
+    "name": "Overpass Section",
+    "source": "https://carrera-toys.com/en/products/20020587-crossing-4",
+    "pack": {
+      "name": "Overpass (4 sections, 8 supports)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_fa1c946b72c7c35545205a7ff714747c8c5eaec467f659fb5bbebf4383b043a6_20020587.jpg?v=1796121561",
+      "items": {
+        "20587": 4,
+        "support-20587": 8
+      }
+    }
+  },
+  {
+    "id": "20588",
+    "source": "https://carrera-toys.com/en/products/20020588-shoulders-1-3-straight-4",
+    "pack": {
+      "name": "Shoulders 1/3 Straight (4)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_5881c681d6f682463f9a3154b562cfa1854ccdf83c4a7fbfd0eef0e58f97b822_20020588.jpg?v=1796121561",
+      "items": {
+        "20588": 4
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20589",
+    "source": "https://carrera-toys.com/en/products/20020589-shoulders-1-4-straight-4",
+    "pack": {
+      "name": "Shoulders 1/4 Straight (4)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_0e102a025dbd56667aedb77bd1228f7fa527e450bbf9a69b7e1adb3809019b0e_20020589.jpg?v=1796121570",
+      "items": {
+        "20589": 4
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20590",
+    "source": "https://carrera-toys.com/en/products/20020590-inside-shoulder-for-curve-1-30-6-end-piece-2",
+    "pack": {
+      "name": "Inner shoulder for 1/30° curve (6), end piece (2)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_9a4e14627773a24f8e56ecebee91ac42c6c3b3dc066308dba221a6dabcadd1a2_20020590.jpg?v=1796121568",
+      "items": {
+        "20590": 6,
+        "20598": 2
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20591",
+    "source": "https://carrera-toys.com/en/products/20020591-inside-shoulder-for-curve-2-30-6-end-piece-2",
+    "pack": {
+      "name": "Inner shoulder for curve 2/30° (6), end piece (2)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_dc199ca1fd897021ce1abd5d1356e6206f4f3ab28a558be06fe8a38b110ecffe_20020591.jpg?v=1796209891",
+      "items": {
+        "20591": 6,
+        "20598": 2
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20592",
+    "source": "https://carrera-toys.com/en/products/20020592-inside-shoulder-for-curve-3-30-6-end-piece-2",
+    "pack": {
+      "name": "Inner shoulder for 3/30° curve (6), end piece (2)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_6a7142fcad37dcc6d29193c621270959d1922dd54b29023396d3191a0f910762_20020592.jpg?v=1796213301",
+      "items": {
+        "20592": 6,
+        "20598": 2
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20593",
+    "source": "https://carrera-toys.com/en/products/20020593-inside-shoulder-for-curve-4-15-12-end-piece-2",
+    "pack": {
+      "name": "Inner shoulder for 4/15° curve (12), end piece (2)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_d298c3b7d666ef63dc75e568d3c0fc4b3ba3cb524ec2e19480e5ca3e303903e0_20020593.jpg?v=1796121568",
+      "items": {
+        "20593": 12,
+        "20598": 2
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20594",
+    "name": "Inside Shoulder for Banked Curve 2/30°",
+    "source": "https://carrera-toys.com/en/products/20020594-inside-shoulder-for-high-banked-curve-2-30-6-end-piece-2",
+    "pack": {
+      "name": "Inner shoulder for high-banked curve 2/30° (6), end piece (2)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_fbcc4309f897476a8a20d7005130f9f9e79ff96c0a08d13ac6622856c4a90a76_20020594.jpg?v=1794992307",
+      "items": {
+        "20594": 6,
+        "20599": 2
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20595",
+    "name": "Inside Shoulder for Banked Curve 3/30°",
+    "source": "https://carrera-toys.com/en/products/20020595-inside-shoulder-for-high-banked-curve-3-30-6-end-piece-2",
+    "pack": {
+      "name": "Inner shoulder for high-banked curve 3/30° (6), end piece (2)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_9f0597ae822ecf73fff4239c684588ade85b0cb2a72de3dde7785b4bff871ff1_20020595.jpg?v=1794992324",
+      "items": {
+        "20595": 6,
+        "20599": 2
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20596",
+    "name": "Inside Shoulder for Banked Curve 4/15°",
+    "source": "https://carrera-toys.com/en/products/20020596-inside-shoulder-for-high-banked-curve-4-15-12-end-piece-2",
+    "pack": {
+      "name": "Inner shoulder for high-banked curve 4/15° (12), end piece (2)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_6c987b5ac82d9e100744c2f7d2b97940c7b2951c59a5e1aeebef02405de89e6d_20020596.jpg?v=1794992353",
+      "items": {
+        "20596": 12,
+        "20599": 2
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20597",
+    "name": "Overpass Outside Shoulder",
+    "source": "https://carrera-toys.com/en/products/20020597-outside-shoulder-for-crossing-4",
+    "pack": {
+      "name": "Overpass Outside Shoulders (4)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_3fbaa9eb78158451a024c61db6a5cbb16729c70151b4efafe87b286702bc40a7_20020597.jpg?v=1794992370",
+      "items": {
+        "20597": 4
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20598",
+    "source": "https://carrera-toys.com/en/products/20020598-endpiece-for-outside-shoulder-4-wide",
+    "pack": {
+      "name": "End piece for outer shoulder (4), wide",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_694d369517c918fba6a4b07d15e90073fc667ff1cf4b3992eea37898d0bd630f_20020598.jpg?v=1794992388",
+      "items": {
+        "20598": 4
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20599",
+    "name": "Narrow Banked Curve End Piece",
+    "source": "https://carrera-toys.com/en/products/20020599-endpiece-for-inside-shoulder-high-banked-curve-4-narrow",
+    "pack": {
+      "name": "Narrow Banked Curve End Pieces (4)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/82925_10f91db2-606c-4557-a963-c1e9d67080ee.webp?v=1754377669",
+      "items": {
+        "20599": 4
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20600",
+    "name": "Banked Curve Inside Shoulder Connector",
+    "source": "https://carrera-toys.com/en/products/20020600-connecting-track-4-for-inside-shoulder-and-high-banked-curve",
+    "pack": {
+      "name": "Connecting Track (4) for an inside shoulder and a high-banked curve",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_9ddaab9f0e592e3b178032f59e70664f013c04d3647ca5db382bdc180aa42ec1_20020600.jpg?v=1794992404",
+      "items": {
+        "20600": 4
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20601",
+    "source": "https://carrera-toys.com/en/products/20020601-standard-straights-2",
+    "pack": {
+      "name": "Standard Straights (2)",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_579db97fe3fe96bd0eae035927334691447aeb01eb3edef9cd60a70caea501f6_20020601.jpg?v=1794992424",
+      "items": {
+        "20509": 2
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "20709",
+    "name": "Evolution Speed Controller",
+    "source": "https://carrera-toys.com/en/products/20020709-evolution-speed-controller"
+  },
+  {
+    "id": "26710",
+    "name": "Evolution Transformer EU",
+    "source": "https://carrera-toys.com/en/products/20026710-evolution-transformer-eu"
+  },
+  {
+    "id": "26715",
+    "name": "Evolution Transformer EU",
+    "source": "https://carrera-toys.com/en/products/20026715-evolution-transformer-eu"
+  },
+  {
+    "id": "26716",
+    "name": "Evolution Transformer USA",
+    "source": "https://carrera-toys.com/en/products/20026716-transformer-usa"
+  },
+  {
+    "id": "26953",
+    "source": "https://carrera-toys.com/en/products/20026953-extension-set-1",
+    "pack": {
+      "name": "Extension Set 1",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_293c149038314928ba24c9db990160665e69acafcc610891c0c9676c6433bb6a_20026953.jpg?v=1794993472",
+      "items": {
+        "20509": 2,
+        "20517": 2,
+        "20571": 4
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "26955",
+    "source": "https://carrera-toys.com/en/products/20026955-extension-set-2",
+    "pack": {
+      "name": "Extension Set 2",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_85358961e62f95c4b3e27a00be68c30c95155e722e305caa7f30bd825b0bfbc9_20026955.jpg?v=1796121575",
+      "items": {
+        "20509": 2,
+        "20577": 4
+      }
+    },
+    "shared": true
+  },
+  {
+    "id": "61671",
+    "name": "Evolution Electronic Speed Controller",
+    "source": "https://carrera-toys.com/en/products/20020518-evolution-connecting-section"
+  },
+  {
+    "id": "71590",
+    "name": "Electronic Lap Counter",
+    "source": "https://carrera-toys.com/en/products/20071590-electronical-lap-counter-go-evolution"
+  },
+  {
+    "id": "10118",
+    "name": "WIRELESS+ Multilane Connector",
+    "source": "https://carrera-toys.com/en/products/20010118-wireless-set-for-multilane-extension-evolution",
+    "pack": {
+      "name": "WIRELESS+ Multilane Extension Set",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_3102f2c33581feaf25720f5f6ef24da01f587c6de8243c4374417c799fd77674_20010118.jpg?v=1794994128",
+      "items": {
+        "10118": 1,
+        "start-10118": 1,
+        "end-10118": 1,
+        "controller-10118": 2
+      }
+    }
+  },
+  {
+    "id": "start-10118",
+    "name": "WIRELESS+ Start/Finish Straight",
+    "source": "https://carrera-toys.com/en/products/20010118-wireless-set-for-multilane-extension-evolution"
+  },
+  {
+    "id": "end-10118",
+    "name": "WIRELESS+ End Track",
+    "source": "https://carrera-toys.com/en/products/20010118-wireless-set-for-multilane-extension-evolution"
+  },
+  {
+    "id": "controller-10118",
+    "name": "WIRELESS+ Evolution Controller",
+    "source": "https://carrera-toys.com/en/products/20010118-wireless-set-for-multilane-extension-evolution"
+  },
+  {
+    "id": "support-20587",
+    "name": "Overpass Support",
+    "source": "https://carrera-toys.com/en/products/20020587-crossing-4",
+    "shared": true
+  }
+]

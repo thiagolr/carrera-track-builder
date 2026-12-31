@@ -1,10 +1,10 @@
 import { it, expect } from "vitest";
 import { layout } from "./engine";
-import { large, small } from "./catalog";
+import { lines } from "./catalog";
 import { figureEight } from "./eight";
 import { schema, initial } from "./data";
 
-it.each([...large, ...small])("builds a figure-eight bridge for %s", (line) => {
+it.each(lines)("builds a figure-eight bridge for %s", (line) => {
   const steps = figureEight(line);
   const t = layout(line, steps, 37);
   expect(t.closed).toBe(true);

@@ -91,7 +91,7 @@ it("generates digital modules within available stock", () => {
   ).toBeNull();
 });
 
-it.each(["Digital 132", "Digital 124", "Evolution", "Exclusiv"])(
+it.each(["Digital 132", "Digital 124", "Evolution"])(
   "fits kit 26956 on %s without changing closure",
   (line) => {
     const cross = { id: "20517", dir: 1 };

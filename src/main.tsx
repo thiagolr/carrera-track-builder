@@ -1,4 +1,14 @@
-import {type FourBend, fourPairs} from "./catalog";
+import { Workshop, SiteLayer } from "./Workshop";
+import {
+  groups as useGroups,
+  siteTab,
+  usageGroup,
+  hardwareUsage,
+  siteBounds,
+  sceneConflicts,
+} from "./installation";
+import { Wrench } from "lucide-react";
+import { type FourBend, fourPairs } from "./catalog";
 import { railPlan } from "./guardrails";
 import { finishShoulders } from "./shoulders";
 import { t, locale, changeLanguage } from "./i18n";
@@ -21,7 +31,12 @@ import { Unlink, RotateCcw, Link2, Move, MousePointer2 } from "lucide-react";
 import { Boxes as BoxPanel } from "./BoxPanel";
 import { Car } from "lucide-react";
 import { CarCatalog, CarPhoto, modelFor } from "./CarCatalog";
-import { inventory, boxedCars, collectionUsage } from "./boxes";
+import {
+  unpackDigitalDuo,
+  inventory,
+  boxedCars,
+  collectionUsage,
+} from "./boxes";
 import { CollectionUsage, usagePercent } from "./CollectionUsage";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -57,6 +72,11 @@ import {
 } from "lucide-react";
 import {
   family,
+  projectParts,
+  alternativeAccessory,
+  compatibleControl,
+  pitExtensionCount,
+  mountsOn,
   lines,
   hairpinAvailable,
   unitsPerStep,
@@ -71,7 +91,7 @@ import {
   digitalDemo,
   empty,
   initial,
-  measured,
+  readLocalData,
   schema,
   type Project,
   type Data,
@@ -86,7 +106,7 @@ const m = (n: number) =>
 function read() {
   try {
     return upgradeSaved(
-      schema.parse(JSON.parse(localStorage.getItem(key) || "null")),
+      readLocalData(JSON.parse(localStorage.getItem(key) || "null")),
     );
   } catch {
     return {
@@ -98,6 +118,9 @@ function read() {
     };
   }
 }
+const brandIcon =
+  document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.href;
+
 function App() {
   const [rowInput, setRowInput] = useState("4");
   const rows = Number(rowInput);
@@ -152,8 +175,17 @@ function App() {
     "tracks" | "cars" | "sets" | "addParts" | "addSets" | "addCars";
   const [collectionView, setView] = useState<CollectionView>("tracks");
   const loose = collectionView === "addParts";
+  const [useFilter, chooseUse] = useState("");
+  const [workTab, setWorkTab] = useState("");
+  function workshop(tab = "") {
+    assembly.cancel();
+    setWorkTab(tab);
+    open("Instalação");
+  }
+  const [stockUse, setStockUse] = useState("");
   const [stockSearch, setStockSearch] = useState("");
   function navigateCollection(next: CollectionView) {
+    setStockUse("");
     setStockSearch("");
     setView(next);
   }
@@ -171,15 +203,15 @@ function App() {
     [pan, move] = useState([0, 0]),
     [size, resize] = useState([900, 600]);
 
-  const [custom, setCustom] = useState(false);
   const [pending, pick] = useState<Part | null>(null);
   const [hover, hint] = useState<Part | null>(null);
   const canvas = useRef<SVGSVGElement>(null),
     drag = useRef<number[] | null>(null);
   const p = data.projects[data.active],
-    { parts, w, gap, scale: ratio } = family(p.line, p.profile);
+    { parts: raw, w, gap, scale: ratio } = family(p.line, p.profile);
+  const parts = projectParts(raw, p);
   const stock = inventory(p);
-  const kit = equipment(parts, stock);
+  const kit = equipment(parts, stock, p.legacy);
   const pendingModules = kit.required.filter(
     (id) => p.steps.length && !p.steps.some((s) => s.id === id),
   );
@@ -198,7 +230,7 @@ function App() {
   const free = assembly.track;
   const steps = free ? assembly.current.steps : p.steps,
     track = free ?? layout(p.line, steps, p.angle, p.profile),
-    { used, ends, stripes, needed, installed } = finishShoulders(
+    { used, ends, stripes, needed, installed, narrow } = finishShoulders(
       steps,
       parts,
       stock,
@@ -213,9 +245,33 @@ function App() {
     track.joined,
     free ? assembly.current.free : undefined,
   );
-  Object.assign(used, rails.used);
+  Object.assign(
+    used,
+    rails.used,
+    hardwareUsage(
+      p,
+      steps,
+      track.joined,
+      free ? assembly.current.free : undefined,
+    ),
+  );
+  const fullBounds = siteBounds(track, p.scene);
+  const conflicts = sceneConflicts(track, p.scene);
   const usage = collectionUsage(stock, used, p.extras);
   function exceedsRails(candidate: Step[], nodes?: Project["free"]) {
+    if (
+      limit &&
+      p.fittings &&
+      Object.entries(
+        hardwareUsage(
+          p,
+          candidate,
+          !nodes && layout(p.line, candidate, p.angle, p.profile).joined,
+          nodes,
+        ),
+      ).some(([id, n]) => n > Math.max(used[id] ?? 0, stock[id] ?? 0))
+    )
+      return true;
     if (!limit || !rails.supported || !candidate.some((s) => s.guardrail))
       return false;
     const plan = railPlan(
@@ -250,6 +306,7 @@ function App() {
   const visibleStock = parts
     .filter(
       (a) =>
+        (!stockUse || usageGroup(a) === stockUse) &&
         (loose || stock[a.id] > 0) &&
         (a.name + " #" + a.id)
           .toLowerCase()
@@ -297,6 +354,7 @@ function App() {
     (name + " 200" + id).toLowerCase().includes(search.trim().toLowerCase());
   const visible = parts.filter(
     (a) =>
+      (!useFilter || usageGroup(a) === useFilter) &&
       (cat === "Todas" || cat === a.category) &&
       (onlyRemaining
         ? (a.hairpin ? hairpinAvailable(remaining) : remaining(a.id)) > 0
@@ -304,7 +362,9 @@ function App() {
       matchesSearch(a.name, a.id),
   );
   const visibleExtras =
-    onlyRemaining && (cat === "Todas" || cat === "Inventário")
+    (!useFilter || useFilter === useGroups[3]) &&
+    onlyRemaining &&
+    (cat === "Todas" || cat === "Inventário")
       ? p.extras.filter((a) => a.q > 0 && matchesSearch(a.name, a.id))
       : [];
   const [W, H] = size;
@@ -312,11 +372,11 @@ function App() {
     free && assembly.frame
       ? assembly.frame
       : {
-          x: (track.left + track.right) / 2,
-          y: (track.top + track.bottom) / 2,
+          x: (fullBounds.left + fullBounds.right) / 2,
+          y: (fullBounds.top + fullBounds.bottom) / 2,
           unit: Math.max(
-            (track.width + w * 1.8) / W,
-            (track.height + w * 1.8) / H,
+            (fullBounds.width + w * 1.8) / W,
+            (fullBounds.height + w * 1.8) / H,
             free ? Math.max((w * 5) / W, (w * 3) / H) : 0.6,
           ),
         };
@@ -341,7 +401,6 @@ function App() {
     assembly.cancel();
 
     pick(null);
-    setCustom(false);
     open("");
 
     hint(null);
@@ -389,6 +448,7 @@ function App() {
     filter("");
     category("Todas");
     restrict(false);
+    chooseUse("");
     setOnlyRemaining(false);
   }
   function write(next: Project) {
@@ -444,9 +504,13 @@ function App() {
   }
   function prepare(s: Step[]) {
     if (!kit.control || !s.length) return s;
-    const n = s.filter((v) => v.id === "30352").length;
-    if (n > 1 || (!n && p.steps.some((v) => v.id === "30352"))) {
-      say(t("Mantenha uma única Control Unit #30352 na pista."));
+    const n = s.filter((v) => v.id === kit.central).length;
+    if (n > 1 || (!n && p.steps.some((v) => v.id === kit.central))) {
+      say(
+        p.legacy
+          ? t("Mantenha uma única Black Box #30344 na pista.")
+          : t("Mantenha uma única Control Unit #30352 na pista."),
+      );
       return null;
     }
     if (!p.steps.length)
@@ -479,11 +543,11 @@ function App() {
     b = { ...b, steps: prepared };
     if (b.steps.length > 250) return say(t("Limite de 250 peças por pista."));
     if (exceedsRails(b.steps, b.free))
-      return say(t("Faltam guard rails ou suportes."));
-    const before = counts(p.steps);
+      return say(t("Faltam guard rails, suportes ou fixadores."));
+    const before = counts(p.steps, p.line);
     if (
       limit &&
-      Object.entries(counts(b.steps)).some(
+      Object.entries(counts(b.steps, p.line)).some(
         ([id, q]) => q > Math.max(before[id] || 0, stock[id] || 0),
       )
     )
@@ -590,8 +654,10 @@ function App() {
         if (
           (v.dir !== p.steps[i].dir &&
             parts.some((a) => a.id === v.id && a.r)) ||
-          !!v.attachments?.includes("30341") !==
-            !!p.steps[i].attachments?.includes("30341")
+          !!v.attachments?.includes("30342") !==
+            !!p.steps[i].attachments?.includes("30342") ||
+          pitExtensionCount(v.attachments) !==
+            pitExtensionCount(p.steps[i].attachments)
         )
           nodes = nodes.map((n, k) => (k === i ? { ...n, next: null } : n));
       });
@@ -600,12 +666,13 @@ function App() {
     const prepared = prepare(s);
     if (!prepared) return;
     s = prepared;
-    if (exceedsRails(s)) return say(t("Faltam guard rails ou suportes."));
-    const before = counts(p.steps);
+    if (exceedsRails(s))
+      return say(t("Faltam guard rails, suportes ou fixadores."));
+    const before = counts(p.steps, p.line);
     if (s.length > 250) return say(t("Limite de 250 peças por pista."));
     if (
       limit &&
-      Object.entries(counts(s)).some(
+      Object.entries(counts(s, p.line)).some(
         ([id, q]) => q > Math.max(before[id] || 0, stock[id] || 0),
       )
     )
@@ -619,18 +686,68 @@ function App() {
     fit();
   }
   function updateStep(index: number, patch: Partial<Step>) {
+    const current = p.steps[index];
+    if (
+      !p.free &&
+      track.joined &&
+      current.id === "30344" &&
+      patch.attachments
+    ) {
+      const before = current.attachments?.includes("30342") ?? false;
+      const after = patch.attachments.includes("30342");
+      if (before !== after) {
+        const next = p.steps[index + 1];
+        const s: Step[] = [...p.steps];
+        s[index] = { ...current, ...patch };
+        if (before) {
+          s.splice(index + 1, 0, {
+            id: "20509",
+            dir: 1,
+            elevated: current.elevated,
+          });
+          return change(s);
+        }
+        if (
+          next?.id === "20509" &&
+          !next.attachments?.length &&
+          !next.heightMM &&
+          !next.support &&
+          !next.cable &&
+          !next.guardrail &&
+          !!next.elevated === !!current.elevated
+        ) {
+          s.splice(index + 1, 1);
+          return change(s);
+        }
+      }
+    }
     change(p.steps.map((s, i) => (i === index ? { ...s, ...patch } : s)));
   }
   function insert(a: Part, index: number, remove = 0) {
     const s: Step[] = [...p.steps];
     s.splice(index, remove, {
       id: a.id,
+      spanMM: a.measuredSpan,
+      ...(a.bridge ? { elevated: true } : {}),
       dir: a.turn ?? (a.r && left ? -1 : 1),
     });
     change(s);
     if (innerWidth <= 760) sidebar(false);
   }
   function add(a: Part) {
+    if (a.requiresMeasurement) return workshop("Sistema");
+    if (a.id === "10102" && p.line !== "Evolution") {
+      showCollection();
+      if (p.stock["10102"]) {
+        navigateCollection("addParts");
+        setStockSearch("10102");
+      } else navigateCollection("addSets");
+      return;
+    }
+    if (!compatibleControl(a.id, p.legacy)) return workshop("Sistema");
+    if (!a.l && !a.r && !a.mount && siteTab(a.id))
+      return workshop(siteTab(a.id));
+
     if (a.mount) {
       pick(a);
       open("Conectar acessório");
@@ -663,6 +780,10 @@ function App() {
       if (innerWidth <= 760) sidebar(false);
       return;
     }
+    if (a.measuredSpan && track.joined && a.l % 345)
+      return say(
+        t("Abra a pista para inserir uma peça de comprimento personalizado."),
+      );
     if (a.group && a.l && track.joined) {
       pick(a);
       open("Substituir trecho");
@@ -727,7 +848,11 @@ function App() {
               {a.name}
               <small>
                 #{a.id}{" "}
-                {a.mount ? "· #" + a.mount : !a.l && !a.r ? t("· Estoque") : ""}
+                {a.mount
+                  ? "· #" + a.mount
+                  : !a.l && !a.r
+                    ? t(usageGroup(a))
+                    : ""}
               </small>
             </span>
             <b>
@@ -746,7 +871,11 @@ function App() {
     (v) => (v.p.exit || v.p.fixed) && (!free || free.active?.ids.includes(v.i)),
   );
   const mounts = track.pieces
-    .filter((v) => v.p.id === pending?.mount)
+    .filter(
+      (v) =>
+        pending &&
+        mountsOn(pending, v.p.id, steps[v.i].elevated || !!steps[v.i].heightMM),
+    )
     .sort((a, b) => Number(b.i === sel) - Number(a.i === sel));
   const spans = pending
     ? track.pieces.filter((v) => replaceSpan(steps, v.i, pending) > 0)
@@ -782,7 +911,7 @@ function App() {
   const running: Record<string, number> = {};
   const short = steps.map((step) => {
     let exceeds = false;
-    for (const [id, n] of Object.entries(counts([step]))) {
+    for (const [id, n] of Object.entries(counts([step], p.line))) {
       running[id] = (running[id] || 0) + n;
       if (running[id] > (stock[id] || 0)) exceeds = true;
     }
@@ -798,6 +927,7 @@ function App() {
     <>
       <header>
         <div className="brand">
+          <img src={brandIcon} alt="" />
           TRACK<span>BUILDER</span>
         </div>
         <button className="line" onClick={() => open("Projetos")}>
@@ -1080,6 +1210,19 @@ function App() {
                           onChange={(e) => setStockSearch(e.target.value)}
                         />
                       </label>
+                      <select
+                        className="useFilter"
+                        aria-label={t("Tipo de uso")}
+                        value={stockUse}
+                        onChange={(e) => setStockUse(e.target.value)}
+                      >
+                        <option value="">{t("Todos os tipos de uso")}</option>
+                        {useGroups.map((g) => (
+                          <option key={g} value={g}>
+                            {t(g)}
+                          </option>
+                        ))}
+                      </select>
                       {!loose &&
                         !Object.values(stock).some(Boolean) &&
                         !p.extras.length && (
@@ -1118,12 +1261,20 @@ function App() {
                                   {a.l
                                     ? a.turn
                                       ? t("Reta + curva 1/60°")
-                                      : a.l + " mm"
+                                      : a.l.toLocaleString(locale) + " mm"
                                     : a.r
                                       ? t("Raio médio") + " " + a.r + " mm"
                                       : a.mount
                                         ? t("Conectar a #") + a.mount
-                                        : t("Somente inventário")}
+                                        : ""}
+                                  <em
+                                    className={
+                                      "useBadge u" +
+                                      useGroups.indexOf(usageGroup(a))
+                                    }
+                                  >
+                                    {t(usageGroup(a))}
+                                  </em>
                                   {loose &&
                                     (stock[a.id] || 0) >
                                       (p.stock[a.id] || 0) && (
@@ -1145,18 +1296,40 @@ function App() {
                             </div>
                           </div>
                         ))}
-                        {!parts.some((a) => a.r) && p.line !== "HYBRID" && (
-                          <button onClick={() => open("Medidas da pista")}>
-                            {t("Cadastrar geometria de dois trilhos")}
-                          </button>
-                        )}
-                        {p.line === "HYBRID" && (
-                          <p>
-                            {t(
-                              "Módulos sem ranhuras. Apenas inventário nesta versão.",
-                            )}
-                          </p>
-                        )}
+                        {p.line !== "Evolution" &&
+                          p.stock["10102"] > 0 &&
+                          visibleStock.some((a) => a.id === "10102") && (
+                            <details className="duoConfirm">
+                              <summary>
+                                {t("Identificar o conjunto #10102")}
+                              </summary>
+                              <p>
+                                {t(
+                                  "Converta uma unidade avulsa apenas se for o kit Digital Duo, não a conexão analógica antiga. Confira o conteúdo físico.",
+                                )}
+                              </p>
+                              <p>
+                                2 × #10111 · #10112 · #10113 · #30360 ·{" "}
+                                {t("Compensador de borda")}
+                              </p>
+                              <p>
+                                {t(
+                                  "Registre as ponteiras separadamente. A caixa ficará em Conjuntos.",
+                                )}
+                              </p>
+                              <button
+                                onClick={() => {
+                                  const patch = unpackDigitalDuo(p);
+                                  if (patch) {
+                                    edit(patch);
+                                    say(t("Conjunto Digital Duo adicionado."));
+                                  }
+                                }}
+                              >
+                                {t("Confirmar e converter uma unidade")}
+                              </button>
+                            </details>
+                          )}
                         {(loose || p.extras.length > 0) && (
                           <h3>{t("Outras peças e acessórios")}</h3>
                         )}
@@ -1243,6 +1416,22 @@ function App() {
                     onChange={(e) => filter(e.target.value)}
                   />
                 </label>
+                <select
+                  className="useFilter"
+                  aria-label={t("Tipo de uso")}
+                  value={useFilter}
+                  onChange={(e) => {
+                    chooseUse(e.target.value);
+                    category("Todas");
+                  }}
+                >
+                  <option value="">{t("Todos os tipos de uso")}</option>
+                  {useGroups.map((g) => (
+                    <option key={g} value={g}>
+                      {t(g)}
+                    </option>
+                  ))}
+                </select>
                 <div className="tabs">
                   {categories.map((c) => (
                     <button
@@ -1277,7 +1466,7 @@ function App() {
                       : remaining(a.id);
                     const incomplete = a.hairpin
                       ? (limit || onlyRemaining) && !available
-                      : onlyRemaining && available < unitsPerStep(a.id);
+                      : onlyRemaining && available < unitsPerStep(a.id, p.line);
                     const chicane = a.fixed === "narrow";
                     return (
                       <button
@@ -1287,6 +1476,7 @@ function App() {
                         draggable={
                           !incomplete &&
                           (!!free || !track.joined) &&
+                          compatibleControl(a.id, p.legacy) &&
                           !!(a.l || a.r)
                         }
                         onDragStart={(e) => {
@@ -1311,15 +1501,21 @@ function App() {
                               : t(
                                   "Inserir as 17 peças do Hairpin R1 · distâncias estimadas",
                                 )
-                            : incomplete
+                            : incomplete && !chicane
                               ? t(
-                                  "São necessárias duas metades para montar a chicane",
+                                  "Estoque insuficiente. Desative “Só minha coleção”.",
                                 )
-                              : a.l || a.r
-                                ? t("Encaixar na sequência")
-                                : a.mount
-                                  ? t("Conectar a #") + a.mount
-                                  : t("Somente inventário")
+                              : incomplete
+                                ? t(
+                                    "São necessárias duas metades para montar a chicane",
+                                  )
+                                : a.l || a.r
+                                  ? t("Encaixar na sequência")
+                                  : a.mount
+                                    ? t("Conectar a #") + a.mount
+                                    : siteTab(a.id)
+                                      ? t("Instalação")
+                                      : t(usageGroup(a))
                         }
                       >
                         {partImage(a)}
@@ -1331,7 +1527,10 @@ function App() {
                               : a.name}
                         </b>
                         <small>
-                          #{a.id}{" "}
+                          #{a.id} {(a.banked || a.bridge) && "≈ "}
+                          {a.units && a.units > 1 ? "× " + a.units : ""}
+                          {a.id === "20603" && " · 2 + 2 + 2 ≈"}
+                          {a.id === "30358" && "+ #30359"}
                           {a.hairpin
                             ? t("· 17 peças")
                             : chicane
@@ -1340,9 +1539,14 @@ function App() {
                                 : t("· usa 2 metades")
                               : a.mount
                                 ? "· #" + a.mount
-                                : !a.l && !a.r
-                                  ? t("· Estoque")
-                                  : ""}
+                                : ""}
+                          <em
+                            className={
+                              "useBadge u" + useGroups.indexOf(usageGroup(a))
+                            }
+                          >
+                            {t(usageGroup(a))}
+                          </em>
                         </small>
                         {a.hairpin ? (
                           <span className="remainingQty">
@@ -1462,6 +1666,13 @@ function App() {
                 onClick={() => toggle(!grid)}
               >
                 <Grid2x2 />
+              </button>
+              <button
+                title={t("Instalação")}
+                aria-label={t("Instalação")}
+                onClick={() => workshop()}
+              >
+                <Wrench />
               </button>
               <button title={t("Limpar pista")} onClick={() => change([])}>
                 <Trash2 />
@@ -1609,14 +1820,19 @@ function App() {
                         missing={short[i] || rails.short.has(i)}
                       />
                       <title>
-                        {a.hairpin
-                          ? t("Hairpin R1 · 17 peças · medidas estimadas")
-                          : a.name}{" "}
+                        {a.banked
+                          ? t(
+                              "Curvas inclinadas em projeção plana. Confira as retas de transição e os suportes antes da montagem.",
+                            )
+                          : a.hairpin
+                            ? t("Hairpin R1 · 17 peças · medidas estimadas")
+                            : a.name}{" "}
                         #{a.id}
                       </title>
                     </g>
                   );
                 })}
+              <SiteLayer scene={p.scene} steps={steps} track={track} />
               {steps.length > 0 && (
                 <g transform={transform(track.start)} pointerEvents="none">
                   <Start w={w} />
@@ -1863,7 +2079,9 @@ function App() {
                       i === sel ? { ...s, guardrail } : s,
                     );
                     if (guardrail && exceedsRails(candidate, p.free))
-                      return say(t("Faltam guard rails ou suportes."));
+                      return say(
+                        t("Faltam guard rails, suportes ou fixadores."),
+                      );
                     edit({ steps: candidate });
                     select(sel);
                   }}
@@ -1874,6 +2092,7 @@ function App() {
                   <option value="both">{t("Guard rail nos dois lados")}</option>
                 </select>
                 <button
+                  disabled={selected.attachments?.includes("71590")}
                   aria-pressed={!!selected.elevated}
                   title={t("Passagem elevada · altura simbólica")}
                   onClick={() =>
@@ -1967,7 +2186,8 @@ function App() {
                     <Boxes />
                   </button>
                 ) : null}
-                {(current?.r && !current.turn) ||
+                {current?.fixed === "chicane" ||
+                (current?.r && !current.turn) ||
                 selected.attachments?.some(
                   (id) => parts.find((a) => a.id === id)?.tag === "STR",
                 ) ? (
@@ -2056,10 +2276,14 @@ function App() {
               ],
               [
                 t("Dimensões"),
-                (track.pieces.some((v) => v.p.hairpin) ? "≈ " : "") +
-                  m(track.width) +
+                (track.pieces.some(
+                  (v) => v.p.hairpin || v.p.banked || v.p.bridge,
+                )
+                  ? "≈ "
+                  : "") +
+                  m(fullBounds.width) +
                   " × " +
-                  m(track.height),
+                  m(fullBounds.height),
               ],
             ].map(([a, b]) => (
               <div key={a}>
@@ -2081,7 +2305,10 @@ function App() {
                 )}
                 {needed > 0 && (
                   <span className="usagePercent">
-                    {t("Ponteiras #20598")} · {installed}/{needed}
+                    {narrow
+                      ? t("Ponteiras #20598 / #20599")
+                      : t("Ponteiras #20598")}{" "}
+                    · {installed}/{needed}
                   </span>
                 )}
                 {usage.total > 0 && (
@@ -2094,16 +2321,31 @@ function App() {
                 {absent} {t("faltam")}
               </strong>
             </button>
-            <div className={"badge " + (track.closed ? "ok" : "")}>
-              {track.closed ? <CheckCircle2 /> : <TriangleAlert />}
-              {status}
+            <div
+              className={
+                "badge " + (track.closed && !conflicts.size ? "ok" : "")
+              }
+            >
+              {track.closed && !conflicts.size ? (
+                <CheckCircle2 />
+              ) : (
+                <TriangleAlert />
+              )}
+              {conflicts.size ? t("Sobreposição no cenário") : status}
             </div>
           </footer>
         </section>
       </main>
       {modal && (
         <div
-          className={"overlay " + (planning ? "planning" : "")}
+          className={
+            "overlay " +
+            (planning
+              ? "planning"
+              : modal === "Instalação"
+                ? "workOverlay"
+                : "")
+          }
           onClick={close}
         >
           <article key={modal} onClick={(e) => e.stopPropagation()}>
@@ -2113,6 +2355,19 @@ function App() {
                 <X />
               </button>
             </h2>
+            {modal === "Instalação" && (
+              <Workshop
+                project={p}
+                limited={limit}
+                selected={sel}
+                start={workTab}
+                apply={(next) => {
+                  edit(next);
+                  close();
+                  fit();
+                }}
+              />
+            )}
             {modal === "4 trilhos · Retas e curvas" && (
               <form
                 className="expansionLength"
@@ -2261,7 +2516,7 @@ function App() {
                     <div className="row">
                       #30350 + #30351
                       <b>
-                        {Object.entries(counts([draftStep]))
+                        {Object.entries(counts([draftStep], p.line))
                           .filter(([id]) => id.startsWith("205"))
                           .map(([id, n]) => n + " × #" + id)
                           .join(" · ")}
@@ -2352,9 +2607,34 @@ function App() {
                 <p>
                   {pending.name} · #{pending.id}
                   {t(". Selecione o módulo #")}
-                  {pending.mount} {t("para conectar ou remover.")}
+                  {[pending.mount, ...(pending.otherMounts ?? [])].join(
+                    " / #",
+                  )}{" "}
+                  {t("para conectar ou remover.")}
                 </p>
-                {pending.id === "30341" && (
+                {pending.id === "26715" && (
+                  <p role="alert">
+                    {t(
+                      "A ficha #20518 indica #26715, mas a ficha do transformador cita #20515. Confirme a versão com a Carrera antes de ligar.",
+                    )}
+                  </p>
+                )}
+                {(pending.id === "ajuste-30021" ||
+                  pending.id === "borda-10109") && (
+                  <p>
+                    {t(
+                      "O compensador é contabilizado na Adapter Unit. O contorno lateral é esquemático.",
+                    )}
+                  </p>
+                )}
+                {pending.id === "30342" && (
+                  <p>
+                    {t(
+                      "Use uma reta padrão antes da central. O contador acrescenta 345 mm.",
+                    )}
+                  </p>
+                )}
+                {pitExtensionCount([pending.id]) > 0 && (
                   <p>
                     {t(
                       "A extensão usa também uma reta #20509 e aumenta o comprimento em 345 mm. Reajuste o lado oposto para fechar a pista.",
@@ -2372,13 +2652,20 @@ function App() {
                   <button
                     key={v.i}
                     className="row"
-                    onClick={() =>
-                      updateStep(v.i, {
+                    onClick={() => {
+                      const other = alternativeAccessory(pending.id);
+                      if (other && v.attachments.includes(other))
+                        return say(
+                          t("Remova primeiro o acessório alternativo.") +
+                            " #" +
+                            other,
+                        );
+                      return updateStep(v.i, {
                         attachments: v.attachments.includes(pending.id)
                           ? v.attachments.filter((id) => id !== pending.id)
                           : [...v.attachments, pending.id],
-                      })
-                    }
+                      });
+                    }}
                   >
                     {v.p.name} {t("· posição")} {v.i + 1}{" "}
                     {sel === v.i ? t("· selecionada") : ""}
@@ -2415,7 +2702,7 @@ function App() {
                     "O trilho 1 começa à esquerda no sentido das setas. Dourado indica desvio disponível e verde indica desvio ativado. A troca só afeta quem chega pelo lado compatível.",
                   )}
                 </p>
-                {["Evolution", "Exclusiv"].includes(p.line) &&
+                {p.line === "Evolution" &&
                   specials.filter((v) => v.p.fixed === "cross").length % 2 ===
                     1 && (
                     <p role="alert">
@@ -2554,6 +2841,10 @@ function App() {
               )}
             {modal === "Projetos" && (
               <>
+                <button onClick={() => workshop()}>
+                  <Wrench />
+                  {t("Instalação")}
+                </button>
                 <section className="settings">
                   <strong>{t("Configurações")}</strong>
                   <label>
@@ -2623,8 +2914,8 @@ function App() {
                   onSubmit={(e) => {
                     e.preventDefault();
                     const f = new FormData(e.currentTarget),
-                      line = String(f.get(custom ? "custom" : "line")).trim();
-                    if (line)
+                      line = String(f.get("line")).trim();
+                    if (lines.includes(line))
                       reset({
                         ...data,
                         active: data.projects.length,
@@ -2644,21 +2935,11 @@ function App() {
                     name="line"
                     aria-label={t("Linha Carrera")}
                     defaultValue={lines.includes(p.line) ? p.line : lines[0]}
-                    onChange={(e) => setCustom(!e.target.value)}
                   >
                     {lines.map((l) => (
                       <option key={l}>{l}</option>
                     ))}
-                    <option value="">{t("Outra linha")}</option>
                   </select>
-                  {custom && (
-                    <input
-                      name="custom"
-                      placeholder={t("Linha")}
-                      maxLength={80}
-                      required
-                    />
-                  )}
                   <button className="primary">{t("Criar")}</button>
                 </form>
                 <button
@@ -2671,6 +2952,8 @@ function App() {
                         {
                           ...p,
                           name: t("Novo circuito"),
+                          scene: undefined,
+                          bindings: undefined,
                           steps: [],
                           free: p.free ? [] : undefined,
                           angle: 0,
@@ -2716,63 +2999,6 @@ function App() {
                     }}
                   />
                 </label>
-              </>
-            )}
-            {modal === "Medidas da pista" && (
-              <>
-                <p>
-                  {t(
-                    "Use medidas da sua coleção em milímetros. Informe códigos numéricos distintos e um ângulo que divida 180°. As duas peças serão a biblioteca deste projeto.",
-                  )}
-                </p>
-                <form
-                  className="measure"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const f = new FormData(e.currentTarget);
-                    const result = measured.safeParse({
-                      straight: f.get("straight"),
-                      curve: f.get("curve"),
-                      ...Object.fromEntries(
-                        ["l", "w", "gap", "angle", "r"].map((k) => [
-                          k,
-                          Number(f.get(k)),
-                        ]),
-                      ),
-                    });
-                    if (!result.success)
-                      return say(
-                        t(
-                          "Confira códigos, largura, espaçamento, raio e ângulo.",
-                        ),
-                      );
-                    edit({ profile: result.data });
-                    close();
-                    filter("");
-                    category("Todas");
-                  }}
-                >
-                  {[
-                    ["straight", t("Código da reta")],
-                    ["curve", t("Código da curva")],
-                    ["l", t("Comprimento da reta")],
-                    ["w", t("Largura da pista")],
-                    ["gap", t("Distância entre centros das ranhuras")],
-                    ["r", t("Raio até o centro da pista")],
-                    ["angle", t("Ângulo em graus")],
-                  ].map(([k, label]) => (
-                    <label key={k}>
-                      {label}
-                      <input
-                        name={k}
-                        required
-                        type={k.length >= 5 ? "text" : "number"}
-                        step="any"
-                      />
-                    </label>
-                  ))}
-                  <button className="primary">{t("Salvar medidas")}</button>
-                </form>
               </>
             )}
             {modal === "Peças utilizadas" && (

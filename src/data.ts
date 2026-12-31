@@ -1,7 +1,13 @@
 import { boxes } from "./boxes";
 import { validBoard } from "./free";
 import { z } from "zod";
-import { family, large, small } from "./catalog";
+import {
+  alternativeAccessory,
+  family,
+  lines,
+  mountsOn,
+  compatibleControl,
+} from "./catalog";
 import { assemblyPart, circuit } from "./engine";
 const label = z.string().trim().min(1).max(80);
 const qty = z.number().int().min(0).max(9999);
@@ -25,6 +31,42 @@ export const measured = z
   );
 const project = z
   .object({
+    legacy: z.boolean().optional(),
+    wirelessMM: z
+      .partialRecord(z.enum(["10102", "end-10118"]), dimension)
+      .optional(),
+    bridgeMM: z.number().finite().positive().max(10000).optional(),
+    scene: z
+      .array(
+        z.object({
+          id: z.enum(["21143", "21144", "21145"]),
+          x: z.number().finite().min(-1e6).max(1e6),
+          y: z.number().finite().min(-1e6).max(1e6),
+          angle: z.number().finite().min(-360).max(360),
+          people: qty,
+          opening: z.number().min(0).lt(550).optional(),
+        }),
+      )
+      .max(100)
+      .optional(),
+    bindings: z
+      .array(
+        z.object({
+          car: label.max(120),
+          code: label.optional(),
+          controller: z.enum(["10111", "10121"]).optional(),
+          battery: z.boolean().optional(),
+          decoder: z.enum(["26732", "26743"]).optional(),
+        }),
+      )
+      .max(250)
+      .optional(),
+    fittings: z
+      .partialRecord(
+        z.enum(["85204", "85209", "85245", "trava-10109"]),
+        z.number().int().min(0).max(99),
+      )
+      .optional(),
     equipmentUpdated: z.boolean().optional(),
     profile: measured.optional(),
     boxes: z.record(z.string(), qty).optional(),
@@ -50,14 +92,7 @@ const project = z
       .optional(),
     line: label,
     name: label,
-    stock: z.record(
-      z
-        .string()
-        .regex(
-          /^(?:\d+|ponte-30130|ajuste-30021|terminal-85219|conector-85219|trava-10109|(?:reta|saida|terminal)-20602|(?:reta|borda|interna)-20613)$/,
-        ),
-      qty,
-    ),
+    stock: z.record(z.string().regex(/^[a-z0-9-]+$/), qty),
     extras: z.array(z.object({ name: label, id: label, q: qty })),
     cars: z
       .array(
@@ -72,6 +107,12 @@ const project = z
       .array(
         z.object({
           id: z.string(),
+          spanMM: z.number().finite().positive().max(10000).optional(),
+          heightMM: z.number().finite().min(0).max(5000).optional(),
+          cable: z.enum(["20584", "20585"]).optional(),
+          support: z
+            .enum(["short-85201", "long-85201", "85202", "85203"])
+            .optional(),
           fourSpan: z.number().int().min(0).max(123).optional(),
           fourBends: z
             .array(
@@ -87,7 +128,7 @@ const project = z
           guardrail: z.enum(["left", "right", "both"]).optional(),
           elevated: z.boolean().optional(),
           divert: z.boolean().optional(),
-          attachments: z.array(z.string()).max(5).optional(),
+          attachments: z.array(z.string()).max(16).optional(),
           dir: z.union([z.literal(-1), z.literal(1)]),
         }),
       )
@@ -96,7 +137,53 @@ const project = z
   })
   .refine(
     (p) =>
-      (!p.profile || ![...large, ...small, "HYBRID"].includes(p.line)) &&
+      lines.includes(p.line) &&
+      !p.profile &&
+      (!p.legacy || p.line !== "Evolution") &&
+      (!p.bridgeMM || p.line !== "Evolution") &&
+      (!p.wirelessMM || p.line === "Evolution") &&
+      (!p.scene ||
+        p.scene.every(
+          (o) =>
+            family(p.line).parts.some((a) => a.id === o.id) &&
+            (!o.people || (o.id === "21143" && p.line === "Digital 124")) &&
+            (!o.opening || o.id === "21145"),
+        )) &&
+      (!p.bindings ||
+        p.bindings.every(
+          (b) =>
+            p.line !== "Evolution" &&
+            (!b.decoder || p.line === "Digital 132") &&
+            (!b.battery || b.controller === "10111"),
+        )) &&
+      Object.keys(p.fittings ?? {}).every((id) =>
+        family(p.line).parts.some((a) => a.id === id),
+      ) &&
+      p.steps.every(
+        (s) =>
+          compatibleControl(s.id, p.legacy) &&
+          (s.id === "10102" || s.id === "end-10118"
+            ? p.line === "Evolution" &&
+              !!s.spanMM &&
+              p.wirelessMM?.[s.id] === s.spanMM
+            : s.id === "ponte-30130"
+              ? p.bridgeMM === s.spanMM
+              : !s.spanMM) &&
+          (s.support !== "85202" ||
+            family(p.line).parts.some((a) => a.id === s.id && a.banked)) &&
+          (!s.support ||
+            family(p.line).parts.some((a) => a.id === s.support)) &&
+          (!s.heightMM || !s.attachments?.includes("71590")) &&
+          s.attachments?.every(
+            (id) =>
+              compatibleControl(id, p.legacy) &&
+              !s.attachments?.includes(alternativeAccessory(id) ?? ""),
+          ) !== false,
+      ) &&
+      Object.keys(p.stock).every(
+        (id) =>
+          /^\d+$/.test(id) || family(p.line).parts.some((a) => a.id === id),
+      ) &&
       Object.keys(p.boxes ?? {}).every((id) =>
         boxes.some((b) => b.id === id && b.lines.includes(p.line)),
       ) &&
@@ -123,7 +210,7 @@ const project = z
               (new Set(s.attachments).size === s.attachments.length &&
                 s.attachments.every((id) =>
                   family(p.line, p.profile).parts.some(
-                    (m) => m.id === id && m.mount === s.id,
+                    (m) => m.id === id && mountsOn(m, s.id, s.elevated),
                   ),
                 ))),
         ),
@@ -144,6 +231,18 @@ export const schema = z
     projects: z.array(project).min(1),
   })
   .refine((v) => !!v.projects[v.active]);
+export function readLocalData(value: unknown) {
+  const saved = z
+    .object({
+      version: z.literal(1),
+      active: z.number().int().nonnegative(),
+      projects: z.array(z.object({ line: label }).passthrough()),
+    })
+    .parse(value);
+  const projects = saved.projects.filter((p) => lines.includes(p.line));
+  const active = Math.max(0, projects.indexOf(saved.projects[saved.active]));
+  return schema.parse({ ...saved, projects, active });
+}
 export type Data = z.infer<typeof schema>;
 export type Project = Data["projects"][number];
 export const empty = (line: string, name: string): Project => ({

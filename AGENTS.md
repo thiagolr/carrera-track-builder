@@ -19,7 +19,7 @@ Build a bilingual web app for planning Carrera slot car circuits. Users can reco
 
 ## Carrera catalog
 
-- Support every Carrera line and allow line selection for each collection. Start with Digital 132. Never assume compatibility across lines, scales or electrical systems. Keep lines without verified geometry available for inventory.
+- Support only Digital 132, Digital 124 and Evolution. Default to Digital 132. Never assume compatibility across lines, scales or electrical systems.
 - Use stable internal IDs. Store manufacturer codes as strings with leading zeros, names, families, scales, categories, variants, compatibilities and sources. Distinguish package codes from individual physical parts.
 - Cover straights, curves of different radii and angles, junctions, adapters, lane changers, crossings, switches, pit lanes, control units and accessories. Support accessories without lanes and record attachment points where applicable.
 - Verify codes and dimensions against manufacturer documentation, technical drawings or attributed measurements. Record provenance and confidence. Never invent codes, measurements or connections. Keep incomplete items in inventory and identify what prevents snapping or measurement.
@@ -82,7 +82,7 @@ Build a bilingual web app for planning Carrera slot car circuits. Users can reco
 
 ## Digital equipment
 
-- Include a Control Unit (#30352) in each new Digital 132 or Digital 124 layout. Respect stock in limited mode.
+- Include a Control Unit (#30352) by default in each new Digital 132 or Digital 124 layout. Allow an explicit switch to the legacy Black Box (#30344) and keep its equipment separate. Respect stock in limited mode.
 - Automatically attach available accessories according to catalog mounts. Use an available Adapter Unit for Position Tower, Driver Display and Start Light.
 - When opening saved digital layouts or importing legacy backups, install compatible equipment, prioritizing equivalent straights. Preserve closed circuits, connections, elevations and existing accessories. Warn when space is insufficient.
 

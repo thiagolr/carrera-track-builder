@@ -80,7 +80,7 @@ it("rejects flat substitutes for figure eights and layouts beyond table bounds",
   ).toEqual([]);
   expect(solve({ width: 300, depth: 300 })).toEqual([]);
 });
-it.each(["Digital 132", "GO!!!"])(
+it.each(["Digital 132", "Evolution"])(
   "selects only elevated figure eights for %s",
   (line) => {
     const plans = solve({ line, style: "eight", seed: 34 });
@@ -137,7 +137,7 @@ it("skips the loose half and uses one digital crossing", () => {
   const plans = solve(opts);
   expect(plans.some((p) => counts(p.steps)["20517"] === 1)).toBe(true);
   expect(plans.every((p) => !counts(p.steps)["20516"])).toBe(true);
-  for (const line of ["Evolution", "Exclusiv"]) {
+  for (const line of ["Evolution"]) {
     const analog = solve({ ...opts, line, stock: { ...stock, "20517": 3 } });
     expect(analog.some((p) => counts(p.steps)["20517"] === 2)).toBe(true);
     expect(analog.every((p) => (counts(p.steps)["20517"] || 0) % 2 === 0)).toBe(
@@ -351,13 +351,13 @@ it("accepts a required border included in the hairpin kit", () => {
   expect(plans.length).toBeGreaterThan(0);
   for (const p of plans) expect(counts(p.steps)).toEqual(stock);
 });
-it("sizes the pit lane when the extension is required", () => {
-  const stock = { 30352: 1, 30356: 1, 30341: 1, 20509: 4, 20571: 6 };
+it.each(["30341", "30368"])("sizes the pit lane when #%s is required", (id) => {
+  const stock = { 30352: 1, 30356: 1, [id]: 1, 20509: 4, 20571: 6 };
   const plans = solve({
     stock,
     limit: true,
     style: "flat",
-    required: ["30341"],
+    required: [id],
   });
   expect(plans.length).toBeGreaterThan(0);
   for (const p of plans) expect(counts(p.steps)).toEqual(stock);

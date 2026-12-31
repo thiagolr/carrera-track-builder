@@ -1,29 +1,22 @@
-export const large = ["Digital 132", "Digital 124", "Evolution", "Exclusiv"];
-export const small = ["GO!!!", "GO!!! Plus", "Digital 143"];
-export const lines = [
-  ...large,
-  ...small,
-  "FIRST",
-  "HYBRID",
-  "Profi",
-  "Universal 132",
-  "Carrera 124",
-  "Servo 140",
-  "Servo 160",
-  "Servo 132",
-  "Carrera 160",
-];
+import geometry from "./planningGeometry.json";
+import digitalAccessories from "./digitalAccessories.json";
+import evolutionProducts from "./evolution.json";
+export const lines = ["Digital 132", "Digital 124", "Evolution"];
 export const reference =
   "https://backend.carrera-toys.com/api/cms/download/333684";
 const book =
   "https://www.slotcar-union.com/img/cms/gallery/catalogues/Anciens/CARRERA%20Catalog%202009-2010.pdf#page=32";
-const go =
-  "https://www.carreraclub.com/fileadmin/user_upload/downloads/Carrera_Catalogue_US_2012.pdf#page=122";
 export type FourBend = { after: number; pair: number; dir: number };
 type Options = {
   fourPath?: { l: number; r: number }[];
   hairpin?: boolean;
-  fixed?: "cross" | "narrow";
+  banked?: boolean;
+  bridge?: boolean;
+  measuredSpan?: number;
+  requiresMeasurement?: boolean;
+  units?: number;
+  fixed?: "cross" | "narrow" | "chicane";
+  otherMounts?: string[];
   edge?: number;
   exit?: "both" | "left" | "right" | "pit" | "four";
   turn?: 1 | -1;
@@ -55,7 +48,14 @@ export const extension26956Source =
   "https://www.crazy4slot.it/carrera/estensione-set-3-carrera-26956";
 const trackGuide =
   "https://slotnerd.de/wp-content/uploads/2016/01/Carrera_Katalog_2016_D_DS_Ansicht_final.pdf#page=57";
-export const unitsPerStep = (id: string) => (id === "20516" ? 2 : 1);
+export const unitsPerStep = (id: string, line?: string) =>
+  id === "20604"
+    ? 3
+    : id === "20516"
+      ? 2
+      : id === "20597" || (id === "20587" && line === "Evolution")
+        ? 4
+        : 1;
 export const pitShoulderSource =
   "https://www.carrera-revell-toys.com/carrera/product/20020602-outside-shoulder-for-pit-stop-lane-4";
 export const hairpinSource =
@@ -71,9 +71,15 @@ export const hairpinItems = {
   20598: 4,
 };
 export function availableUnits(p: Part, stock: Record<string, number>) {
+  if (p.id === "20603")
+    return Math.floor(
+      Math.min(...Object.keys(bottleneckSet).map((id) => stock[id] ?? 0)) / 2,
+    );
+  if (p.id === "30358")
+    return Math.min(stock["30358"] ?? 0, stock["30359"] ?? 0);
   return p.hairpin
     ? hairpinAvailable((id) => stock[id] ?? 0)
-    : Math.floor((stock[p.id] ?? 0) / unitsPerStep(p.id));
+    : Math.floor((stock[p.id] ?? 0) / (p.units ?? unitsPerStep(p.id)));
 }
 export function hairpinAvailable(balance: (id: string) => number) {
   return Math.min(
@@ -130,7 +136,7 @@ const digital = [
     ["10112", "WIRELESS+ Receiver"],
     ["10113", "WIRELESS+ Dual Charging Station"],
     ["bateria-10109", "WIRELESS+ Controller LiPo Battery"],
-    ["borda-10109", "WIRELESS+ Shoulder End"],
+    ["borda-10109", "WIRELESS+ Shoulder Spacer"],
     ["trava-10109", "Track Locking Clip"],
   ].map(([id, name]) =>
     part(
@@ -155,11 +161,11 @@ const digital = [
   part(
     "ponte-30130",
     "Overpass · 2 Pieces",
+    3 * 345,
     0,
     0,
-    0,
-    "https://slotcardatenbank.de/set/30130_937.html",
-    { group: "Inventário" },
+    "https://www.myracer.de/EVOLUTION/EVO-Schienen/EVO-Gerade-Schienen/Carrera-UeBERFAHRT-4-teilig%3A%3A693.html",
+    { group: "Especiais", bridge: true, tag: "30130" },
   ),
   part(
     "ajuste-30021",
@@ -377,8 +383,6 @@ digital.push(
 );
 export const guardrailSource =
   "https://www.carreraslots.com/slot-car/85219.html";
-export const supportSource =
-  "https://www.menzels-lokschuppen.de/carrera-61642-go-143-3d-stuetzensystem";
 big.push(
   part("85509", "Guardrail Roll 20 m", 0, 0, 0, rollSource, {
     group: "Inventário",
@@ -393,20 +397,239 @@ big.push(
     group: "Inventário",
   }),
 );
-const compact = [
-  part("61602", "Standard Straight", 342, 0, 0, go),
-  part("61603", "Curve 1/90°", 0, 171, 90, go),
-  part("61611", "Curve 1/45°", 0, 171, 45, go),
-  part("61617", "Curve 2/45°", 0, 285, 45, go),
-  part("61642", "3D Support", 0, 0, 0, supportSource, { group: "Inventário" }),
+const evolution = [
+  ...digital.filter(
+    ({ id, group, mount }) =>
+      Object.hasOwn(hairpinItems, id) ||
+      (group === "Bordas" && big.some((base) => base.id === mount)) ||
+      ["20574", "20575", "20576", "20579", "85220"].includes(id),
+  ),
+  ...evolutionProducts.flatMap(({ id, name, source, lengthMM }) => {
+    if (!name) return [];
+    return [
+      part(
+        id,
+        name,
+        lengthMM ?? 0,
+        0,
+        0,
+        source,
+        lengthMM ? { group: "Especiais", tag: id } : { group: "Inventário" },
+      ),
+    ];
+  }),
 ];
-const firstSource =
-  "https://www.slotcar-union.com/en/straights/26499-carrera-first-track-pack-4007486670020.html";
-const first = [
-  part("65504", "Straight", 0, 0, 0, firstSource),
-  part("65506", "Curve 1/90°", 0, 0, 0, firstSource),
-  part("65510", "Bottleneck", 0, 0, 0, firstSource),
+const pitExtensions = ["30341", "30368"];
+export const pitExtensionCount = (ids: readonly string[] = []) =>
+  pitExtensions.filter((id) => ids.includes(id)).length;
+
+const digitalParts = [
+  ...digital,
+  ...evolution.filter((p) =>
+    evolutionProducts.some(
+      (item) => item.shared && item.name && item.id === p.id,
+    ),
+  ),
 ];
+const digitalExtras = digitalAccessories.flatMap(
+  ({ id, name, source, line }) =>
+    name
+      ? [
+          {
+            line,
+            item: part(
+              id,
+              name,
+              0,
+              0,
+              0,
+              source,
+              id === "30368"
+                ? { mount: "30356", group: "Boxes", tag: "AUX" }
+                : { group: "Inventário" },
+            ),
+          },
+        ]
+      : [],
+);
+// Project the nominal R1–R4 catalog arcs onto the editor plane.
+const { banks, bankGuide, straights } = geometry;
+const equipmentMounts: Record<string, string[]> = geometry.equipment;
+function planningPart(p: Part, line: string): Part {
+  const { id, name, source } = p;
+  if (line === "Evolution" && (id === "10102" || id === "end-10118"))
+    return part(id, name, 0, 0, 0, source, {
+      group: "Especiais",
+      requiresMeasurement: true,
+    });
+  if (id === "30344")
+    return part(
+      id,
+      name,
+      345,
+      0,
+      0,
+      "https://www.slotcar-union.com/en/power-supplies-controllers/779-carrera-digital-30344-black-box-4007486303447.html",
+      { group: "Digitais", tag: "BB" },
+    );
+  if (id === "30342")
+    return part(
+      id,
+      name,
+      0,
+      0,
+      0,
+      "https://www.myracer.de/media/30342_lapcounter.pdf#page=2",
+      { mount: "30344", group: "Digitais", tag: "LAP" },
+    );
+  if (id === "30361")
+    return part(id, "Pit Stop Adapter · Replacement", 0, 0, 0, source, {
+      mount: "30356",
+      group: "Boxes",
+      tag: "FUEL",
+    });
+  if (id === "20603")
+    return part(id, "Bottleneck Shoulder · Entry", 0, 0, 0, source, {
+      mount: "30350",
+      group: "Bordas",
+      tag: "WIDE",
+    });
+  if (id === "borda-10109" || id === "ajuste-30021")
+    return part(
+      id,
+      name,
+      0,
+      0,
+      0,
+      id === "borda-10109"
+        ? "https://downloads.revell.com/Manuals-Carrera/IM_20010109_1.pdf#page=3"
+        : source,
+      { mount: "30360", group: "Bordas", tag: "SP" },
+    );
+  if (id === "26715")
+    return part(
+      id,
+      name,
+      0,
+      0,
+      0,
+      "https://carrera-toys.com/en/products/20020518-evolution-connecting-section",
+      { mount: "20518", group: "Especiais", tag: "EU" },
+    );
+  if (id === "26710")
+    return part(
+      id,
+      name,
+      0,
+      0,
+      0,
+      "https://www.myracer.de/SONSTIGE/Carrera-PROFI/2009-Carrera-EVOLUTION-PROFI-Trafo-14-8V-2-x-1-A%3A%3A2456.html",
+      { mount: "20515", group: "Especiais", tag: "EU" },
+    );
+  if (equipmentMounts[id]) {
+    const [mount, tag, ...otherMounts] = equipmentMounts[id];
+    return part(id, name, 0, 0, 0, source, {
+      mount,
+      tag,
+      otherMounts,
+      group: "Especiais",
+    });
+  }
+  for (const { id: mount, flat, inside, outside } of banks) {
+    if (id === mount) {
+      const arc = big.find((a) => a.id === flat)!;
+      return part(
+        id,
+        name + " · " + arc.angle + "°",
+        0,
+        arc.r,
+        arc.angle,
+        bankGuide,
+        { banked: true },
+      );
+    }
+    if (id === inside || id === outside)
+      return part(id, name, 0, 0, 0, source, {
+        group: "Bordas",
+        mount,
+        edge: id === inside ? 1 : -1,
+        tag: id === inside ? "IN" : "OUT",
+      });
+  }
+  if (id === "20587")
+    return part(id, "Overpass · 4 sections", 1380, 0, 0, trackGuide, {
+      group: "Especiais",
+      bridge: true,
+      units: unitsPerStep(id, line),
+      tag: "BRIDGE",
+    });
+  if (id === "20597")
+    return part(id, name, 0, 0, 0, source, {
+      mount: "20587",
+      edge: -1,
+      group: "Bordas",
+      tag: "STR",
+      units: 4,
+    });
+  if (id === "30373")
+    return part(
+      id,
+      "Digital Chicane",
+      1035,
+      0,
+      0,
+      "https://carrera-toys.com/en/products/20030373-chicane-for-digital-124-132",
+      { group: "Especiais", fixed: "chicane" },
+    );
+  if (id === "20604")
+    return part(id, name, 0, 0, 0, source, {
+      mount: "30373",
+      edge: 1,
+      group: "Bordas",
+      units: 3,
+    });
+  if (id === "30358")
+    return part(
+      id,
+      "Shoulder Connector + Complement",
+      0,
+      0,
+      0,
+      "https://downloads.revell.de/Manuals-Carrera/IM_20030358_0.pdf#page=6",
+      {
+        group: "Bordas",
+        mount: "30352",
+        otherMounts: ["30360", "30370"],
+        edge: -1,
+        tag: "STR",
+      },
+    );
+  const straight = straights.find((a) => a.id === id);
+  if (straight)
+    return part(id, name, straight.lengthMM, 0, 0, straight.source, {
+      group: straight.group,
+      tag: straight.tag,
+    });
+  return p;
+}
+export function mountsOn(addon: Part, host: string, elevated = false) {
+  if (addon.id === "71590" && elevated) return false;
+  return addon.mount === host || !!addon.otherMounts?.includes(host);
+}
+const catalogs = new Map(
+  lines.map((line) => {
+    const modules =
+      line === "Evolution"
+        ? evolution
+        : [
+            ...digitalParts,
+            ...digitalExtras
+              .filter((p) => !p.line || p.line === line)
+              .map((p) => p.item),
+          ];
+    return [line, [...big, ...modules].map((p) => planningPart(p, line))];
+  }),
+);
 export type Profile = {
   w: number;
   gap: number;
@@ -427,30 +650,97 @@ export function family(line: string, profile?: Profile) {
       w,
       gap,
       scale: "",
-      mini: false,
     };
   }
-  const mini = small.includes(line);
-  const parts = mini
-    ? compact
-    : large.includes(line)
-      ? [
-          ...big,
-          ...(large.slice(0, 2).includes(line)
-            ? digital
-            : line === "Evolution"
-              ? digital.filter((p) => Object.hasOwn(hairpinItems, p.id))
-              : []),
-        ]
-      : line === "FIRST"
-        ? first
-        : [];
+  const supported = lines.includes(line);
   return {
-    parts,
-    w: mini ? 114 : 198,
-    gap: mini ? 60 : 99,
-    scale: mini ? "1:43" : large.includes(line) ? "1:24" : "",
-    mini,
+    parts: catalogs.get(line) ?? [],
+    w: 198,
+    gap: 99,
+    scale: supported ? "1:24" : "",
   };
 }
 export type Part = ReturnType<typeof part>;
+
+export const bottleneckSet: Record<string, number> = {
+  "20603": 2,
+  "exit-20603": 2,
+  "end-20603": 2,
+};
+export const legacyOnly = ["30344", "30342"];
+export function compatibleControl(id: string, legacy = false) {
+  return legacy
+    ? ![
+        "30352",
+        "30353",
+        "30354",
+        "30355",
+        "30357",
+        "30360",
+        "30361",
+        "30368",
+        "30369",
+        "30370",
+        "30371",
+        "30358",
+        "10122",
+        "10112",
+        "10113",
+        "10114",
+        "30326",
+        "20768",
+        "30340",
+        "30348",
+      ].includes(id)
+    : !legacyOnly.includes(id);
+}
+export function withMeasuredBridge(parts: Part[], length?: number) {
+  if (!length) return parts;
+  return parts.map((p) =>
+    p.id === "ponte-30130"
+      ? {
+          ...p,
+          l: length,
+          group: "Especiais",
+          category: "Especiais",
+          bridge: true,
+          tag: "30130",
+          measuredSpan: length,
+        }
+      : p,
+  );
+}
+
+export function alternativeAccessory(id: string) {
+  const pairs = [
+    ["26715", "26716"],
+    ["borda-10109", "ajuste-30021"],
+  ];
+  return pairs.find((pair) => pair.includes(id))?.find((x) => x !== id);
+}
+
+export type WirelessMeasurements = Partial<
+  Record<"10102" | "end-10118", number>
+>;
+export function measuredStraight(p: Part, length: number): Part {
+  return {
+    ...p,
+    l: length,
+    measuredSpan: length,
+    tag: p.id === "10102" ? "IR" : "END",
+    requiresMeasurement: false,
+  };
+}
+export function projectParts(
+  parts: Part[],
+  project: { bridgeMM?: number; wirelessMM?: WirelessMeasurements },
+) {
+  const base = withMeasuredBridge(parts, project.bridgeMM);
+  if (!project.wirelessMM) return base;
+  return base.map((p) => {
+    const l = p.requiresMeasurement
+      ? project.wirelessMM?.[p.id as keyof WirelessMeasurements]
+      : undefined;
+    return l ? measuredStraight(p, l) : p;
+  });
+}
