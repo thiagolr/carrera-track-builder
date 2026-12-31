@@ -2,6 +2,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 const html = readFileSync("dist/index.html", "utf8");
 const inline = html
   .replace(
+    'href="./favicon.svg"',
+    'href="data:image/svg+xml;base64,' +
+      readFileSync("dist/favicon.svg").toString("base64") +
+      '"',
+  )
+  .replace(
     /<script [^>]*src="([^"]+)"><\/script>/,
     (_, src) =>
       '<script type="module">' +
