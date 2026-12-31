@@ -9,6 +9,7 @@ try {
     });
     page.setDefaultTimeout(3000);
     page.on("pageerror", console.error);
+    await page.addInitScript(() => localStorage.setItem("trackbuilder.language", "pt-BR"));
     await page.goto(
       new URL("./dist/CarreraTrackBuilder.html", import.meta.url).href,
     );

@@ -228,25 +228,28 @@ it.each(["Digital 132", "Digital 124"])(
     }
   },
 );
-it.each([1, 2])("generates layouts with %i hairpin kits and counts physical parts", (n) => {
-  const stock = inventory({
-    ...empty(base.line, "Teste"),
-    boxes: { 20613: n },
-    stock: { 30352: 1, 20509: 1, ...(n === 1 ? { 20571: 3 } : {}) },
-  });
-  const options = { stock, limit: true, style: "flat" as const };
-  const plans = solve(options);
-  expect(plans.length).toBeGreaterThan(0);
-  expect(solve(options)[0]).toEqual(plans[0]);
-  for (const plan of plans) {
-    expect(plan.steps.filter((s) => s.id === "20613")).toHaveLength(n);
-    expect(counts(plan.steps)).toEqual(stock);
-    expect(layout(base.line, plan.steps, plan.angle).closed).toBe(true);
-  }
-  expect(solve({ ...options, width: 3000, depth: 900, rotate: false })).toEqual(
-    [],
-  );
-});
+it.each([1, 2])(
+  "generates layouts with %i hairpin kits and counts physical parts",
+  (n) => {
+    const stock = inventory({
+      ...empty(base.line, "Teste"),
+      boxes: { 20613: n },
+      stock: { 30352: 1, 20509: 1, ...(n === 1 ? { 20571: 3 } : {}) },
+    });
+    const options = { stock, limit: true, style: "flat" as const };
+    const plans = solve(options);
+    expect(plans.length).toBeGreaterThan(0);
+    expect(solve(options)[0]).toEqual(plans[0]);
+    for (const plan of plans) {
+      expect(plan.steps.filter((s) => s.id === "20613")).toHaveLength(n);
+      expect(counts(plan.steps)).toEqual(stock);
+      expect(layout(base.line, plan.steps, plan.angle).closed).toBe(true);
+    }
+    expect(
+      solve({ ...options, width: 3000, depth: 900, rotate: false }),
+    ).toEqual([]);
+  },
+);
 it("limits hairpins to complete kits even with unrestricted stock", () => {
   const stock = inventory({
     ...empty(base.line, "Teste"),
@@ -357,4 +360,64 @@ it("sizes the pit lane when the extension is required", () => {
   });
   expect(plans.length).toBeGreaterThan(0);
   for (const p of plans) expect(counts(p.steps)).toEqual(stock);
+});
+it.each([true, false])(
+  "automatically fits owned curve shoulders with limit %s",
+  (limit) => {
+    const stock = {
+      30352: 1,
+      20509: 5,
+      20571: 6,
+      20561: 3,
+      20551: 2,
+      20598: 1,
+    };
+    const plans = solve({ stock, limit, style: "flat", required: ["20571"] });
+    expect(plans.length).toBeGreaterThan(0);
+    for (const plan of plans) {
+      const used = counts(plan.steps);
+      expect(used["20561"] ?? 0).toBeLessThanOrEqual(3);
+      expect(used["20551"] ?? 0).toBeLessThanOrEqual(2);
+      const t = layout(base.line, plan.steps, plan.angle);
+      expect(t.closed).toBe(true);
+      expect(t.width).toBeCloseTo(plan.width);
+      expect(t.height).toBeCloseTo(plan.depth);
+    }
+    expect(
+      plans.some(
+        (p) => counts(p.steps)["20561"] === 3 && counts(p.steps)["20551"] === 2,
+      ),
+    ).toBe(true);
+  },
+);
+it("keeps inner shoulders when outer shoulders exceed the table", () => {
+  const stock = { 30352: 1, 20509: 1, 20571: 6, 20561: 6, 20551: 6 };
+  const plans = solve({
+    stock,
+    limit: true,
+    style: "flat",
+    width: 1138,
+    depth: 793,
+    rotate: false,
+  });
+  expect(plans.length).toBeGreaterThan(0);
+  for (const p of plans) {
+    expect(counts(p.steps)["20551"]).toBe(6);
+    expect(counts(p.steps)["20561"]).toBeUndefined();
+  }
+});
+
+it("protects both turn directions on generated eights within stock", () => {
+  const stock = {20571:12, 20509:3, 30352:1, 85509:1, 85219:48};
+  const opts = { stock, limit:true, style:"eight" as const, width:1800, depth:1400 };
+  const [plan] = solve(opts);
+  const turns = plan.steps.filter(s => s.id === "20571");
+  expect(turns).toHaveLength(12);
+  expect(new Set(turns.map(s => s.guardrail))).toEqual(new Set(["left","right"]));
+  for (const s of plan.steps)
+    expect(s.guardrail).toBe(s.id === "20571" ? (s.dir === 1 ? "left" : "right") : undefined);
+  const [partial] = solve({...opts,stock:{...stock,85219:4}});
+  expect(partial.steps.filter(s => s.guardrail)).toHaveLength(1);
+  const [none] = solve({...opts,stock:{...stock,85509:0}});
+  expect(none.steps.some(s => s.guardrail)).toBe(false);
 });

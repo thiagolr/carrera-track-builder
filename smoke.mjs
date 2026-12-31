@@ -18,6 +18,7 @@ try {
         }),
       );
       page.on("pageerror", (e) => console.error(e));
+      await page.addInitScript(() => localStorage.setItem("trackbuilder.language", "pt-BR"));
       await page.goto(
         width === 390
           ? new URL("./dist/CarreraTrackBuilder.html", import.meta.url).href
@@ -74,7 +75,7 @@ try {
       if (width < 760) await page.getByText("Abrir biblioteca").click();
       await page.locator(".card").first().click();
       assert.equal(await page.locator(".badge").innerText(), "Pista aberta");
-      await page.locator('[title="Projetos e backup"]').click();
+      await page.locator('[title="Configurações"]').click();
       await page.locator("[name=line]").selectOption("GO!!!");
       await page.getByText("Criar", { exact: true }).click();
       await page.locator("header .primary").click();
@@ -83,7 +84,7 @@ try {
         await page.locator(".badge").innerText(),
         "Circuito fechado",
       );
-      await page.locator('[title="Projetos e backup"]').click();
+      await page.locator('[title="Configurações"]').click();
       await page.locator("article button.row").first().click();
       if (width < 760) await page.locator('[title="Biblioteca"]').click();
       await page.getByRole("button", { name: "Abrir exemplo digital" }).click();
@@ -159,7 +160,7 @@ try {
       await page.locator(".qty button").nth(1).click();
       assert.notDeepEqual(await saved(), before);
       await page.keyboard.press("Escape");
-      await page.locator('[title="Projetos e backup"]').click();
+      await page.locator('[title="Configurações"]').click();
       page.once("dialog", (dialog) => dialog.accept());
       await page.locator('input[type="file"]').setInputFiles(file);
       await page.waitForSelector("article", { state: "hidden" });

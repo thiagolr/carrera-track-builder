@@ -95,11 +95,11 @@ const big = [
   part("20572", "Curve 2/30°", 0, 495, 30, book),
   part("20573", "Curve 3/30°", 0, 693, 30, book),
   part("20578", "Curve 4/15°", 0, 891, 15),
-  part("20517", "Cruzamento fixo de trilhos", 345, 0, 0, trackGuide, {
+  part("20517", "Fixed Lane Crossing", 345, 0, 0, trackGuide, {
     group: "Especiais",
     fixed: "cross",
   }),
-  part("20516", "Meia chicane", 690, 0, 0, trackGuide, {
+  part("20516", "Chicane Half", 690, 0, 0, trackGuide, {
     group: "Especiais",
     fixed: "narrow",
   }),
@@ -115,11 +115,11 @@ export function edgeSide(addon: Part, dir: number) {
 }
 const digital = [
   ...[
-    ["10111", "Controle sem fio WIRELESS+"],
-    ["10112", "Receptor WIRELESS+"],
-    ["10113", "Base dupla de recarga WIRELESS+"],
-    ["bateria-10109", "Bateria LiPo do controle WIRELESS+"],
-    ["borda-10109", "Complemento de borda WIRELESS+"],
+    ["10111", "WIRELESS+ Controller"],
+    ["10112", "WIRELESS+ Receiver"],
+    ["10113", "WIRELESS+ Dual Charging Station"],
+    ["bateria-10109", "WIRELESS+ Controller LiPo Battery"],
+    ["borda-10109", "WIRELESS+ Shoulder End"],
     ["trava-10109", "Track Locking Clip"],
   ].map(([id, name]) =>
     part(

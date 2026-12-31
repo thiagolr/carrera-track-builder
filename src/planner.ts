@@ -1,3 +1,5 @@
+import { protectOuterCurves, railPlan } from "./guardrails";
+import { finishShoulders } from "./shoulders";
 import { equipment } from "./equipment";
 import {
   family,
@@ -444,6 +446,76 @@ function crosses(t: ReturnType<typeof layout>, steps: Step[]) {
     return false;
   });
 }
+// Try the entire set first. On tight tables, retry individual mounts
+// so an optional shoulder never invalidates an otherwise usable plan.
+function* addCurveShoulders(
+  o: Options,
+  parts: Part[],
+  steps: Step[],
+  consumed: Stock,
+  angle: number,
+  base: ReturnType<typeof layout>,
+): Generator<null, ReturnType<typeof layout>> {
+  const options = parts.filter(
+    (a) =>
+      a.group === "Bordas" &&
+      a.edge &&
+      (o.stock[a.id] ?? 0) > (consumed[a.id] ?? 0),
+  );
+  if (!options.length) return base;
+  const candidates = base.pieces.flatMap(({ p, i, attachments }) =>
+    p.r
+      ? options
+          .filter((a) => a.mount === p.id && !attachments.includes(a.id))
+          .map((a) => ({ i, id: a.id }))
+      : [],
+  );
+  if (!candidates.length) return base;
+  const original = steps.slice();
+  const remaining = (id: string) => (o.stock[id] ?? 0) - (consumed[id] ?? 0);
+  const available = new Map(options.map((a) => [a.id, remaining(a.id)]));
+  function attach(i: number, id: string) {
+    steps[i] = {
+      ...steps[i],
+      attachments: [...(steps[i].attachments ?? []), id],
+    };
+  }
+  function validate() {
+    const t = layout(o.line, steps, angle, o.profile);
+    return t.closed &&
+      t.width <= (o.width ?? Infinity) + 1e-7 &&
+      t.height <= (o.depth ?? Infinity) + 1e-7
+      ? t
+      : null;
+  }
+  for (const { i, id } of candidates) {
+    const n = available.get(id)!;
+    if (n > 0) {
+      attach(i, id);
+      available.set(id, n - 1);
+    }
+  }
+  const full = validate();
+  if (full) return full;
+  steps.splice(0, steps.length, ...original);
+  for (const a of options) available.set(a.id, remaining(a.id));
+  let result = base;
+  for (const { i, id } of candidates) {
+    const n = available.get(id)!;
+    if (!n) continue;
+    yield null;
+    const previous = steps[i];
+    attach(i, id);
+    const test = validate();
+    if (!test) steps[i] = previous;
+    else {
+      result = test;
+      available.set(id, n - 1);
+    }
+  }
+  return result;
+}
+
 function* validated(o: Options): Generator<Plan | null> {
   const random = rng(o.seed),
     { parts, w } = family(o.line, o.profile);
@@ -585,11 +657,19 @@ function* validated(o: Options): Generator<Plan | null> {
       }
       const t = angle ? layout(o.line, steps, angle, o.profile) : check;
       if (!t.closed || t.width > W + 1e-7 || t.height > H + 1e-7) continue;
-      yield {
+      const fitted = yield* addCurveShoulders(
+        o,
+        parts,
         steps,
+        consumed,
         angle,
-        width: t.width,
-        depth: t.height,
+        t,
+      );
+      yield {
+        steps: protectOuterCurves(steps, parts, w, o.stock),
+        angle,
+        width: fitted.width,
+        depth: fitted.height,
         one: t.one,
         two: t.two,
         style,
@@ -619,8 +699,14 @@ export function* search(o: Options): Generator<void, Plan[]> {
       const score = o.target
         ? -Math.abs(o.target - length)
         : Math.log(length) * (pass.limit ? 0.65 : 0.18) + rand() * 1.5;
+      const { parts, w } = family(o.line, o.profile);
       const pieces = o.maximize
-        ? Object.values(counts(plan.steps)).reduce((sum, n) => sum + n, 0)
+        ? Object.values(
+            {
+              ...finishShoulders(plan.steps, parts, o.stock, true).used,
+              ...railPlan(plan.steps, parts, w, o.stock, true).used,
+            },
+          ).reduce((sum, n) => sum + n, 0)
         : 0;
       results.push({ plan, score, pieces });
     }

@@ -2,9 +2,9 @@
 
 ## Project language and purpose
 
-Use English for commit subjects and bodies, code comments, identifiers, test descriptions, developer diagnostics, documentation, pull requests and review comments. Keep the interface and user-facing messages in Brazilian Portuguese. Use English catalog item names and preserve user-entered names, existing data keys and literal UI strings in tests.
+Use English for commit subjects and bodies, code comments, identifiers, test descriptions, developer diagnostics, documentation, pull requests and review comments. Default the interface and user-facing messages to English. Offer English and Brazilian Portuguese in Settings. Persist the choice locally, localize numbers and keep both languages in sync. Use English catalog item names and preserve user-entered names, existing data keys and literal UI strings in tests.
 
-Build a web app for planning Carrera slot car circuits. Users can record collections, build manually or generate layouts, compare lane distances and identify missing physical parts. These instructions apply throughout the project. Update them when user decisions change the rules.
+Build a bilingual web app for planning Carrera slot car circuits. Users can record collections, build manually or generate layouts, compare lane distances and identify missing physical parts. These instructions apply throughout the project. Update them when user decisions change the rules.
 
 ## Architecture and deployment
 
@@ -83,3 +83,10 @@ Build a web app for planning Carrera slot car circuits. Users can record collect
 - Include a Control Unit (#30352) in each new Digital 132 or Digital 124 layout. Respect stock in limited mode.
 - Automatically attach available accessories according to catalog mounts. Use an available Adapter Unit for Position Tower, Driver Display and Start Light.
 - When opening saved digital layouts or importing legacy backups, install compatible equipment, prioritizing equivalent straights. Preserve closed circuits, connections, elevations and existing accessories. Warn when space is insufficient.
+
+## Shoulder end pieces
+
+- Automatically fit #20598 end pieces at exposed ends of continuous curve shoulders on each physical side. Respect collection stock even in unrestricted mode and reserve complete Hairpin kits first.
+- During generation, fit owned compatible curve shoulders automatically within collision and area limits. Show shoulders and available end pieces in previews and collection usage.
+- Fit and count shoulder end pieces only beside connected straight sections, never over a curve or at an unconnected end.
+- Allow individual attached shoulders to be selected and removed without deleting the host. Keep the red and white stripe pattern continuous along each connected shoulder run.

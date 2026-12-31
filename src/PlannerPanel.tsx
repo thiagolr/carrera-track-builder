@@ -1,3 +1,5 @@
+import { railPlan } from "./guardrails";
+import { t, locale } from "./i18n";
 import { CollectionUsage } from "./CollectionUsage";
 import { useEffect, useState } from "react";
 import {
@@ -11,7 +13,8 @@ import {
 import type { Project } from "./data";
 import { family, availableUnits } from "./catalog";
 import { collectionUsage, inventory } from "./boxes";
-import { layout, counts } from "./engine";
+import { finishShoulders } from "./shoulders";
+import { layout } from "./engine";
 import { search, selectableParts, type Plan, type Style } from "./planner";
 import { Rail, Start, transform } from "./Track";
 import "./planner.css";
@@ -23,8 +26,12 @@ const styles: Record<Style, string> = {
   eight: "Em 8",
 };
 const cm = (mm: number) =>
-  (Math.ceil(mm - 1e-6) / 10).toLocaleString("pt-BR") + " cm";
-const meters = (mm: number) => (mm / 1000).toFixed(2).replace(".", ",") + " m";
+  (Math.ceil(mm - 1e-6) / 10).toLocaleString(locale) + " cm";
+const meters = (mm: number) =>
+  (mm / 1000).toLocaleString(locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }) + " m";
 const seed = () => String(Math.floor(Math.random() * 1000000));
 const key = "trackbuilder.table.v1";
 function table() {
@@ -119,12 +126,19 @@ export function Planner({ project, limited, bridge, apply }: Props) {
     return () => window.clearTimeout(timer);
   }, [form, project, stopped, invalid, width, depth, line, profile]);
   const plan = plans[index];
-  const t = plan && layout(line, plan.steps, plan.angle, profile);
-  const used = counts(plan?.steps ?? []);
+  const preview = plan && layout(line, plan.steps, plan.angle, profile);
+  const { used, ends, stripes, needed, installed } = finishShoulders(
+    plan?.steps ?? [],
+    parts,
+    stock,
+    true,
+  );
+  const rails = railPlan(plan?.steps ?? [], parts, w, stock, true);
+  Object.assign(used, rails.used);
   const usage = collectionUsage(stock, used, project.extras);
   const missing = Object.entries(used).reduce(
     (sum, [id, n]) => sum + Math.max(0, n - (stock[id] || 0)),
-    0,
+    rails.missingFittings,
   );
   const W = width ?? plan?.width,
     H = depth ?? plan?.depth;
@@ -138,24 +152,24 @@ export function Planner({ project, limited, bridge, apply }: Props) {
   return (
     <div className="planner">
       <div className="constraints">
-        <b>Espaço disponível</b>
+        <b>{t("Espaço disponível")}</b>
         <div className="fields">
           {(["width", "depth"] as const).map((k) => (
             <label key={k}>
-              {k === "width" ? "Largura" : "Profundidade"} (cm)
+              {k === "width" ? t("Largura") : t("Profundidade")} (cm)
               <input
                 type="number"
                 min="1"
                 step="any"
                 inputMode="decimal"
-                placeholder="Sem limite"
+                placeholder={t("Sem limite")}
                 value={form[k]}
                 onChange={(e) => patch({ [k]: e.target.value })}
               />
             </label>
           ))}
         </div>
-        <b>Traçado</b>
+        <b>{t("Traçado")}</b>
         <div className="kinds">
           {(Object.keys(styles) as Style[]).map((style) => (
             <button
@@ -163,17 +177,17 @@ export function Planner({ project, limited, bridge, apply }: Props) {
               aria-pressed={style === form.style}
               onClick={() => patch({ style })}
             >
-              {styles[style]}
+              {t(styles[style])}
             </button>
           ))}
         </div>
         <small>
           {
             {
-              any: "Combina circuitos planos e elevados.",
-              flat: "Curvas no mesmo sentido, sem ponte.",
-              technical: "Curvas e contracurvas, sem ponte.",
-              eight: "Dois laços com uma passagem elevada.",
+              any: t("Combina circuitos planos e elevados."),
+              flat: t("Curvas no mesmo sentido, sem ponte."),
+              technical: t("Curvas e contracurvas, sem ponte."),
+              eight: t("Dois laços com uma passagem elevada."),
             }[form.style]
           }
         </small>
@@ -183,24 +197,27 @@ export function Planner({ project, limited, bridge, apply }: Props) {
             checked={form.limit}
             onChange={() => patch({ limit: !form.limit, maximize: false })}
           />
-          Só minha coleção
+          {t("Só minha coleção")}
         </label>
         <small>
-          {line} · {usage.total} peças cadastradas
+          {line} · {usage.total} {t("peças cadastradas")}
         </small>
         <details className="mandatory">
-          <summary>Peças obrigatórias ({form.required.length})</summary>
+          <summary>
+            {t("Peças obrigatórias (")}
+            {form.required.length})
+          </summary>
           <p>
-            Cada pista terá pelo menos uma unidade de cada item marcado.
+            {t("Cada pista terá pelo menos uma unidade de cada item marcado.")}
             {options.some((p) => p.hairpin) &&
-              " O Hairpin R1 conta como um conjunto completo."}
+              " " + t("O Hairpin R1 conta como um conjunto completo.")}
           </p>
           {options.length ? (
             <>
               <input
                 type="search"
-                aria-label="Buscar peça obrigatória"
-                placeholder="Nome ou código"
+                aria-label={t("Buscar peça obrigatória")}
+                placeholder={t("Nome ou código")}
                 value={query}
                 onChange={(e) => filter(e.target.value)}
               />
@@ -220,11 +237,12 @@ export function Planner({ project, limited, bridge, apply }: Props) {
                     />
                     <span>
                       {p.hairpin ? "Hairpin R1" : p.name}
-                      <br />#{p.id} · {availableUnits(p, stock)} em estoque
+                      <br />#{p.id} · {availableUnits(p, stock)}{" "}
+                      {t("em estoque")}
                     </span>
                   </label>
                 ))}
-                {!matches.length && <p>Nenhuma peça encontrada.</p>}
+                {!matches.length && <p>{t("Nenhuma peça encontrada.")}</p>}
               </div>
               {!!form.required.length && (
                 <button
@@ -233,12 +251,12 @@ export function Planner({ project, limited, bridge, apply }: Props) {
                     patch({ required: [] });
                   }}
                 >
-                  Limpar seleção
+                  {t("Limpar seleção")}
                 </button>
               )}
             </>
           ) : (
-            <p>Cadastre peças compatíveis na coleção para selecionar.</p>
+            <p>{t("Cadastre peças compatíveis na coleção para selecionar.")}</p>
           )}
         </details>
         <label className="switch">
@@ -247,12 +265,13 @@ export function Planner({ project, limited, bridge, apply }: Props) {
             checked={form.maximize}
             onChange={() => patch({ maximize: !form.maximize, limit: true })}
           />
-          Usar o máximo de peças
+          {t("Usar o máximo de peças")}
         </label>
         {form.maximize && (
           <small>
-            A pista com mais peças da coleção entre as encontradas aparece
-            primeiro. A volta ideal desempata.
+            {t(
+              "A pista com mais peças da coleção entre as encontradas aparece primeiro. A volta ideal desempata.",
+            )}
           </small>
         )}
         {parts.some((p) => p.exit) && (
@@ -262,23 +281,23 @@ export function Planner({ project, limited, bridge, apply }: Props) {
               checked={form.digital}
               onChange={() => patch({ digital: !form.digital })}
             />
-            Incluir módulos digitais adicionais
+            {t("Incluir módulos digitais adicionais")}
           </label>
         )}
         <div className="fields">
           <label>
-            Volta ideal (m)
+            {t("Volta ideal (m)")}
             <input
               type="number"
               step="any"
               min="0.01"
-              placeholder="Opcional"
+              placeholder={t("Opcional")}
               value={form.target}
               onChange={(e) => patch({ target: e.target.value })}
             />
           </label>
           <label>
-            Semente
+            {t("Semente")}
             <input
               type="text"
               inputMode="numeric"
@@ -290,20 +309,20 @@ export function Planner({ project, limited, bridge, apply }: Props) {
         </div>
         <button className="shuffle" onClick={() => patch({ seed: seed() })}>
           <Dices />
-          Nova busca
+          {t("Nova busca")}
         </button>
       </div>
       <div className="results">
-        {plan && t ? (
+        {plan && preview ? (
           <>
             <div className="planHead">
               <b>
-                {styles[plan.style]} ·{" "}
-                {Object.values(used).reduce((n, q) => n + q, 0)} peças
+                {t(styles[plan.style])} ·{" "}
+                {Object.values(used).reduce((n, q) => n + q, 0)} {t("peças")}
               </b>
               <div>
                 <button
-                  title="Anterior"
+                  title={t("Anterior")}
                   disabled={!index}
                   onClick={() => choose(index - 1)}
                 >
@@ -311,7 +330,7 @@ export function Planner({ project, limited, bridge, apply }: Props) {
                 </button>
                 {index + 1} / {plans.length}
                 <button
-                  title="Próxima pista"
+                  title={t("Próxima pista")}
                   disabled={index === plans.length - 1}
                   onClick={() => choose(index + 1)}
                 >
@@ -321,18 +340,18 @@ export function Planner({ project, limited, bridge, apply }: Props) {
             </div>
             <svg
               className="blueprint"
-              aria-label="Prévia da pista"
+              aria-label={t("Prévia da pista")}
               viewBox={[
-                (t.left + t.right - W) / 2 - pad,
-                (t.top + t.bottom - H) / 2 - pad,
+                (preview.left + preview.right - W) / 2 - pad,
+                (preview.top + preview.bottom - H) / 2 - pad,
                 W + pad * 2,
                 H + pad * 2,
               ].join(" ")}
             >
               {(width || depth) && (
                 <rect
-                  x={(t.left + t.right - W) / 2}
-                  y={(t.top + t.bottom - H) / 2}
+                  x={(preview.left + preview.right - W) / 2}
+                  y={(preview.top + preview.bottom - H) / 2}
                   width={W}
                   height={H}
                   fill="#e4edf877"
@@ -341,7 +360,7 @@ export function Planner({ project, limited, bridge, apply }: Props) {
                   strokeDasharray="5 4"
                 />
               )}
-              {[...t.pieces]
+              {[...preview.pieces]
                 .sort(
                   (a, b) =>
                     Number(!!plan.steps[a.i].elevated) -
@@ -351,6 +370,11 @@ export function Planner({ project, limited, bridge, apply }: Props) {
                   <g key={i} transform={transform(at)}>
                     <Rail
                       {...{ p, dir, w, gap }}
+                      stripes={stripes[i]}
+                      shoulderEnds={ends[i]}
+                      guardrail={plan.steps[i].guardrail}
+                      fittings={rails.fittings[i]}
+                      extensions={rails.extensions[i]}
                       addons={plan.steps[i].attachments?.map((id) =>
                         parts.find((a) => a.id === id)!,
                       )}
@@ -359,54 +383,76 @@ export function Planner({ project, limited, bridge, apply }: Props) {
                     />
                   </g>
                 ))}
-              <g transform={transform(t.start)}>
+              <g transform={transform(preview.start)}>
                 <Start w={w} />
               </g>
             </svg>
             <div className="numbers">
               <span>
-                <small>Dimensões</small>
+                <small>{t("Dimensões")}</small>
                 {used["20613"] && "≈ "}
-                {cm(t.width)} × {cm(t.height)}
+                {cm(preview.width)} × {cm(preview.height)}
               </span>
               <span>
-                <small>Trilho 1{t.lanes[0] === 1 && " → 2"}</small>
-                {t.estimated[0] && "≈ "}
-                {meters(t.one)}
+                <small>
+                  {t("Trilho 1")}
+                  {preview.lanes[0] === 1 && " → 2"}
+                </small>
+                {preview.estimated[0] && "≈ "}
+                {meters(preview.one)}
               </span>
               <span>
-                <small>Trilho 2{t.lanes[1] === 0 && " → 1"}</small>
-                {t.estimated[1] && "≈ "}
-                {meters(t.two)}
+                <small>
+                  {t("Trilho 2")}
+                  {preview.lanes[1] === 0 && " → 1"}
+                </small>
+                {preview.estimated[1] && "≈ "}
+                {meters(preview.two)}
               </span>
             </div>
             {!!used["20613"] && (
               <small>
                 Hairpin R1 #20613 ×{" "}
-                {plan.steps.filter((s) => s.id === "20613").length} · medidas
-                estimadas
+                {plan.steps.filter((s) => s.id === "20613").length}{" "}
+                {t("· medidas estimadas")}
               </small>
             )}
             {plan.style === "eight" && (
               <small className="warning">
-                Ponte em azul. Confira suportes, rampas e altura livre antes da
-                montagem.
+                {t(
+                  "Ponte em azul. Confira suportes, rampas e altura livre antes da montagem.",
+                )}
+              </small>
+            )}
+            {needed > 0 && (
+              <small>
+                {t("Ponteiras #20598")} · {installed}/{needed}
+              </small>
+            )}
+            {rails.supported && (
+              <small className="railCoverage">
+                {t("Curvas com guard rail externo")} · {plan.steps.filter(s => s.guardrail).length}/{preview.pieces.filter(({p}) => p.r && p.angle).length}
+                {" · "}{meters(rails.mm)} · {rails.supports} {t("suportes")}
+                {rails.mm > 0 && <>
+                  <br />{t("Ponteiras")} {rails.caps.installed}/{rails.caps.needed}
+                  {" · "}{t("Conectores")} {rails.joins.installed}/{rails.joins.needed}
+                </>}
               </small>
             )}
             <CollectionUsage usage={usage} parts={parts} />
             <details key={index} className="requiredParts">
               <summary>
                 {missing
-                  ? missing + " peças faltantes"
-                  : "Todas as peças em estoque"}{" "}
-                · Ver lista
+                  ? missing + " " + t("peças faltantes")
+                  : t("Todas as peças em estoque")}{" "}
+                {t("· Ver lista")}
               </summary>
               {parts
                 .filter((p) => used[p.id])
                 .map((p) => (
                   <div key={p.id}>
-                    #{p.id} {p.name} · {used[p.id]} usadas / {stock[p.id] || 0}{" "}
-                    disponíveis
+                    #{p.id} {p.name} · {used[p.id]} {t("usadas /")}{" "}
+                    {stock[p.id] || 0} {t("disponíveis")}
                   </div>
                 ))}
             </details>
@@ -415,11 +461,11 @@ export function Planner({ project, limited, bridge, apply }: Props) {
                 disabled={plans.length < 2}
                 onClick={() => choose((index + 1) % plans.length)}
               >
-                Outra
+                {t("Outra")}
               </button>
               <button className="primary" onClick={accept}>
                 <Check />
-                Usar pista
+                {t("Usar pista")}
               </button>
             </div>
           </>
@@ -428,44 +474,57 @@ export function Planner({ project, limited, bridge, apply }: Props) {
             {running ? (
               <>
                 <LoaderCircle />
-                Procurando circuitos fechados…
+                {t("Procurando circuitos fechados…")}
                 <button
                   onClick={() => {
                     stop(true);
                     busy(false);
                   }}
                 >
-                  Cancelar busca
+                  {t("Cancelar busca")}
                 </button>
               </>
             ) : stopped ? (
-              "Busca cancelada. Sua pista foi preservada."
+              t("Busca cancelada. Sua pista foi preservada.")
             ) : invalid ? (
-              "Use medidas positivas e uma semente numérica."
+              t("Use medidas positivas e uma semente numérica.")
             ) : (
               <>
                 <AlertTriangle />
-                <b>Nenhum traçado encontrado nesta busca.</b>
+                <b>{t("Nenhum traçado encontrado nesta busca.")}</b>
                 <span>
                   {form.limit &&
                   parts.some((p) => p.id === "30352") &&
                   !stock["30352"]
-                    ? "Falta a Control Unit #30352. Cadastre a peça ou desative “Só minha coleção”."
+                    ? t(
+                        "Falta a Control Unit #30352. Cadastre a peça ou desative “Só minha coleção”.",
+                      )
                     : form.required.length
-                      ? "Não foi possível combinar as peças obrigatórias nesta busca. Revise a seleção, os encaixes, o estoque ou a área disponível."
+                      ? t(
+                          "Não foi possível combinar as peças obrigatórias nesta busca. Revise a seleção, os encaixes, o estoque ou a área disponível.",
+                        )
                       : form.limit && !haveCurves
-                        ? "Cadastre curvas ou desative “Só minha coleção”."
+                        ? t("Cadastre curvas ou desative “Só minha coleção”.")
                         : form.limit &&
                             form.style === "eight" &&
                             totalDegrees < 720
-                          ? "Esta coleção soma " +
+                          ? t("Esta coleção soma") +
+                            " " +
                             totalDegrees +
-                            "° em curvas. Para este modelo em 8 são necessários 720°. Tente o traçado variado."
+                            t(
+                              "° em curvas. Para este modelo em 8 são necessários 720°. Tente o traçado variado.",
+                            )
                           : form.style === "eight"
-                            ? "Experimente ampliar a área ou usar o traçado variado. O oito precisa de curvas para dois laços completos."
+                            ? t(
+                                "Experimente ampliar a área ou usar o traçado variado. O oito precisa de curvas para dois laços completos.",
+                              )
                             : form.digital
-                              ? "Tente desativar os módulos digitais ou aumentar a área."
-                              : "Aumente o espaço, troque a semente ou revise a coleção."}
+                              ? t(
+                                  "Tente desativar os módulos digitais ou aumentar a área.",
+                                )
+                              : t(
+                                  "Aumente o espaço, troque a semente ou revise a coleção.",
+                                )}
                 </span>
               </>
             )}

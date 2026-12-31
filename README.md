@@ -1,6 +1,6 @@
 # Carrera Track Builder
 
-This static app runs in Brazilian Portuguese. After building it, open `dist/CarreraTrackBuilder.html` in Chrome or start the development server. The sample Digital 132 layout starts with an empty inventory.
+This static app opens in English by default. Open the three-dot menu and choose **Settings → Language** to switch between English and Brazilian Portuguese. The choice is saved in this browser and stays separate from project backups. The Portuguese labels below match the Brazilian Portuguese interface. After building it, open `dist/CarreraTrackBuilder.html` in Chrome or start the development server. The sample Digital 132 layout starts with an empty inventory.
 
 ## Getting started
 
@@ -76,3 +76,11 @@ The approximate centerline uses two straights each measuring three quarters of 3
 Use Node.js 24. Run `npm ci`, then `npm run dev`. Run `npm test` for unit tests and `npm run build` for type checking and distribution. After building, use installed Chrome with `npm run smoke`, `node planner-smoke.mjs`, `node free-smoke.mjs` and `node hairpin-smoke.mjs`.
 
 Select Settings → Pages → Source → GitHub Actions. The workflow in `.github/workflows/pages.yml` tests and builds pull requests and deploys `dist` from `main`. Relative paths support subdirectories.
+
+### Guardrail estimates
+
+Curve guardrails extend onto connected, aligned straight edges in the editor and generator preview. The planner tries a uniform 100, 75, 50 or 25 mm per end, in that order, limited to the adjacent straight. If no size fits the remaining tape and supports without increasing fitting shortages, it retains the original rails. Overlapping extensions on a short straight form one continuous strip. Extensions are recalculated from the collection and connections without changing manually selected sides.
+
+Select a track piece and choose a side. Open **Parts used** to compare lengths and supports with inventory. The calculation follows the nominal edge, including shoulders, and excludes cutting waste. Each open run needs two end caps. Closed runs use one connector at the closure. The cutting estimate consumes continuous 3 m kit strips before 20 m rolls, adding a connector only where a strip ends inside a run. The [#85220 kit](https://gtslotcars.com/85220-carrera-red-white-guardrail-approx-10ft-1-24-slot-car-track-accessory/) includes 12 caps and 6 connectors. Only available fittings are drawn. Green bars mark available supports, distributed evenly per run in allocation order. Red dots mark caps and blue dots mark splices. Missing fittings do not remove the rail. Changes in edge offset split runs. Each continuous run on each side uses an estimated eight supports per meter, rounded up with a minimum of two. This planning assumption uses the [#85220 kit contents](https://www.pendleslotracing.co.uk/carrera-guardrail-set.html), also listed by [Modellbau Ostheimer](https://www.modellbau-ostheimer.de/P007410/carrera-evolution-exclusiv-85220-leitplanken). Actual mounting positions may vary.
+
+Each #85220 inventory unit represents a full 3 m kit with 24 supports. Kits are allocated first, then 20 m rolls (#85509) and individual supports (#85219). Record only additional loose supports separately. The report pools stock across runs and assumes full rolls before cutting. Stock comparisons require compatible catalog entries.

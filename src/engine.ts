@@ -8,6 +8,7 @@ import {
   type Part,
 } from "./catalog";
 export type Step = {
+  guardrail?: "left" | "right" | "both";
   id: string;
   dir: number;
   elevated?: boolean;

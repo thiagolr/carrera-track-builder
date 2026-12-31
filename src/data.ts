@@ -72,6 +72,7 @@ const project = z
       .array(
         z.object({
           id: z.string(),
+          guardrail: z.enum(["left", "right", "both"]).optional(),
           elevated: z.boolean().optional(),
           divert: z.boolean().optional(),
           attachments: z.array(z.string()).max(5).optional(),

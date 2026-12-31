@@ -6,6 +6,7 @@ try {
   for (const width of [390, 1280]) {
     const page = await browser.newPage({ viewport: { width, height: 840 } });
     page.setDefaultTimeout(3000);
+    await page.addInitScript(() => localStorage.setItem("trackbuilder.language", "pt-BR"));
     await page.goto(
       new URL("./dist/CarreraTrackBuilder.html", import.meta.url).href,
     );

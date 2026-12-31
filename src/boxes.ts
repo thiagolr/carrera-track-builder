@@ -112,7 +112,7 @@ export const boxes: Box[] = [
   },
   {
     id: "26956",
-    name: "Track Extension Set 2 · Kit de expansão",
+    name: "Track Extension Set 2 · Expansion kit",
     lines: ["Digital 132", "Digital 124", "Evolution", "Exclusiv"],
     source: extension26956Source,
     manual:

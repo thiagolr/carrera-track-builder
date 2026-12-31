@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { useState } from "react";
 import { boxes, carsInBox } from "./boxes";
 import type { Project } from "./data";
@@ -22,11 +23,13 @@ export function Boxes({
     return (
       <>
         <p>
-          Informe a composição de uma caixa. Conte cada desvio completo uma vez.
+          {t(
+            "Informe a composição de uma caixa. Conte cada desvio completo uma vez.",
+          )}
         </p>
         <label className="search">
           <input
-            placeholder="Nome ou código da caixa"
+            placeholder={t("Nome ou código da caixa")}
             maxLength={80}
             value={name}
             onChange={(e) => rename(e.target.value)}
@@ -42,7 +45,7 @@ export function Boxes({
           </div>
         ))}
         <div className="boxActions">
-          <button onClick={() => create(false)}>Voltar</button>
+          <button onClick={() => create(false)}>{t("Voltar")}</button>
           <button
             className="primary"
             disabled={!name.trim() || !Object.values(items).some(Boolean)}
@@ -65,7 +68,7 @@ export function Boxes({
               filter("");
             }}
           >
-            Adicionar caixa
+            {t("Adicionar caixa")}
           </button>
         </div>
       </>
@@ -109,12 +112,14 @@ export function Boxes({
   return (
     <>
       <p>
-        {p.line} · Ajuste a quantidade de caixas para somar ou retirar peças e
-        carros da coleção. Só os componentes listados entram no estoque.
+        {p.line}{" "}
+        {t(
+          "· Ajuste a quantidade de caixas para somar ou retirar peças e carros da coleção. Só os componentes listados entram no estoque.",
+        )}
       </p>
       <label className="search">
         <input
-          placeholder="Buscar set por nome ou código ou ano"
+          placeholder={t("Buscar set por nome ou código ou ano")}
           value={search}
           onChange={(e) => filter(e.target.value)}
         />
@@ -126,13 +131,15 @@ export function Boxes({
             checked={owned}
             onChange={(e) => showOwned(e.target.checked)}
           />{" "}
-          Só minhas caixas
+          {t("Só minhas caixas")}
         </label>
-        <span>{list.length} resultado(s)</span>
+        <span>
+          {list.length} {t("resultado(s)")}
+        </span>
       </div>
       {parts.length > 0 && (
         <button className="example" onClick={() => create(true)}>
-          + Cadastrar caixa personalizada
+          {t("+ Cadastrar caixa personalizada")}
         </button>
       )}
       {list.map((b, i) => (
@@ -143,17 +150,18 @@ export function Boxes({
               <small>
                 {b.id ? (
                   <a href={b.source} target="_blank" rel="noreferrer">
-                    #{b.id} · {b.year && b.year + " · "}Fonte
+                    #{b.id} · {b.year && b.year + " · "}
+                    {t("Fonte")}
                   </a>
                 ) : (
-                  "Personalizada"
+                  t("Personalizada")
                 )}
                 {b.manual && (
                   <>
                     {" "}
                     ·{" "}
                     <a href={b.manual} target="_blank" rel="noreferrer">
-                      Referência adicional
+                      {t("Referência adicional")}
                     </a>
                   </>
                 )}
@@ -168,24 +176,26 @@ export function Boxes({
             </div>
           ))}
           {["90986", "30021"].includes(b.id) && (
-            <p>Carros à escolha. Adicione os modelos escolhidos em Carros.</p>
+            <p>
+              {t("Carros à escolha. Adicione os modelos escolhidos em Carros.")}
+            </p>
           )}
-          {b.id === "30052" && <p>Sem carros.</p>}
+          {b.id === "30052" && <p>{t("Sem carros.")}</p>}
           {Object.entries(b.items).map(([id, n]) => (
             <div key={id}>
               {n} × {parts.find((a) => a.id === id)?.name} ·{" "}
-              {id.includes("-") ? "ID interno " + id : "#" + id}
+              {id.includes("-") ? t("ID interno") + " " + id : "#" + id}
             </div>
           ))}
-          {b.note && <p>{b.note}</p>}
+          {b.note && <p>{t(b.note)}</p>}
           {b.remove && !b.q && (
-            <button onClick={b.remove}>Excluir cadastro</button>
+            <button onClick={b.remove}>{t("Excluir cadastro")}</button>
           )}
         </div>
       ))}
-      {!list.length && <p>Nenhuma caixa encontrada para esta linha.</p>}
+      {!list.length && <p>{t("Nenhuma caixa encontrada para esta linha.")}</p>}
       {!parts.length && (
-        <p>Cadastre a geometria da pista para disponibilizar peças.</p>
+        <p>{t("Cadastre a geometria da pista para disponibilizar peças.")}</p>
       )}
     </>
   );
@@ -203,7 +213,7 @@ function BoxPhoto({
   const [failed, setFailed] = useState(false);
   return failed ? (
     <button className="photoRetry" onClick={() => setFailed(false)}>
-      Foto indisponível · Tentar novamente
+      {t("Foto indisponível · Tentar novamente")}
     </button>
   ) : (
     <img
@@ -212,7 +222,7 @@ function BoxPhoto({
       decoding="async"
       referrerPolicy="no-referrer"
       src={src}
-      alt={"Caixa " + name + " #" + code}
+      alt={t("Caixa") + " " + name + " #" + code}
       onError={() => setFailed(true)}
     />
   );

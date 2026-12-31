@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { useState } from "react";
 import { Car, Plus, Search } from "lucide-react";
 import models from "./cars.json";
@@ -18,11 +19,11 @@ export function CarPhoto({ model }: { model: Model }) {
       href={model.source}
       target="_blank"
       rel="noreferrer"
-      aria-label={"Consultar modelo: " + model.name}
+      aria-label={t("Consultar modelo:") + " " + model.name}
     >
       {failed || !model.photo ? (
         <>
-          <Car /> Foto indisponível
+          <Car /> {t("Foto indisponível")}
         </>
       ) : (
         <img
@@ -64,29 +65,31 @@ export function CarCatalog({
   if (!available.length)
     return (
       <p>
-        Ainda não há fotos cadastradas para {p.line}. Use o cadastro manual.
+        {t("Ainda não há fotos cadastradas para")} {p.line}
+        {t(". Use o cadastro manual.")}
       </p>
     );
   return (
     <>
       <h3>
-        Catálogo {p.line} · {filtered.length}
+        {t("Catálogo")} {p.line} · {filtered.length}
       </h3>
       <label className="search">
         <Search />
         <input
           type="search"
-          placeholder="Buscar carro por nome ou código"
+          placeholder={t("Buscar carro por nome ou código")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
       </label>
       <p>
-        Fotos externas disponíveis com internet. Clique na foto para consultar o
-        modelo.
+        {t(
+          "Fotos externas disponíveis com internet. Clique na foto para consultar o modelo.",
+        )}
       </p>
       {!filtered.length && (
-        <p>Nenhum carro encontrado. Tente outro nome ou código.</p>
+        <p>{t("Nenhum carro encontrado. Tente outro nome ou código.")}</p>
       )}
       <div className="carGrid">
         {filtered.map((model) => {
@@ -102,8 +105,8 @@ export function CarCatalog({
               <small>#{code}</small>
               {fromBoxes > 0 && (
                 <small>
-                  {fromBoxes} das caixas · {fromBoxes + (owned?.q ?? 0)} no
-                  total
+                  {fromBoxes} {t("das caixas ·")} {fromBoxes + (owned?.q ?? 0)}{" "}
+                  {t("no total")}
                 </small>
               )}
               {owned ? (
@@ -115,13 +118,13 @@ export function CarCatalog({
               ) : (
                 <button
                   className="example"
-                  aria-label={"Adicionar " + name}
+                  aria-label={t("Adicionar") + " " + name}
                   onClick={() =>
                     edit({ cars: [{ name, code, q: 1 }, ...cars] })
                   }
                 >
                   <Plus />
-                  {fromBoxes ? "Avulso" : "Adicionar"}
+                  {fromBoxes ? t("Avulso") : t("Adicionar")}
                 </button>
               )}
             </div>

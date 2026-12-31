@@ -8,6 +8,7 @@ try {
     const sel = (x) => page.locator(x);
     const load = () =>
       page.evaluate(() => JSON.parse(localStorage.getItem("trackbuilder.v1")));
+    await page.addInitScript(() => localStorage.setItem("trackbuilder.language", "pt-BR"));
     await page.goto(
       new URL("./dist/CarreraTrackBuilder.html", import.meta.url).href,
     );
@@ -23,6 +24,9 @@ try {
         30355: 1,
         30357: 1,
         30353: 1,
+        85509: 1,
+        85219: 4,
+        "terminal-85219": 2,
       };
       localStorage.setItem(key, JSON.stringify(data));
     });
@@ -34,6 +38,11 @@ try {
     await page.getByText("Em 8", { exact: true }).click();
     await page.getByLabel("Semente").fill("41");
     await sel(".blueprint").waitFor();
+    assert.equal(await sel(".blueprint [data-guardrail]:not([data-extension])").count(), 1);
+    assert.equal(await sel(".blueprint [data-extension]").count(), 1);
+    assert.equal(await sel(".blueprint [data-fitting=cap]").count(), 2);
+    assert.equal(await sel(".blueprint [data-fitting=support]").count(), 4);
+    assert.match(await sel(".railCoverage").innerText(), /1\/12/);
     await page.screenshot({ path: ".verification/planner" + width + ".png" });
     assert.match(await sel(".requiredParts summary").innerText(), /Todas/);
     assert.match(await sel(".collectionUsage").innerText(), /100%/);
@@ -55,6 +64,10 @@ try {
     await page.getByText("Usar pista").click();
     assert.equal(await sel(".badge").innerText(), "Circuito fechado");
     assert.equal((await load()).projects[0].steps.length, 16);
+    assert.equal((await load()).projects[0].steps.filter(s => s.guardrail).length, 1);
+    assert.equal(await sel("[data-extension]").count(), 1);
+    assert.equal(await sel("[data-fitting=cap]").count(), 2);
+    assert.equal(await sel("[data-fitting=support]").count(), 4);
     assert.ok((await load()).projects[0].steps.some((s) => s.elevated));
     await sel("header .primary").click();
     assert.equal(await page.getByLabel("Largura").inputValue(), "180");
@@ -159,3 +172,4 @@ try {
 } finally {
   await browser.close();
 }
+

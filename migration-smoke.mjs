@@ -5,6 +5,7 @@ try {
   for (const width of [390, 1280]) {
     const page = await browser.newPage({ viewport: { width, height: 840 } });
     page.setDefaultTimeout(4000);
+    await page.addInitScript(() => localStorage.setItem("trackbuilder.language", "pt-BR"));
     await page.goto(
       new URL("./dist/CarreraTrackBuilder.html", import.meta.url).href,
     );
@@ -41,7 +42,7 @@ try {
     await page.reload();
     await page.locator(".badge").waitFor();
     assert.deepEqual(await read(), upgraded);
-    await page.getByTitle("Projetos e backup").click();
+    await page.getByTitle("Configurações").click();
     page.once("dialog", (d) => d.accept());
     data.active = 1;
     await page.locator('input[type="file"]').setInputFiles({

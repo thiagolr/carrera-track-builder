@@ -1,3 +1,5 @@
+import { stripeLength, type Stripes, type ShoulderEnd } from "./shoulders";
+import { railOffset } from "./guardrails";
 import React from "react";
 import { edgeSide, type Part } from "./catalog";
 import {
@@ -22,6 +24,13 @@ export function Rail({
   missing = false,
   divert = false,
   addons = [],
+  guardrail,
+  fittings = [],
+  extensions = [],
+  stripes,
+  selectedShoulder,
+  shoulderEnds = [],
+  shoulderOnly,
 }: {
   p: Part;
   w: number;
@@ -34,6 +43,13 @@ export function Rail({
   missing?: boolean;
   divert?: boolean;
   addons?: Part[];
+  guardrail?: import("./engine").Step["guardrail"];
+  fittings?: import("./guardrails").RailFitting[];
+  extensions?: import("./guardrails").RailExtension[];
+  stripes?: Stripes;
+  selectedShoulder?: string;
+  shoulderEnds?: ShoulderEnd[];
+  shoulderOnly?: Part;
 }) {
   const end = point(origin, p, dir);
   function path(o: number) {
@@ -74,25 +90,103 @@ export function Rail({
   }
   const k = w / 198;
   const labels = addons.filter((a) => !a.edge);
-  const stroke = (o: number, color: string, size: number, dash?: string) => (
+  const stroke = (
+    o: number,
+    color: string,
+    size: number,
+    dash?: string,
+    offset?: number,
+  ) => (
     <path
       d={path(o)}
       stroke={color}
       fill="none"
       strokeWidth={size * k}
       strokeDasharray={dash}
+      strokeDashoffset={offset}
     />
   );
+  function shoulder(side: number, part?: Part) {
+    const stripe = stripes?.[side];
+    const dash = stripe?.dash ?? stripeLength;
+    const active = !!part && part.id === selectedShoulder;
+    const center = side * ((p.exit === "pit" ? w : w / 2) + 50);
+    return (
+      <g key={side} data-shoulder={part?.id}>
+        {part && <title>{part.name + " · #" + part.id}</title>}
+        {/* Schematic taper only. End-piece dimensions are unverified. */}
+        {shoulderEnds
+          .filter((e) => e.side === side)
+          .map(({ at: shoulderEnd }) => (
+            <g
+              key={shoulderEnd}
+              transform={transform(shoulderEnd === "start" ? origin : end)}
+            >
+              <g
+                transform={`scale(${shoulderEnd === "start" ? -1 : 1} ${side})`}
+              >
+                <path
+                  d="M0 99H170Q165 132 106 166Q51 199 0 199Z"
+                  fill="#292a2c"
+                  stroke="#101113"
+                  strokeWidth="2"
+                />
+                <path
+                  d="M0 185Q51 185 103 152Q141 128 155 104"
+                  fill="none"
+                  stroke="#f6f3eb"
+                  strokeWidth="24"
+                />
+                <path
+                  d="M0 185Q51 185 103 152Q141 128 155 104"
+                  fill="none"
+                  stroke="#db252e"
+                  strokeWidth="24"
+                  strokeDasharray={dash}
+                  strokeDashoffset={
+                    shoulderEnd === "start"
+                      ? dash
+                      : (stripe?.offset ?? 0) + (stripe?.length ?? 0)
+                  }
+                />
+              </g>
+            </g>
+          ))}
+        {stroke(center, active ? "#1575ff" : "#101113", 100)}
+        {stroke(center, active ? "#195eb5" : "#292a2c", active ? 88 : 96)}
+        {stroke(center + side * 36, "#f6f3eb", 24)}
+        {stroke(
+          center + side * 36,
+          "#db252e",
+          24,
+          String(dash),
+          stripe?.offset,
+        )}
+        {part &&
+          [origin, end].map((pose, index) => (
+            <g key={index} transform={transform(pose)} pointerEvents="none">
+              <path
+                d={`M0 ${center - 50}v100`}
+                stroke="#090a0b"
+                strokeWidth={1.6}
+                vectorEffect="non-scaling-stroke"
+              />
+              <path
+                d={`M${index ? -4 : 4} ${center - 48}v96`}
+                stroke="#ffffff"
+                opacity={0.24}
+                strokeWidth={0.85}
+                vectorEffect="non-scaling-stroke"
+              />
+            </g>
+          ))}
+      </g>
+    );
+  }
+  if (shoulderOnly) return shoulder(edgeSide(shoulderOnly, dir), shoulderOnly);
   return (
     <g>
-      {p.hairpin &&
-        [-1, 1].map((side) => (
-          <g key={side}>
-            {stroke(side * 149, "#525b65", 100)}
-            {stroke(side * 189, "#fff", 19)}
-            {stroke(side * 189, "#d52937", 19, "38 38")}
-          </g>
-        ))}
+      {p.hairpin && [-1, 1].map((side) => shoulder(side))}
       {p.hairpin &&
         Array.from({ length: 7 }, (_, i) => {
           const pos = point(origin, p, dir, 0.5 + (i - 3) / 40, dir * 171);
@@ -111,39 +205,21 @@ export function Rail({
       {elevated && stroke(0, "#087d93", 232)}
       {stroke(
         0,
-        selected ? "#1575ff" : error ? "#fb313d" : "#202733",
+        selected ? "#1575ff" : error ? "#fb313d" : "#101113",
         selected || error ? 216 : 199,
       )}
-      {stroke(0, error ? "#743244" : selected ? "#334b68" : "#343941", 195)}
-      {addons
-        .filter((a) => a.edge)
-        .map((a) => {
-          const side = edgeSide(a, dir);
-          const center = side * ((p.exit === "pit" ? w : w / 2) + 50);
-          return (
-            <g key={a.id}>
-              {stroke(center, "#515a66", 100)}
-              {stroke(center + side * 39, "#fff", 19)}
-              {stroke(center + side * 39, "#d52937", 19, "38 38")}
-            </g>
-          );
-        })}
-      {[-1, 1].map((i) => (
-        <g key={i}>
-          {stroke(i * 91 * k, "#e4e5e7", p.r ? 13 : 3)}
-          {p.r
-            ? stroke(i * 91 * k, "#e8333c", 13, 36 * k + " " + 36 * k)
-            : null}
-          {!p.fixed && (
-            <>
-              {stroke((i * gap) / 2, "#191e25", 19)}
-              {stroke((i * gap) / 2, "#b1b6bb", 12)}
-              {stroke((i * gap) / 2, "#171c21", 5)}
-            </>
-          )}
-        </g>
-      ))}
-      {stroke(0, "#fbfbfb", 3.3, 28 * k + " " + 25 * k)}
+      {stroke(0, error ? "#743244" : selected ? "#334b68" : "#242527", 195)}
+      {addons.filter((a) => a.edge).map((a) => shoulder(edgeSide(a, dir), a))}
+      {stroke(0, "#efeee8", 3, 31 * k + " " + 26 * k)}
+      {!p.fixed &&
+        [-1, 1].map((i) => (
+          <g key={i}>
+            {stroke((i * gap) / 2, "#101113", 16)}
+            {stroke((i * gap) / 2, "#929497", 13)}
+            {stroke((i * gap) / 2, "#dededb", 10)}
+            {stroke((i * gap) / 2, "#070809", 5)}
+          </g>
+        ))}
       {p.hairpin &&
         [0.25, 5 / 12, 7 / 12, 0.75].map((t) => (
           <path
@@ -156,7 +232,7 @@ export function Rail({
         ))}
       {p.exit === "pit" && (
         <g>
-          <rect y={-198} width={p.l} height={102} fill="#343941" />
+          <rect y={-198} width={p.l} height={102} fill="#242527" />
           <path d={"M0 -191H" + p.l} stroke="#f6f8fc" strokeWidth="5" />
           <path
             d={"M345 -99h" + (p.l - 690)}
@@ -185,11 +261,11 @@ export function Rail({
               .join(" ");
             return (
               <g key={l} fill="none">
-                <path d={d} stroke="#141820" strokeWidth={20} />
+                <path d={d} stroke="#141820" strokeWidth={16} />
                 <path
                   d={d}
-                  stroke={p.fixed ? "#b1b6bb" : divert ? "#20e3bf" : "#f9bf52"}
-                  strokeWidth={12}
+                  stroke={divert ? "#20e3bf" : "#d4d5d3"}
+                  strokeWidth={11}
                 />
                 <path d={d} stroke="#15202c" strokeWidth={4} />
               </g>
@@ -261,6 +337,69 @@ export function Rail({
         </g>
       ))}
       <path d={"M0 " + -w / 2 + "v" + w} stroke="#15191e" strokeWidth={3 * k} />
+      {(guardrail || extensions.length > 0) &&
+        [-1, 1].map((side) => {
+          const tails = extensions.filter(e => e.side === side);
+          if (
+            !tails.length &&
+            guardrail !== "both" &&
+            guardrail !== (side < 0 ? "left" : "right")
+          )
+            return null;
+          const offset = railOffset(p, w, dir, addons, side) + side * 6 * k;
+          const railPath = tails.length
+            ? tails.map(e => `M${e.from * p.l} ${offset}H${e.to * p.l}`).join(" ")
+            : path(offset);
+          return (
+            <g key={side} data-guardrail={side} data-extension={tails.length || undefined} pointerEvents="none" fill="none">
+              <path d={railPath} stroke="#263342" strokeWidth={14 * k} />
+              <path d={railPath} stroke="#ffb526" strokeWidth={9 * k} />
+              <path d={railPath} stroke="#fff4ce" strokeWidth={4 * k} strokeDasharray="18 18" />
+              {fittings
+                .filter((f) => f.side === side && f.kind === "support")
+                .map(({ fraction }, i) => (
+                  <g key={i} data-fitting="support">
+                    {["#142a36", "#66f5ac"].map((color, layer) => (
+                      <path
+                        key={color}
+                        d={path(offset)}
+                        pathLength={1000}
+                        fill="none"
+                        stroke={color}
+                        strokeWidth={(layer ? 28 : 36) * k}
+                        strokeDasharray={layer ? "38 2000" : "54 2000"}
+                        strokeDashoffset={
+                          -Math.max(0, Math.min(946, fraction * 1000 - 27)) -
+                          layer * 8
+                        }
+                      />
+                    ))}
+                  </g>
+                ))}
+              {fittings
+                .filter((f) => f.side === side && f.kind !== "support")
+                .map(({ fraction, kind }, i) => (
+                  <g key={i} data-fitting={kind}>
+                    {["#152238", kind === "cap" ? "#ff5840" : "#44e3ff"].map(
+                      (color, layer) => (
+                        <path
+                          key={color}
+                          d={path(offset)}
+                          pathLength={1000}
+                          fill="none"
+                          stroke={color}
+                          strokeWidth={(layer ? 19 : 27) * k}
+                          strokeLinecap="round"
+                          strokeDasharray="0.1 2000"
+                          strokeDashoffset={-fraction * 999.8}
+                        />
+                      ),
+                    )}
+                  </g>
+                ))}
+            </g>
+          );
+        })}
       {missing && (
         <circle
           cx={p.hairpin ? hairpinLead + p.r : end.x / 2}
@@ -272,15 +411,28 @@ export function Rail({
     </g>
   );
 }
-export function Thumb({ p, w, gap }: { p: Part; w: number; gap: number }) {
+export function Thumb({
+  p,
+  w,
+  gap,
+  shoulderOnly,
+}: {
+  shoulderOnly?: Part;
+  p: Part;
+  w: number;
+  gap: number;
+}) {
   if (p.hairpin)
     return (
       <svg width="100%" height="65" viewBox="-30 -225 820 1045">
         <Rail p={p} w={w} gap={gap} />
       </svg>
     );
-  const e = point(origin, p, p.turn ?? 1, 0.5);
-  const size = Math.max(w * 1.7, p.l + p.r * p.angle * rad);
+  const offset = shoulderOnly
+    ? edgeSide(shoulderOnly, 1) * ((p.exit === "pit" ? w : w / 2) + 50)
+    : 0;
+  const e = point(origin, p, p.turn ?? 1, 0.5, offset);
+  const size = Math.max(w * 1.7, p.l + (p.r - offset) * p.angle * rad);
   return (
     <svg
       width="100%"
@@ -298,7 +450,13 @@ export function Thumb({ p, w, gap }: { p: Part; w: number; gap: number }) {
           ")"
         }
       >
-        <Rail p={p} w={w} gap={gap} dir={p.turn ?? 1} />
+        <Rail
+          p={p}
+          w={w}
+          gap={gap}
+          shoulderOnly={shoulderOnly}
+          dir={p.turn ?? 1}
+        />
       </g>
     </svg>
   );

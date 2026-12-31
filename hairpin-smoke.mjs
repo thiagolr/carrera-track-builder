@@ -6,6 +6,7 @@ try {
     const p = await browser.newPage({ viewport: { width, height: 840 } });
     p.setDefaultTimeout(3000);
     p.on("pageerror", (e) => console.error(e));
+    await p.addInitScript(() => localStorage.setItem("trackbuilder.language", "pt-BR"));
     await p.goto(
       new URL("./dist/CarreraTrackBuilder.html", import.meta.url).href,
     );
