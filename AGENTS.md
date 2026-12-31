@@ -8,6 +8,8 @@ Build a bilingual web app for planning Carrera slot car circuits. Users can reco
 
 ## Architecture and deployment
 
+- Keep text files in LF. Commit only source, tests, required assets, data, licenses, documentation and project configuration. Keep previews, comparisons, screenshots, design studies and personal circuit exports out of Git. Write local artifacts under `.verification/` and check new output paths with `git check-ignore -v`.
+
 - Prioritize a static GitHub Pages app. Core features must work without accounts, custom servers or API keys.
 - For a new project prefer TypeScript, React, Vite, SVG for the 2D editor and Vitest. Keep geometry, inventory and generation independent of the UI and DOM.
 - Separate catalog data from code. Adding parts with supported geometry should require only data and tests.

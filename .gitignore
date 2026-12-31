@@ -9,3 +9,28 @@ coverage/
 *.tsbuildinfo
 .DS_Store
 Thumbs.db
+
+# Local design studies, comparisons and verification outputs
+/design/
+/layouts.html
+/Comparativo-*.html
+/previews/
+/comparisons/
+/screenshots/
+/exports/
+/playwright-report/
+/test-results/
+/*preview*.html
+/*comparison*.html
+
+# Root-level captures and circuit exports. App assets belong in public/ or src/.
+/*.png
+/*.jpg
+/*.jpeg
+/*.webp
+/*.gif
+/*.svg
+/*.pdf
+/*.zip
+/Curvas-R1-R4.json
+/Serra-R2*.json

@@ -2,6 +2,10 @@
 
 This static app opens in English by default. Open the three-dot menu and choose **Settings → Language** to switch between English and Brazilian Portuguese. The choice is saved in this browser and stays separate from project backups. The Portuguese labels below match the Brazilian Portuguese interface. After building it, open `dist/CarreraTrackBuilder.html` in Chrome or start the development server. The sample Digital 132 layout starts with an empty inventory.
 
+## Repository hygiene
+
+Git uses LF for text files. Keep application assets in `public/` or `src/`. Save screenshots, previews, comparisons, design experiments and circuit exports under `.verification/`. These files stay local. Check a generated path with `git check-ignore -v -- path/to/file`. Run `git ls-files -ci --exclude-standard` to find tracked files covered by ignore rules. The result should be empty.
+
 ## Getting started
 
 - Enter physical quantities in **Minha coleção**. Click the product line name to create another collection. **Outra linha** accepts a custom name.
