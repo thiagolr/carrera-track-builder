@@ -86,3 +86,18 @@ it("closes a ring with a whole number of stripe pairs", () => {
   const pairs = (last.offset + last.length) / (2 * last.dash);
   expect(pairs).toBeCloseTo(Math.round(pairs));
 });
+
+it("reserves shared ends for bottleneck and pit kits before optional curve ends", () => {
+  const pit: Step = { id: "30356", dir: 1, attachments: ["20602"] };
+  const entry: Step = { id: "30350", dir: 1, attachments: ["20603"] };
+  const result = run([entry, pit, straight, curve(), straight], 4);
+  expect(result.used[20598]).toBe(4);
+  expect(result.installed).toBe(0);
+});
+
+it("reserves the pit lane pair before assigning optional curve ends", () => {
+  const pit: Step = { id: "30356", dir: 1, attachments: ["20602"] };
+  const result = run([pit, straight, curve(), straight], 3);
+  expect(result.used[20598]).toBe(3);
+  expect(result.installed).toBe(1);
+});

@@ -57,9 +57,9 @@ it("counts the pit lane, extension, included adapter and border without duplicat
     "30341": 1,
     "20509": 1,
     "20602": 1,
-    "reta-20602": 1,
+    "20560": 1,
     "saida-20602": 1,
-    "terminal-20602": 2,
+    "20598": 2,
   });
 });
 it("keeps accessories when replacing a section", () => {

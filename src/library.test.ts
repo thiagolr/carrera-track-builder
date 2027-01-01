@@ -109,3 +109,36 @@ test("combines legacy track locks with modern clips once, keeping U-shaped locks
   ).toMatchObject({ 85204: 1, 85245: 51 });
   expect(reopened.projects[0].fittings).toEqual(d.projects[0].fittings);
 });
+
+test("merges pit and bottleneck shoulder ends once across loose stock, packs and saved custom sets", () => {
+  const saved = JSON.parse(serialize(sample()));
+  saved.collection.stock = { 20598: 1, "terminal-20602": 2, "end-20603": 2 };
+  saved.collection.boxes = { 20602: 2, 20603: 1, 30374: 1, 20598: 1 };
+  saved.collection.customBoxes[0].items = {
+    "terminal-20602": 2,
+    "end-20603": 2,
+    20598: 1,
+  };
+  const d = loadWorkspace(saved);
+  expect(d.collection.stock).toEqual({ 20598: 5 });
+  expect(d.collection.customBoxes?.[0].items).toEqual({ 20598: 5 });
+  const reopened = loadWorkspace(JSON.parse(serialize(d)));
+  expect(
+    inventory(forTrack(reopened.projects[1], reopened.collection))[20598],
+  ).toBe(27);
+});
+
+test("shares straight shoulders and counts bridge sections across all lines", () => {
+  const saved = JSON.parse(serialize(sample()));
+  saved.collection.stock = { 20560: 1, "reta-20602": 2, 20587: 1 };
+  saved.collection.customBoxes[0].items = { "reta-20602": 1, 20560: 1 };
+  saved.collection.boxes = { 20602: 1, 30374: 1, 20604: 1, 20587: 1, 30127: 1 };
+  const d = loadWorkspace(saved);
+  expect(d.collection.stock).toEqual({ 20560: 3, 20587: 1 });
+  const reopened = loadWorkspace(JSON.parse(serialize(d)));
+  for (const p of reopened.projects) {
+    const owned = inventory(forTrack(p, reopened.collection));
+    expect(owned).toMatchObject({ 20560: 9, 20587: 9, 20598: 6 });
+    if (p.line !== "Evolution") expect(owned[20604]).toBe(3);
+  }
+});

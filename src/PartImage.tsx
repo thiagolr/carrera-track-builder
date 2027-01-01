@@ -7,14 +7,9 @@ import { Thumb } from "./Track";
 // Schematic silhouettes only. Physical placement uses the track geometry.
 function ShoulderImage({ id }: { id: string }) {
   const spacer = id === "30359";
-  const end = id === "end-20603";
   const kit = id === "20603";
-  const outline = spacer
-    ? "M0 0H36V20H0Z"
-    : end
-      ? "M0 0H28L6 10H0Z"
-      : "M0 0H28V6L0 11Z";
-  const stripe = spacer ? "M0 3H36" : end ? "M1 8H6L26 1" : "M0 9L28 4";
+  const outline = spacer ? "M0 0H36V20H0Z" : "M0 0H28V6L0 11Z";
+  const stripe = spacer ? "M0 3H36" : "M0 9L28 4";
   const piece = (border: string, edge: string) => (
     <>
       <path fill="#454b53" d={border} />
@@ -65,7 +60,7 @@ export function PartImage({
 }) {
   return !a ? (
     <Box />
-  ) : ["30359", "20603", "exit-20603", "end-20603"].includes(a.id) ? (
+  ) : ["30359", "20603", "exit-20603"].includes(a.id) ? (
     <ShoulderImage id={a.id} />
   ) : a.l || a.r ? (
     <Thumb {...{ p: a, w, gap }} />

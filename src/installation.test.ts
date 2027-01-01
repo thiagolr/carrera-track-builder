@@ -272,3 +272,17 @@ it.each(["Digital 132", "Digital 124"])(
     ).toBeGreaterThan(0);
   },
 );
+
+it("does not assign one pair of ends to both a bottleneck and a chicane", () => {
+  const plans = solve({
+    fourLanes: true,
+    fourRows: 1,
+    required: ["20603", "30373"],
+    stock: { ...bottleneckSet, 30373: 1, 20604: 3 },
+  });
+  expect(plans.length).toBeGreaterThan(0);
+  for (const plan of plans) {
+    expect(counts(plan.steps)[20598]).toBe(2);
+    expect(counts(plan.steps)[20604]).toBeUndefined();
+  }
+});

@@ -80,6 +80,8 @@ Build a bilingual web app for planning Carrera slot car circuits. Users can reco
 
 ## Overpasses
 
+- Count four physical #20587 sections per bridge across all three lines, including set #30127. Keep loose quantities in sections.
+
 - Allow raising and lowering pieces for figure eights. Persist levels across saves and reloads. Crossings on different levels never connect slots.
 
 ## Digital equipment
@@ -89,6 +91,8 @@ Build a bilingual web app for planning Carrera slot car circuits. Users can reco
 - When opening saved digital layouts or importing legacy backups, install compatible equipment, prioritizing equivalent straights. Preserve closed circuits, connections, elevations and existing accessories. Warn when space is insufficient.
 
 ## Shoulder end pieces
+
+- Count two #20598 end pieces per #20602 (including #30374) and per #20603 and #20604. Count the #20602 straight shoulder as #20560, including in #30374. Merge legacy reta-20602 quantities into #20560. Merge legacy terminal-20602 and end-20603 quantities into #20598.
 
 - Automatically fit #20598 end pieces at exposed ends of continuous curve shoulders on each physical side. Respect collection stock even in unrestricted mode and reserve complete Hairpin kits first.
 - During generation, fit owned compatible curve shoulders automatically within collision and area limits. Show shoulders and available end pieces in previews and collection usage.

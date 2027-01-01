@@ -14,6 +14,8 @@ import {
   fourPairs,
   hairpinItems,
   availableUnits,
+  kitItems,
+  kitAvailable,
   unitsPerStep,
   type Part,
   type Profile,
@@ -170,7 +172,7 @@ function assemble(
     const list = order(pool, random);
     if (o.maximize) {
       // Prefer more physical pieces per degree or millimetre.
-      const span = (p: Part) => (p.l || p.angle) / unitsPerStep(p.id, o.line);
+      const span = (p: Part) => (p.l || p.angle) / unitsPerStep(p.id);
       list.sort((a, b) => span(a) - span(b) || priority(b) - priority(a));
     } else if (!s.angle)
       list.sort(
@@ -792,7 +794,7 @@ function* templates(
     for (const p of lines.filter((p) => !p.turn).sort((a, b) => a.l - b.l)) {
       const pairs = Math.min(
         125,
-        Math.floor(o.stock[p.id] / (2 * unitsPerStep(p.id, o.line))),
+        Math.floor(o.stock[p.id] / (2 * unitsPerStep(p.id))),
       );
       for (let n = 1; n <= pairs; n++) {
         spans.add(n * p.l);
@@ -960,19 +962,24 @@ function* addCurveShoulders(
   );
   if (!candidates.length) return base;
   const original = steps.slice();
-  const remaining = (id: string) =>
-    id === "20603"
-      ? Math.floor(
-          Math.min(
-            ...["20603", "exit-20603", "end-20603"].map(
-              (k) => (o.stock[k] ?? 0) - (consumed[k] ?? 0),
-            ),
-          ) / 2,
-        )
-      : Math.floor(
-          ((o.stock[id] ?? 0) - (consumed[id] ?? 0)) / unitsPerStep(id, o.line),
-        );
-  const available = new Map(options.map((a) => [a.id, remaining(a.id)]));
+  const reserved: Stock = {};
+  const remaining = (key: string) =>
+    Math.max(
+      0,
+      (o.stock[key] ?? 0) - (consumed[key] ?? 0) - (reserved[key] ?? 0),
+    );
+  function canFit(id: string) {
+    const kit = kitItems(id);
+    return kit
+      ? kitAvailable(kit, remaining) > 0
+      : remaining(id) >= unitsPerStep(id);
+  }
+  function reserve(id: string) {
+    for (const [key, n] of Object.entries(
+      kitItems(id) ?? { [id]: unitsPerStep(id) },
+    ))
+      reserved[key] = (reserved[key] ?? 0) + n;
+  }
   function attach(i: number, id: string) {
     steps[i] = {
       ...steps[i],
@@ -990,20 +997,18 @@ function* addCurveShoulders(
       : null;
   }
   for (const { i, id } of candidates) {
-    const n = available.get(id)!;
-    if (n > 0) {
+    if (canFit(id)) {
       attach(i, id);
-      available.set(id, n - 1);
+      reserve(id);
     }
   }
   const full = validate();
   if (full) return full;
   steps.splice(0, steps.length, ...original);
-  for (const a of options) available.set(a.id, remaining(a.id));
+  for (const id of Object.keys(reserved)) delete reserved[id];
   let result = base;
   for (const { i, id } of candidates) {
-    const n = available.get(id)!;
-    if (!n) continue;
+    if (!canFit(id)) continue;
     yield null;
     const previous = steps[i];
     attach(i, id);
@@ -1011,7 +1016,7 @@ function* addCurveShoulders(
     if (!test) steps[i] = previous;
     else {
       result = test;
-      available.set(id, n - 1);
+      reserve(id);
     }
   }
   return result;

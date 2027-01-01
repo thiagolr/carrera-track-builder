@@ -13,6 +13,8 @@ const label = z.string().trim().min(1).max(80);
 const qty = z.number().int().min(0).max(9999);
 // Older backups keyed some shared parts by the package they came in.
 function canonicalPart(id: string) {
+  if (id === "terminal-20602" || id === "end-20603") return "20598";
+  if (id === "reta-20602") return "20560";
   if (id === "trava-10109") return "85245";
   return id === "borda-10109" || id === "ajuste-30021" ? "30359" : id;
 }

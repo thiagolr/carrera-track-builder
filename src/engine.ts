@@ -1,11 +1,9 @@
 import {
   measuredStraight,
   edgeSide,
-  bottleneckSet,
+  kitItems,
   fourPairs,
   type FourBend,
-  pitShoulders,
-  hairpinItems,
   family,
   pitExtensionCount,
   unitsPerStep,
@@ -151,22 +149,18 @@ export function assemblyPart(base: Part, step: Step): Part {
   const extra = pitExtensionCount(step.attachments);
   return extra ? { ...base, l: base.l + 345 * extra } : base;
 }
-export function counts(steps: Step[], line?: string) {
+export function counts(steps: Step[], _line?: string) {
   const result: Stock = {};
   for (const s of steps) {
     for (const id of [s.id, ...(s.attachments ?? [])]) {
-      if (id === "20603") {
-        for (const [key, n] of Object.entries(bottleneckSet))
+      const kit = kitItems(id);
+      if (kit) {
+        for (const [key, n] of Object.entries(kit))
           result[key] = (result[key] ?? 0) + n;
         continue;
       }
       if (id === "30358") result["30359"] = (result["30359"] ?? 0) + 1;
-      if (id === "20602" || id === "20613") {
-        for (const [piece, qty] of Object.entries(
-          id === "20613" ? hairpinItems : pitShoulders,
-        ))
-          result[piece] = (result[piece] || 0) + qty;
-      } else result[id] = (result[id] || 0) + unitsPerStep(id, line);
+      result[id] = (result[id] || 0) + unitsPerStep(id);
     }
     if (s.id === "30350") {
       result["30351"] = (result["30351"] || 0) + 1;

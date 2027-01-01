@@ -17,7 +17,7 @@ it.each(["Digital 132", "Digital 124"])(
     expect(ids.has("85245")).toBe(true);
     expect(ids.has("trava-10109")).toBe(false);
     expect(boxes.filter((b) => b.lines.includes(line))).toHaveLength(
-      line === "Digital 132" ? 220 : 91,
+      line === "Digital 132" ? 221 : 92,
     );
     const pit = { id: "30356", dir: 1 as const, divert: true };
     const project = {
@@ -32,7 +32,7 @@ it.each(["Digital 132", "Digital 124"])(
       20509: 2,
       30368: 1,
       30341: 1,
-      "terminal-20602": 2,
+      "20598": 2,
     });
     expect(inventory(saved)).toEqual({
       ...used,

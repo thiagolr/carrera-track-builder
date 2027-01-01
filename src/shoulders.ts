@@ -15,10 +15,7 @@ export function finishShoulders(
   joined: boolean,
   free?: { next: number | null }[],
 ) {
-  const used = counts(
-    steps,
-    parts.find((p) => p.bridge)?.units === 4 ? "Evolution" : undefined,
-  );
+  const used = counts(steps);
   const ends = steps.map((): ShoulderEnd[] => []);
   const reserved = used["20598"] ?? 0;
   let available = Math.max(0, (stock["20598"] ?? 0) - reserved);

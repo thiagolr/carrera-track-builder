@@ -21,7 +21,7 @@ it.each(["Digital 132", "Digital 124"])(
   (line) => {
     const stock = {
       20611: 1,
-      "terminal-20602": 1,
+      20598: 1,
       "interna-20613": 1,
       "85245": 1,
     };
@@ -37,13 +37,12 @@ it.each(["Digital 132", "Digital 124"])(
       20611: 5,
       85509: 2,
       20602: 2,
-      "reta-20602": 2,
+      "20560": 2,
       "saida-20602": 2,
-      "terminal-20602": 5,
       30353: 2,
       30360: 2,
       "85245": 17,
-      20598: 12,
+      20598: 17,
       20613: 6,
       "reta-20613": 4,
       "borda-20613": 4,
@@ -191,7 +190,7 @@ it("counts components in all eight reviewed sets", () => {
     inventory({ ...initial.projects[0], boxes: { [code]: 1 } });
   expect(get("30168")["20509"]).toBe(4);
   expect(get("30176")["20509"]).toBe(12);
-  expect(get("30127")["20587"]).toBe(1);
+  expect(get("30127")["20587"]).toBe(4);
   expect(get("30130")).toMatchObject({ "ponte-30130": 1, 30343: 1, 30345: 1 });
   expect(get("30137")).toMatchObject({ 30343: 1, 30345: 1 });
   expect(get("30021")).toMatchObject({

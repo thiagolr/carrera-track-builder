@@ -397,9 +397,9 @@
       "items": {
         "20602": 1,
         "30356": 1,
-        "reta-20602": 1,
+        "20560": 1,
         "saida-20602": 1,
-        "terminal-20602": 2
+        "20598": 2
       }
     }
   },
@@ -506,7 +506,7 @@
       "items": {
         "20603": 2,
         "exit-20603": 2,
-        "end-20603": 2
+        "20598": 2
       }
     }
   },
@@ -516,18 +516,14 @@
     "source": "https://carrera-toys.com/en/products/20020603-shoulders-for-digital-narrow-section-6"
   },
   {
-    "id": "end-20603",
-    "name": "Bottleneck Shoulder End Piece",
-    "source": "https://carrera-toys.com/en/products/20020603-shoulders-for-digital-narrow-section-6"
-  },
-  {
     "id": "20604",
     "source": "https://carrera-toys.com/en/products/20020604-shoulders-for-chicane-3",
     "pack": {
       "name": "Shoulders for a Chicane (3)",
       "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_bf78a531bace8bf0644a8fd29fe24aa4ae6842ee56559572ee23f56e349d7809_20020604.jpg?v=1794992553",
       "items": {
-        "20604": 3
+        "20604": 3,
+        "20598": 2
       }
     }
   },

@@ -48,12 +48,12 @@ export const extension26956Source =
   "https://www.crazy4slot.it/carrera/estensione-set-3-carrera-26956";
 const trackGuide =
   "https://slotnerd.de/wp-content/uploads/2016/01/Carrera_Katalog_2016_D_DS_Ansicht_final.pdf#page=57";
-export const unitsPerStep = (id: string, line?: string) =>
+export const unitsPerStep = (id: string) =>
   id === "20604"
     ? 3
     : id === "20516"
       ? 2
-      : id === "20597" || (id === "20587" && line === "Evolution")
+      : id === "20597" || id === "20587"
         ? 4
         : 1;
 export const pitShoulderSource =
@@ -71,32 +71,28 @@ export const hairpinItems = {
   20598: 4,
 };
 export function availableUnits(p: Part, stock: Record<string, number>) {
-  if (p.id === "20603") return bottleneckAvailable((id) => stock[id] ?? 0);
+  const kit = kitItems(p.id);
+  if (kit) return kitAvailable(kit, (id) => stock[id] ?? 0);
   if (p.id === "30358")
     return Math.min(stock["30358"] ?? 0, stock["30359"] ?? 0);
-  return p.hairpin
-    ? hairpinAvailable((id) => stock[id] ?? 0)
-    : Math.floor((stock[p.id] ?? 0) / (p.units ?? unitsPerStep(p.id)));
+  return Math.floor((stock[p.id] ?? 0) / (p.units ?? unitsPerStep(p.id)));
 }
-export function bottleneckAvailable(balance: (id: string) => number) {
+export function kitAvailable(
+  items: Record<string, number>,
+  balance: (id: string) => number,
+) {
   return Math.min(
-    ...Object.entries(bottleneckSet).map(([id, n]) =>
-      Math.floor(balance(id) / n),
-    ),
+    ...Object.entries(items).map(([id, n]) => Math.floor(balance(id) / n)),
   );
 }
 export function hairpinAvailable(balance: (id: string) => number) {
-  return Math.min(
-    ...Object.entries(hairpinItems).map(([id, n]) =>
-      Math.floor(balance(id) / n),
-    ),
-  );
+  return kitAvailable(hairpinItems, balance);
 }
 export const pitShoulders = {
   "20602": 1,
-  "reta-20602": 1,
+  "20560": 1,
   "saida-20602": 1,
-  "terminal-20602": 2,
+  "20598": 2,
 };
 const big = [
   part("20509", "Standard Straight", 345),
@@ -150,15 +146,6 @@ const digital = [
       "https://www.myracer.de/media/Carrera_BA_Wireless_10109_D.pdf#page=2",
       { group: "Inventário" },
     ),
-  ),
-  part(
-    "20587",
-    "Overpass · 4 Pieces",
-    0,
-    0,
-    0,
-    "https://www.myracer.de/EVOLUTION/EVO-Schienen/EVO-Gerade-Schienen/Carrera-UeBERFAHRT-4-teilig%3A%3A693.html",
-    { group: "Inventário" },
   ),
   part(
     "ponte-30130",
@@ -260,13 +247,9 @@ const digital = [
     tag: "+345",
     group: "Boxes",
   }),
-  ...[
-    ["reta-20602", "Pit Lane Straight Shoulder"],
-    ["saida-20602", "Pit Lane Exit Shoulder"],
-    ["terminal-20602", "Pit Lane Shoulder End Piece"],
-  ].map(([id, name]) =>
-    part(id, name, 0, 0, 0, pitShoulderSource, { group: "Inventário" }),
-  ),
+  part("saida-20602", "Pit Lane Exit Shoulder", 0, 0, 0, pitShoulderSource, {
+    group: "Inventário",
+  }),
   part("20602", "Pit Lane Shoulder · Entry", 0, 0, 0, pitShoulderSource, {
     mount: "30356",
     tag: "EDGE",
@@ -547,7 +530,7 @@ function planningPart(p: Part, line: string): Part {
     return part(id, "Overpass · 4 sections", 1380, 0, 0, trackGuide, {
       group: "Especiais",
       bridge: true,
-      units: unitsPerStep(id, line),
+      units: unitsPerStep(id),
       tag: "BRIDGE",
     });
   if (id === "20597")
@@ -649,10 +632,23 @@ export function family(line: string, profile?: Profile) {
 }
 export type Part = ReturnType<typeof part>;
 
+const chicaneShoulders = { 20604: 3, 20598: 2 };
+export function kitItems(id: string): Record<string, number> | undefined {
+  switch (id) {
+    case "20602":
+      return pitShoulders;
+    case "20603":
+      return bottleneckSet;
+    case "20604":
+      return chicaneShoulders;
+    case "20613":
+      return hairpinItems;
+  }
+}
 export const bottleneckSet: Record<string, number> = {
   "20603": 2,
   "exit-20603": 2,
-  "end-20603": 2,
+  "20598": 2,
 };
 export const legacyOnly = ["30344", "30342"];
 export function compatibleControl(id: string, legacy = false) {

@@ -50,13 +50,16 @@ it.each(lines)(
 );
 it.each(lines)("generates a raised crossing with #20587 on %s", (line) => {
   const stock = {
-    20587: line === "Evolution" ? 4 : 1,
+    20587: 4,
     20597: 4,
     20509: 24,
     20571: 24,
     20577: 24,
     30352: 1,
   };
+  const bridge = family(line).parts.find((p) => p.id === "20587")!;
+  expect(availableUnits(bridge, { 20587: 3 })).toBe(0);
+  expect(availableUnits(bridge, stock)).toBe(1);
   const plans = solve({
     line,
     style: "eight",
@@ -128,6 +131,7 @@ it("preserves chicane lane identity, mirrors the selected side and counts all sh
     20509: 5,
     30352: 1,
     20604: 3,
+    20598: 2,
     30358: 1,
     30359: 1,
     10122: 1,
@@ -142,6 +146,7 @@ it("preserves chicane lane identity, mirrors the selected side and counts all sh
     expect(counts(steps)).toMatchObject({
       30373: 1,
       20604: 3,
+      20598: 2,
       30358: 1,
       30359: 1,
       10122: 1,

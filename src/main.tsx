@@ -86,8 +86,8 @@ import {
   compatibleControl,
   pitExtensionCount,
   mountsOn,
-  hairpinAvailable,
-  bottleneckAvailable,
+  kitItems,
+  kitAvailable,
   availableUnits,
   unitsPerStep,
   type Part,
@@ -396,12 +396,10 @@ function App() {
   const sum = (trackCount + carCount).toLocaleString(locale);
   const remaining = (id: string) =>
     Math.max(0, (stock[id] ?? 0) - (used[id] ?? 0));
-  const remainingUnits = (a: Part) =>
-    a.hairpin
-      ? hairpinAvailable(remaining)
-      : a.id === "20603"
-        ? bottleneckAvailable(remaining)
-        : remaining(a.id);
+  const remainingUnits = (a: Part) => {
+    const kit = kitItems(a.id);
+    return kit ? kitAvailable(kit, remaining) : remaining(a.id);
+  };
   const balanceLabel = (q: number, halves = false) => {
     if (halves) return q === 1 ? t("1 metade") : q + " " + t("metades");
     return q === 1 ? t("1 disponível") : q + " " + t("disponíveis");
@@ -1474,11 +1472,10 @@ function App() {
                 <div className="cards" key={cat + search + onlyRemaining}>
                   {visible.map((a) => {
                     const available = remainingUnits(a);
-                    const incomplete =
-                      a.hairpin || a.id === "20603"
-                        ? (limit || onlyRemaining) && !available
-                        : onlyRemaining &&
-                          available < unitsPerStep(a.id, p.line);
+                    const incomplete = kitItems(a.id)
+                      ? (limit || onlyRemaining) && !available
+                      : (onlyRemaining || (limit && a.id === "20587")) &&
+                        available < unitsPerStep(a.id);
                     const chicane = a.fixed === "narrow";
                     return (
                       <button
@@ -1534,9 +1531,11 @@ function App() {
                             ? "Hairpin R1"
                             : chicane && !incomplete
                               ? t("Chicane completa")
-                              : a.id === "20603"
-                                ? "Bottleneck Shoulder"
-                                : a.name}
+                              : a.id === "20602"
+                                ? "Pit Lane Shoulder"
+                                : a.id === "20603"
+                                  ? "Bottleneck Shoulder"
+                                  : a.name}
                         </b>
                         <small>
                           <span className="partCode">
@@ -1546,10 +1545,18 @@ function App() {
                           {(a.banked || a.bridge || a.id === "20603") && (
                             <Estimate />
                           )}
-                          {a.units && a.units > 1 ? "× " + a.units : ""}
+                          {a.id !== "20587" &&
+                          !kitItems(a.id) &&
+                          a.units &&
+                          a.units > 1
+                            ? "× " + a.units
+                            : ""}
                           {a.id === "20603" && <span>{t("· 6 peças")}</span>}
                           {a.id === "30358" && "+ #30359"}
                           {a.hairpin && t("· 17 peças")}
+                          {(a.id === "20602" || a.id === "20604") && (
+                            <span>{t("· 5 peças")}</span>
+                          )}
                           {chicane
                             ? incomplete
                               ? t("· falta 1 metade")
@@ -1564,7 +1571,7 @@ function App() {
                           </span>
                         ) : (
                           <span>
-                            {a.hairpin || a.id === "20603"
+                            {kitItems(a.id)
                               ? availableUnits(a, stock)
                               : stock[a.id] || 0}
                           </span>
