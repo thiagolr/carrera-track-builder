@@ -4,9 +4,9 @@ import type { Part } from "./catalog";
 import { point, origin, rad, type Pose } from "./engine";
 import {
   freeLayout,
+  previewMultistart,
   groups,
   midpoint,
-  ports,
   rigid,
   snap,
   split,
@@ -98,6 +98,10 @@ export function useAssembly(
   }
   function previewPart(part: Part, at: Pose, view: View): Draft {
     lock(view.base);
+    if (magnet && part.id === "30370") {
+      const preview = previewMultistart(board, at, 26 * view.unit);
+      if (preview) return preview;
+    }
     const dir = part.turn ?? (part.r && left ? -1 : 1),
       index = p.steps.length;
     const delta = midpoint(origin, part, dir);
@@ -116,20 +120,8 @@ export function useAssembly(
       free: [...board.free, node],
     };
     const radius = 26 * view.unit;
-    // A drop directly over a socket also works when the tile is grabbed at its center.
-    const near = ports(board)
-      .filter((q) => Math.hypot(at.x - q.at.x, at.y - q.at.y) <= radius)
-      .sort(
-        (a, b) =>
-          Math.hypot(at.x - a.at.x, at.y - a.at.y) -
-          Math.hypot(at.x - b.at.x, at.y - b.at.y),
-      )[0];
-    if (magnet && near) {
-      const local = near.out ? origin : point(origin, part, dir);
-      b.free = rigid(b.free, [index], local, near.at);
-    }
     const result = magnet
-      ? snap(b, [index], radius)
+      ? snap(b, [index], radius, at)
       : { free: b.free, marks: [] };
     return { index, board: { ...b, free: result.free }, marks: result.marks };
   }

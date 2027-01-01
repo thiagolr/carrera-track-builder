@@ -1,3 +1,4 @@
+import { adapterPorts, defaultSockets, usesPort } from "./equipment";
 import { centerLength, dividerPeriod, type Divider } from "./dividers";
 import { Device, isDevice } from "./Device";
 import { stripeLength, type Stripes, type ShoulderEnd } from "./shoulders";
@@ -29,6 +30,10 @@ export function Rail({
   missing = false,
   divert = false,
   addons = [],
+  socketOrder = defaultSockets,
+  onSocket,
+  socketLabel,
+  hitRadius = 14,
   guardrail,
   fittings = [],
   extensions = [],
@@ -49,6 +54,10 @@ export function Rail({
   missing?: boolean;
   divert?: boolean;
   addons?: Part[];
+  socketOrder?: number[];
+  onSocket?: (port: number) => void;
+  socketLabel?: (port: number, name?: string) => string;
+  hitRadius?: number;
   guardrail?: import("./engine").Step["guardrail"];
   fittings?: import("./guardrails").RailFitting[];
   extensions?: import("./guardrails").RailExtension[];
@@ -316,7 +325,18 @@ export function Rail({
     );
   }
   const k = w / 198;
-  const labels = addons.filter((a) => !a.edge);
+  const adapter = p.id === "30360";
+  const sockets = adapter ? addons.filter((a) => usesPort(a.id)) : [];
+  const labels = [
+    ...sockets,
+    ...addons.filter((a) => !a.edge && !sockets.includes(a)),
+  ];
+  const portX = (i: number) => p.l * (i % 2 ? 0.75 : 0.25);
+  const side = (i: number) => (i < 2 ? -1 : 1);
+  const portY = (i: number) =>
+    side(i) *
+    (145 +
+      (addons.some((a) => a.edge && edgeSide(a, dir) === side(i)) ? 100 : 0));
   const stroke = (
     o: number,
     color: string,
@@ -550,6 +570,11 @@ export function Rail({
           strokeWidth={3}
         />
       )}
+      {(p.id === "30352" || p.id === "30370") && (
+        <g data-timing={p.id} transform="translate(34 0)" pointerEvents="none">
+          <Start w={w} />
+        </g>
+      )}
       {p.tag && (
         <g>
           <rect x={85} y={-26} width={175} height={52} rx={8} fill="#10161f" />
@@ -566,23 +591,108 @@ export function Rail({
           </text>
         </g>
       )}
+      {adapter &&
+        Array.from({ length: adapterPorts }, (_, slot) => {
+          const i = socketOrder[slot];
+          const label = socketLabel?.(i, sockets[slot]?.name);
+          return (
+            <g
+              key={i}
+              transform={`translate(${portX(i)} 0)`}
+              role={onSocket ? "button" : undefined}
+              tabIndex={onSocket ? 0 : undefined}
+              aria-label={label}
+              data-port={i}
+              style={onSocket ? { cursor: "pointer" } : undefined}
+              onPointerDown={onSocket ? (e) => e.stopPropagation() : undefined}
+              onClick={
+                onSocket
+                  ? (e) => {
+                      e.stopPropagation();
+                      onSocket(i);
+                    }
+                  : undefined
+              }
+              onKeyDown={
+                onSocket
+                  ? (e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onSocket(i);
+                      }
+                    }
+                  : undefined
+              }
+              data-socket={sockets[slot] ? "used" : "free"}
+            >
+              {label && <title>{label}</title>}
+              {sockets[slot] && (
+                <line
+                  y1={side(i) * 94}
+                  y2={portY(i)}
+                  stroke="#ffc466"
+                  strokeWidth={8}
+                />
+              )}
+              <circle
+                cy={side(i) * 94}
+                r={14}
+                stroke="#101824"
+                strokeWidth={5}
+                fill={sockets[slot] ? "#ffc466" : "#48f3c6"}
+              />
+              {!sockets[slot] && (
+                <path
+                  transform={`translate(0 ${side(i) * 94})`}
+                  d="M-8 0H8M0 -8V8"
+                  stroke="#101824"
+                  strokeWidth={4}
+                />
+              )}
+              {onSocket && (
+                <circle cy={side(i) * 94} r={hitRadius} fill="transparent" />
+              )}
+            </g>
+          );
+        })}
       {labels.map((a, i) => (
         <g
-          key={a.id}
+          key={i}
+          pointerEvents={
+            i < sockets.length ? (onSocket ? "all" : "none") : undefined
+          }
+          style={
+            i < sockets.length && onSocket ? { cursor: "grab" } : undefined
+          }
+          onClick={
+            i < sockets.length && onSocket
+              ? (e) => {
+                  e.stopPropagation();
+                  onSocket(socketOrder[i]);
+                }
+              : undefined
+          }
+          data-device-port={i < sockets.length ? socketOrder[i] : undefined}
           transform={
-            "translate(" +
-            (p.l * ((i % 2) + 1)) /
-              (Math.min(2, labels.length - 2 * Math.floor(i / 2)) + 1) +
-            " " +
-            ((p.exit ? -219 : -122) -
-              48 * Math.floor(i / 2) -
-              (addons.some((a) => a.edge && edgeSide(a, dir) === -1)
-                ? 100
-                : 0)) +
-            ")"
+            i < sockets.length
+              ? `translate(${portX(socketOrder[i])} ${portY(socketOrder[i])})`
+              : "translate(" +
+                (p.l * ((i % 2) + 1)) /
+                  (Math.min(2, labels.length - 2 * Math.floor(i / 2)) + 1) +
+                " " +
+                ((p.exit ? -219 : adapter ? -210 : -122) -
+                  48 * Math.floor(i / 2) -
+                  (addons.some((a) => a.edge && edgeSide(a, dir) === -1)
+                    ? 100
+                    : 0)) +
+                ")"
           }
         >
           <title>{a.name}</title>
+          {i < sockets.length && onSocket && (
+            <rect x={-54} y={-29} width={108} height={58} fill="transparent" />
+          )}
           {isDevice(a.id) ? (
             <g
               transform={

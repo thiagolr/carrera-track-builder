@@ -152,9 +152,79 @@ export function ports(b: Board) {
       : []),
   ]);
 }
+function sameLevel(a: Step, b: Step) {
+  return (
+    !!a.elevated === !!b.elevated && (a.heightMM ?? 0) === (b.heightMM ?? 0)
+  );
+}
+function blocked(s: Step, side: number) {
+  return (
+    s.guardrail === "both" || s.guardrail === (side < 0 ? "left" : "right")
+  );
+}
+
+// Match the midpoints of straight rows or concentric arc subdivisions.
+// A lateral match aligns roadbeds but never connects slots across their edges.
+function sideTarget(b: Board, moving: Set<number>, radius: number) {
+  const { w } = family(b.line, b.profile);
+  const parts = geometry(b);
+  let best: { from: Pose; to: Pose; d: number } | undefined;
+  for (const i of moving) {
+    const tile = parts[i],
+      s = b.steps[i];
+    if (
+      tile.exit === "four" ||
+      tile.hairpin ||
+      tile.bridge ||
+      (tile.l && tile.r)
+    )
+      continue;
+    const from = midpoint(b.free[i], tile, s.dir);
+    for (const [j, host] of parts.entries()) {
+      const h = b.steps[j];
+      if (
+        moving.has(j) ||
+        !sameLevel(s, h) ||
+        host.exit === "four" ||
+        host.hairpin ||
+        host.bridge ||
+        (host.l && host.r)
+      )
+        continue;
+      if (
+        (s.id === "30370" && h.id !== "30352") ||
+        (h.id === "30370" && s.id !== "30352")
+      )
+        continue;
+      for (const side of [-1, 1]) {
+        if (blocked(h, side) || blocked(s, -side)) continue;
+        if (
+          host.r
+            ? !tile.r ||
+              s.dir !== h.dir ||
+              tile.r !== host.r - h.dir * side * w ||
+              !!tile.banked !== !!host.banked
+            : tile.r || !host.l
+        )
+          continue;
+        const a = host.r ? host.angle : host.l,
+          c = tile.r ? tile.angle : tile.l;
+        if (!c || Math.max(a, c) % Math.min(a, c)) continue;
+        for (let k = 0; k < Math.max(a, c) / Math.min(a, c); k++) {
+          const t = a >= c ? ((k + 0.5) * c) / a : c / (2 * a) - k;
+          const to = point(b.free[j], host, h.dir, t, side * w);
+          const d = Math.hypot(to.x - from.x, to.y - from.y);
+          if (d <= radius && (!best || d < best.d)) best = { from, to, d };
+        }
+      }
+    }
+  }
+  return best;
+}
+
 // Only directed output-to-input joins are valid. A second join must
 // already fit the same rigid transformation within the closing tolerance.
-export function snap(b: Board, ids: number[], radius: number) {
+export function snap(b: Board, ids: number[], radius: number, drop?: Pose) {
   const moving = new Set(ids),
     open = ports(b),
     fixed = open.filter((q) => !moving.has(q.i));
@@ -173,14 +243,36 @@ export function snap(b: Board, ids: number[], radius: number) {
     .sort((a, b) => a.d - b.d);
   const marks: Pose[] = [];
   let free = b.free;
-  if (candidates.length) {
+  const side = sideTarget(b, moving, radius);
+  const socket =
+    drop &&
+    fixed
+      .map((f) => ({ f, d: Math.hypot(f.at.x - drop.x, f.at.y - drop.y) }))
+      .filter((v) => v.d <= radius)
+      .sort((a, b) => a.d - b.d)[0];
+  const lateral = side && side.d < (socket?.d ?? candidates[0]?.d ?? Infinity);
+  if (lateral) {
+    free = rigid(free, ids, side.from, side.to);
+    const hits = layout(b.line, b.steps, 0, b.profile, free).collisions;
+    if (ids.some((i) => hits.has(i))) return { free: b.free, marks };
+    marks.push(side.to);
+  } else if (socket) {
+    const q = open.find((v) => moving.has(v.i) && v.out !== socket.f.out)!;
+    free = rigid(free, ids, q.at, socket.f.at);
+  } else if (candidates.length) {
     const { q, f } = candidates[0];
     free = rigid(free, ids, q.at, f.at);
+  }
+  if (free !== b.free) {
     const adjusted = ports({ ...b, free });
     const taken = new Set<(typeof fixed)[number]>();
     for (const v of adjusted.filter((v) => moving.has(v.i))) {
       const match = fixed.find(
-        (u) => u.out !== v.out && !taken.has(u) && fits(u.at, v.at),
+        (u) =>
+          u.out !== v.out &&
+          (!lateral || sameLevel(b.steps[u.i], b.steps[v.i])) &&
+          !taken.has(u) &&
+          fits(u.at, v.at),
       );
       if (!match) continue;
       taken.add(match);
@@ -192,13 +284,90 @@ export function snap(b: Board, ids: number[], radius: number) {
   return { free, marks };
 }
 
+export function pairedStart(b: Board) {
+  const cu = b.steps.findIndex((s) => s.id === "30352");
+  if (cu < 0) return false;
+  const { w, parts } = family(b.line, b.profile);
+  const source = parts.find((p) => p.id === "30352");
+  if (!source) return false;
+  const partners = b.steps.flatMap((s, i) => (s.id === "30370" ? [i] : []));
+  if (partners.length !== 1) return false;
+  const i = partners[0];
+  return (
+    sameLevel(b.steps[cu], b.steps[i]) &&
+    [-1, 1].some(
+      (side) =>
+        !blocked(b.steps[cu], side) &&
+        !blocked(b.steps[i], -side) &&
+        fits(point(b.free[cu], source, 1, 0, side * w), b.free[i]),
+    )
+  );
+}
+
+export function previewMultistart(b: Board, at: Pose, radius: number) {
+  const cu = b.steps.findIndex((s) => s.id === "30352");
+  if (cu < 0) return;
+  const { parts, w } = family(b.line, b.profile);
+  const source = parts.find((p) => p.id === "30352");
+  if (!source) return;
+  const center = midpoint(b.free[cu], source, 1);
+  const side =
+    (at.y - center.y) * Math.cos(center.a) -
+      (at.x - center.x) * Math.sin(center.a) <
+    0
+      ? -1
+      : 1;
+  const target = point(b.free[cu], source, 1, 0.5, side * w);
+  if (Math.hypot(target.x - at.x, target.y - at.y) > radius) return;
+  const board = addMultistart(b, cu, side);
+  if (board)
+    return {
+      board,
+      index: board.steps.findIndex((s) => s.id === "30370"),
+      marks: [target],
+    };
+}
+
+export function addMultistart(
+  b: Board,
+  index: number,
+  side: -1 | 1,
+): Board | null {
+  if (
+    b.steps[index]?.id !== "30352" ||
+    b.steps.some((s) => s.id === "30370" || s.fourStart) ||
+    b.profile ||
+    !["Digital 132", "Digital 124"].includes(b.line)
+  )
+    return null;
+  const row = parallelSection(b, index, side);
+  if (!row) return null;
+  const at = row.free.at(-1)!;
+  const existing = b.free.findIndex(
+    (n, i) => sameLevel(b.steps[index], b.steps[i]) && fits(n, at),
+  );
+  if (existing >= 0) {
+    const s = b.steps[existing];
+    if (s.id !== "20509" || s.attachments?.length) return null;
+    row.steps = b.steps.slice();
+    row.free = b.free;
+  }
+  const i = existing >= 0 ? existing : b.steps.length;
+  row.steps[i] = { ...row.steps[i], id: "30370" };
+  if (
+    !pairedStart(row) ||
+    layout(row.line, row.steps, 0, row.profile, row.free).collisions.has(i)
+  )
+    return null;
+  return row;
+}
+
 // Offset one physical roadbed. A wider bend may need several smaller arcs.
 export function parallelSection(b: Board, index: number, side: -1 | 1) {
   const { parts, w } = family(b.line, b.profile);
   const source = geometry(b)[index];
-  const { dir, elevated, guardrail } = b.steps[index];
-  if (guardrail === "both" || guardrail === (side === -1 ? "left" : "right"))
-    return null;
+  const { dir, elevated } = b.steps[index];
+  if (blocked(b.steps[index], side)) return null;
   const offset = side * w;
   const target = parts.find((p) =>
     source.r
@@ -227,7 +396,12 @@ export function parallelSection(b: Board, index: number, side: -1 | 1) {
   const ids: number[] = [];
   for (let i = 0; i < count; i++) {
     ids.push(steps.length);
-    steps.push({ id: target.id, dir, elevated });
+    steps.push({
+      id: target.id,
+      dir,
+      elevated,
+      heightMM: b.steps[index].heightMM,
+    });
     free.push({ ...at, next: i + 1 < count ? steps.length : null });
     at = point(at, target, dir);
   }
@@ -239,7 +413,7 @@ export function parallelSection(b: Board, index: number, side: -1 | 1) {
       (e) =>
         !ids.includes(e.i) &&
         e.out !== end.out &&
-        !!steps[e.i].elevated === !!elevated &&
+        sameLevel(steps[e.i], steps[index]) &&
         fits(e.at, end.at),
     );
     if (match) {

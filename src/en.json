@@ -1,4 +1,11 @@
 {
+  "Conexão": "Socket",
+  "Escolha uma conexão livre": "Choose a free socket",
+  "Mover acessório": "Move accessory",
+  "Escolher na pista": "Choose on track",
+  "Sem estoque": "Out of stock",
+  "conexões livres": "free sockets",
+  "A Multistart Lane deve ficar ao lado da Control Unit, no mesmo nível.": "Place the Multistart Lane beside the Control Unit at the same level.",
   "Largada em 4 trilhos": "Four-lane start",
   "Largada em 2 trilhos": "Two-lane start",
   "Verifique a Control Unit, a Multistart Lane e os acessórios da reta.": "Check the Control Unit, Multistart Lane and straight accessories.",

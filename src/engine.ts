@@ -24,6 +24,7 @@ export type Step = {
   elevated?: boolean;
   divert?: boolean;
   attachments?: string[];
+  socketOrder?: number[];
 };
 export type Stock = Record<string, number>;
 export type Pose = { x: number; y: number; a: number };

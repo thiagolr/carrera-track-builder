@@ -1,3 +1,4 @@
+import { adapterPorts, validAttachments } from "./equipment";
 import { savedBoxes as boxes } from "./boxes";
 import { validBoard } from "./free";
 import { z } from "zod";
@@ -161,6 +162,16 @@ export const project = z
           guardrail: z.enum(["left", "right", "both"]).optional(),
           elevated: z.boolean().optional(),
           divert: z.boolean().optional(),
+          socketOrder: z
+            .array(
+              z
+                .number()
+                .int()
+                .min(0)
+                .max(adapterPorts - 1),
+            )
+            .length(adapterPorts)
+            .optional(),
           attachments: z
             .array(z.string().transform(canonicalPart))
             .max(16)
@@ -209,6 +220,9 @@ export const project = z
             family(p.line).parts.some((a) => a.id === s.id && a.banked)) &&
           (!s.support ||
             family(p.line).parts.some((a) => a.id === s.support)) &&
+          (!s.socketOrder ||
+            (s.id === "30360" &&
+              new Set(s.socketOrder).size === adapterPorts)) &&
           (!s.heightMM || !s.attachments?.includes("71590")) &&
           s.attachments?.every(
             (id) =>
@@ -252,7 +266,7 @@ export const project = z
               (!a.turn || a.turn === s.dir) &&
               (!s.divert || !!assemblyPart(a, s).exit) &&
               (!s.attachments ||
-                (new Set(s.attachments).size === s.attachments.length &&
+                (validAttachments(s.id, s.attachments) &&
                   s.attachments.every((id) =>
                     family(p.line, p.profile).parts.some(
                       (m) =>

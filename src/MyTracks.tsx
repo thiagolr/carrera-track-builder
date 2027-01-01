@@ -81,7 +81,7 @@ export const Preview = memo(function Preview({
   track: ReturnType<typeof layout>;
   project: Project;
 }) {
-  const { w, gap } = family(project.line, project.profile);
+  const { w, gap, parts } = family(project.line, project.profile);
   const { left, top, width, height, pieces } = track;
   const dividers = laneDividers(track);
   return (
@@ -91,7 +91,22 @@ export const Preview = memo(function Preview({
     >
       {pieces.map(({ at, p, dir }, i) => (
         <g key={i} transform={transform(at)}>
-          <Rail divider={dividers[i]} p={p} w={w} gap={gap} dir={dir} />
+          <Rail
+            socketOrder={project.steps[i].socketOrder}
+            addons={
+              p.id === "30360"
+                ? pieces[i].attachments.map((id) =>
+                    parts.find((a) => a.id === id)!,
+                  )
+                : undefined
+            }
+            flip={Math.cos(at.a) < 0}
+            divider={dividers[i]}
+            p={p}
+            w={w}
+            gap={gap}
+            dir={dir}
+          />
         </g>
       ))}
     </svg>

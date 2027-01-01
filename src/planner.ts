@@ -2,7 +2,7 @@ import { siteBounds, sceneConflicts, hardwareUsage } from "./installation";
 import { traces, smoothTraces, type Circuit } from "./famous";
 import { protectOuterCurves, railPlan } from "./guardrails";
 import { finishShoulders } from "./shoulders";
-import { equipment } from "./equipment";
+import { equipment, validAttachments } from "./equipment";
 import {
   family,
   alternativeAccessory,
@@ -337,6 +337,7 @@ function assemble(
     return null;
   const steps = kit.attach(result);
   for (const part of attachments) {
+    if (steps.some((s) => s.attachments?.includes(part.id))) continue;
     const host = steps.find(
       (s) =>
         mountsOn(
@@ -345,6 +346,7 @@ function assemble(
           s.elevated,
         ) &&
         (s.id === part.mount || (s.fourStart && part.mount === "30352")) &&
+        validAttachments(s.id, [...(s.attachments ?? []), part.id]) &&
         !s.attachments?.includes(alternativeAccessory(part.id) ?? ""),
     );
     if (!host) return null;

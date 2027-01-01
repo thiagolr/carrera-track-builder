@@ -218,7 +218,7 @@ it.each(["Digital 132", "Digital 124"])(
     const plans = solve({ line, limit: true, stock });
     expect(plans.length).toBeGreaterThan(0);
     for (const p of plans)
-      expect(counts(p.steps)).toEqual({ ...stock, 30353: 1 });
+      expect(counts(p.steps)).toEqual(stock);
     const free = solve({ line, stock: { 30353: 1, 30355: 1 } });
     expect(free.length).toBeGreaterThan(0);
     for (const p of free) {

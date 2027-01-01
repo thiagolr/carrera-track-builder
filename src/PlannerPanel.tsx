@@ -716,7 +716,9 @@ export function Planner({ project, limited, defaultName, apply }: Props) {
                 scene={project.scene}
               />
               <g transform={transform(preview.start)}>
-                <Start w={w} />
+                {!plan.steps.some((s) => s.fourStart || s.id === "30352") && (
+                  <Start w={w} />
+                )}
                 {ringNames.has(form.circuit) && (
                   <circle
                     r={pad * 0.31}

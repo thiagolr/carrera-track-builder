@@ -124,7 +124,8 @@ header button:hover:not(:disabled) {
   color: white;
   background: #273244;
 }
-:is(.collection, .myTracks, .collectionNav nav button)[aria-pressed="true"] > b {
+:is(.collection, .myTracks, .collectionNav nav button)[aria-pressed="true"]
+  > b {
   background: #c71c2d;
 }
 .primary {
@@ -2073,4 +2074,41 @@ header button[aria-pressed="true"] {
   .trackPicker {
     flex: 1;
   }
+}
+
+.boardStatus .socketPrompt {
+  max-width: 64vw;
+  white-space: normal;
+  height: auto;
+  padding: 8px 12px;
+}
+.canvas [data-socket]:is(:hover, :focus-visible) circle:first-of-type {
+  stroke: white;
+  stroke-width: 8;
+}
+
+.socketDrag {
+  position: fixed;
+  transform: translate(-50%, calc(-100% - 18px));
+  pointer-events: none;
+  z-index: 20;
+  background: #182335;
+  color: white;
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 13px;
+  box-shadow: 0 3px 14px #10182444;
+}
+.socketDrag[data-drop="valid"] {
+  background: #006955;
+}
+.canvas [data-drop] circle:first-of-type {
+  stroke-width: 4px;
+  vector-effect: non-scaling-stroke;
+  stroke: #ff625d;
+}
+.canvas [data-drop="valid"] circle:first-of-type {
+  stroke: #02a983;
+  fill: white;
 }

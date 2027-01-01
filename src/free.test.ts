@@ -3,6 +3,9 @@ import {
   resizeExpansion,
   expandRoad,
   parallelSection,
+  addMultistart,
+  pairedStart,
+  previewMultistart,
   freeLayout,
   fromSequence,
   groups,
@@ -250,4 +253,85 @@ it("keeps S bend routes balanced and preserves an existing closed circuit on rej
   Object.assign(bad.projects[0], s);
   Object.assign(bad.projects[0].steps[0].fourBends![0], { pair: 9 });
   expect(schema.safeParse(bad).success).toBe(false);
+});
+
+it.each([-1, 1] as const)(
+  "aligns a manual start on side %i and preserves links across reload",
+  (side) => {
+    const b = straight(3);
+    b.steps[1].id = "30352";
+    b.free = fromSequence(line, b.steps, 43);
+    const pair = addMultistart(b, 1, side)!;
+    expect(pairedStart(pair)).toBe(true);
+    expect(counts(pair.steps)).toEqual({ 20509: 2, 30352: 1, 30370: 1 });
+    expect(addMultistart(pair, 1, side)).toBeNull();
+    let road = b;
+    for (const i of [0, 1, 2]) road = parallelSection(road, i, side)!;
+    const converted = addMultistart(road, 1, side)!;
+    expect(converted.free).toEqual(road.free);
+    expect(converted.steps[4].id).toBe("30370");
+    const saved = schema.parse({
+      ...initial,
+      projects: [{ ...initial.projects[0], ...converted }],
+    }).projects[0];
+    expect(pairedStart({ ...saved, free: saved.free! })).toBe(true);
+    expect(validBoard(converted)).toBe(true);
+  },
+);
+it("snaps a rotated straight sideways only inside tolerance and at the same level", () => {
+  const b = straight(1);
+  b.steps[0].id = "30352";
+  b.free = fromSequence(line, b.steps, 39);
+  const placed = addMultistart(b, 0, -1)!;
+  const original = placed.free[1];
+  placed.free[1] = { ...original, x: original.x + 9, a: original.a + 0.01 };
+  expect(snap(placed, [1], 4).marks).toHaveLength(0);
+  const aligned = snap(placed, [1], 16);
+  expect(pairedStart({ ...placed, free: aligned.free })).toBe(true);
+  expect(groups(aligned.free)).toHaveLength(2);
+  placed.steps[1].elevated = true;
+  expect(snap(placed, [1], 16).marks).toHaveLength(0);
+});
+it.each([-1, 1] as const)(
+  "snaps partial concentric curves and connects only consecutive ends %i",
+  (side) => {
+    const steps = [{ id: "20571", dir: -side }];
+    const b = parallelSection(
+      { line, steps, free: fromSequence(line, steps, 54) },
+      0,
+      side,
+    )!;
+    b.free = split(b.free, 2);
+    b.free[2].x += 8;
+    b.free[2].a += 0.04;
+    const result = snap(b, [2], 26);
+    expect(result.free[1].next).toBe(2);
+    expect(validBoard({ ...b, free: result.free })).toBe(true);
+    b.free[1].y += 1000;
+    const lateral = snap(b, [2], 26);
+    expect(lateral.marks).toHaveLength(1);
+    expect(lateral.free[2].x).toBeCloseTo(b.free[2].x - 8);
+    expect(lateral.free[2].a).toBeCloseTo(b.free[2].a - 0.04);
+  },
+);
+it("does not pull a straight into a blocked parallel row", () => {
+  const b = straight(2);
+  b.free[0].next = null;
+  b.free[1] = { x: 3, y: 200, a: 0, next: null };
+  b.steps[0].guardrail = "right";
+  expect(snap(b, [1], 15).marks).toHaveLength(0);
+});
+
+it("previews a Multistart drop over an existing straight without stacking pieces", () => {
+  const b = straight(1);
+  b.steps[0].id = "30352";
+  const row = parallelSection(b, 0, 1)!;
+  const at = { x: 171, y: 201, a: 0 };
+  const preview = previewMultistart(row, at, 10)!;
+  expect(preview.index).toBe(1);
+  expect(preview.board.steps.map((s) => s.id)).toEqual(["30352", "30370"]);
+  expect(row.steps[1].id).toBe("20509");
+  expect(previewMultistart(row, at, 1)).toBeUndefined();
+  row.steps[1].attachments = ["20560"];
+  expect(previewMultistart(row, at, 10)).toBeUndefined();
 });

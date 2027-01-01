@@ -88,6 +88,8 @@ Build a bilingual web app for planning Carrera slot car circuits. Users can reco
 
 ## Digital equipment
 
+- Allow multiple Driver Displays per #30360. Show four sockets (two per side) and respect remaining capacity across manual placement, generation and imports. Allow dragging accessories between free compatible sockets on the same or different Adapter Units without changing stock counts. Let users click individual sockets on the track and preserve the chosen local side and position when moving, removing or saving accessories.
+
 - Include a Control Unit (#30352) by default in each new Digital 132 or Digital 124 layout. Allow an explicit switch to the legacy Black Box (#30344) and keep its equipment separate. Respect stock in limited mode.
 - Automatically attach available accessories according to catalog mounts. Use an available Adapter Unit for Position Tower, Driver Display and Start Light.
 - When opening saved digital layouts or importing legacy backups, install compatible equipment, prioritizing equivalent straights. Preserve closed circuits, connections, elevations and existing accessories. Warn when space is insufficient.
@@ -122,7 +124,7 @@ Build a bilingual web app for planning Carrera slot car circuits. Users can reco
 
 ## Four-lane sections
 
-- Place Multistart Lane #30370 only alongside Control Unit #30352 in a straight center pair. Keep one start per digital layout and preserve previously saved standalone pieces.
+- Place Multistart Lane #30370 alongside Control Unit #30352 in either a straight center pair or a manually assembled parallel row. Anchor the checkered timing marks to both pieces. Snap compatible parallel straights and concentric arcs in free mode without joining lanes across the roadbeds. Keep one start per digital layout and preserve previously saved standalone pieces.
 
 - Build four-lane sections from two adjacent two-slot roadbeds using compatible catalog geometry. Keep their routes independent and join coincident parallel ends only at matching elevations.
 - Offer paired automatic 2 → 4 → 2 straight expansions on Digital 132 and 124. Count both #30350 and #30351 plus center straights and mark schematic outer route lengths as estimates.

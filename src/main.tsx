@@ -1,3 +1,14 @@
+import { useSocketDrag } from "./useSocketDrag";
+import {
+  defaultSockets,
+  moveSocket,
+  socketDevice,
+  setSocket,
+  socketIndices,
+  freePorts,
+  adapterPorts,
+  usesPort,
+} from "./equipment";
 import { laneDividers } from "./dividers";
 import { Estimate, measurement } from "./Estimate";
 import { ConfirmationDialog, TrackConfirmation } from "./TrackConfirmation";
@@ -27,6 +38,8 @@ import {
   expandRoad,
   resizeExpansion,
   parallelSection,
+  addMultistart,
+  pairedStart,
   fromSequence,
   snap,
   ports,
@@ -247,6 +260,18 @@ function App() {
     [pan, move] = useState([0, 0]),
     [size, resize] = useState([900, 600]);
 
+  const [socket, focusSocket] = useState<{ host: number; port: number } | null>(
+    null,
+  );
+  const [placingSocket, placeSocket] = useState<{
+    part: Part;
+    host?: number;
+    from?: number;
+  } | null>(null);
+  useEffect(() => {
+    placeSocket(null);
+    focusSocket(null);
+  }, [data.active]);
   const [pending, pick] = useState<Part | null>(null);
   const [hover, hint] = useState<Part | null>(null);
   const importDialog = useRef<HTMLDialogElement>(null);
@@ -424,7 +449,12 @@ function App() {
   const editorParts = parts.filter(
     (a) =>
       a.id !== "30361" &&
-      a.id !== "30370" &&
+      (a.id !== "30370" ||
+        (free &&
+          !p.legacy &&
+          !p.profile &&
+          p.steps.some((s) => s.id === "30352") &&
+          !p.steps.some((s) => s.id === "30370"))) &&
       ![useGroups[2], useGroups[3]].includes(usageGroup(a)) &&
       (installationEnabled || !installationTab(a)),
   );
@@ -471,9 +501,16 @@ function App() {
     move([0, 0]);
     scale(1);
   };
+  const socketDrag = useSocketDrag(p.steps, parts, clickSocket, (steps) => {
+    edit({ steps });
+    close();
+  });
   const close = () => {
+    socketDrag.cancel();
     assembly.cancel();
 
+    focusSocket(null);
+    placeSocket(null);
     pick(null);
     open("");
 
@@ -527,6 +564,7 @@ function App() {
     setOnlyRemaining(false);
   }
   function write(next: Project) {
+    placeSocket(null);
     assembly.cancel();
     if (!next.free || !p.free) assembly.lock(null);
     set({
@@ -638,10 +676,22 @@ function App() {
       )
     )
       return say(t("Estoque insuficiente. Desative “Só minha coleção”."));
+    if (
+      b.steps.some((s) => s.id === "30370") &&
+      (!p.steps.some((s) => s.id === "30370") ||
+        (p.free && pairedStart({ ...p, free: p.free }))) &&
+      !pairedStart(b)
+    )
+      return say(
+        t(
+          "A Multistart Lane deve ficar ao lado da Control Unit, no mesmo nível.",
+        ),
+      );
     if (!validBoard(b))
       return say(t("Encaixe inválido. A montagem foi preservada."));
     if (
-      parallel &&
+      (parallel ||
+        (b.steps[index]?.id === "30370" && index >= p.steps.length)) &&
       [...layout(b.line, b.steps, 0, b.profile, b.free).collisions].some(
         (i) => i >= p.steps.length,
       )
@@ -831,7 +881,21 @@ function App() {
       if (installationEnabled) workshop(tab);
       return;
     }
+    placeSocket(null);
     if (a.mount) {
+      if (
+        a.mount === "30360" &&
+        usesPort(a.id) &&
+        p.steps.some(
+          (s) =>
+            s.id === "30360" &&
+            freePorts(s.attachments ?? []) > 0 &&
+            (a.id === "30353" || !s.attachments?.includes(a.id)),
+        )
+      ) {
+        beginPlacement(a);
+        return;
+      }
       pick(a);
       open("Conectar acessório");
       return;
@@ -967,6 +1031,73 @@ function App() {
       commitFree({ ...p, steps: rest, free: remove(p.free, removed) }, -1);
     else change(rest);
   }
+  function beginPlacement(part: Part, host?: number, from?: number) {
+    close();
+    sidebar(false);
+    placeSocket({ part, host, from });
+  }
+  function socketEdit(host: number, port: number, part?: Part) {
+    const step = p.steps[host];
+    if (
+      !step ||
+      (part &&
+        (!mountsOn(part, step.id) || !compatibleControl(part.id, p.legacy)))
+    )
+      return;
+    if (part && limit && !remaining(part.id))
+      return say(t("Estoque insuficiente. Desative “Só minha coleção”."));
+    const next = setSocket(step, port, part?.id);
+    if (!next) return say(t("Escolha uma conexão livre"));
+    edit({
+      steps: p.steps.map((s, i) =>
+        i === host
+          ? {
+              ...s,
+              attachments: next.attachments,
+              socketOrder: next.socketOrder,
+            }
+          : s,
+      ),
+    });
+    close();
+  }
+  function clickSocket(host: number, port: number) {
+    if (placingSocket) {
+      if (
+        placingSocket.host !== undefined &&
+        placingSocket.from !== undefined
+      ) {
+        const next = moveSocket(
+          p.steps,
+          { host: placingSocket.host, port: placingSocket.from },
+          { host, port },
+        );
+        if (!next) return say(t("Escolha uma conexão livre"));
+        edit({ steps: next });
+        close();
+        return;
+      }
+      if (placingSocket.host !== undefined && placingSocket.host !== host)
+        return say(t("Escolha uma conexão livre"));
+      return socketEdit(host, port, placingSocket.part);
+    }
+    focusSocket({ host, port });
+    open("Conexão");
+  }
+  function detach(host: number, index: number) {
+    const step = p.steps[host];
+    const slot = socketIndices(step).indexOf(index);
+    if (step.id === "30360" && slot >= 0)
+      return socketEdit(host, (step.socketOrder ?? defaultSockets)[slot]);
+    updateStep(host, {
+      attachments: step.attachments?.filter((_, i) => i !== index),
+    });
+  }
+  const socketStep = socket && p.steps[socket.host];
+  const installedDevice =
+    socketStep &&
+    socket &&
+    parts.find((a) => a.id === socketDevice(socketStep, socket.port));
   const specials = track.pieces.filter(
     (v) => (v.p.exit || v.p.fixed) && (!free || free.active?.ids.includes(v.i)),
   );
@@ -1770,6 +1901,15 @@ function App() {
                   Math.min(5, Math.max(0.3, zoom * (e.deltaY > 0 ? 0.9 : 1.1))),
                 )
               }
+              onPointerDownCapture={
+                !assembly.placing &&
+                !assembly.draft &&
+                !placingSocket &&
+                !p.legacy
+                  ? socketDrag.start
+                  : undefined
+              }
+              onLostPointerCapture={socketDrag.cancel}
               onPointerDown={(e) => {
                 if (!e.isPrimary) return;
                 if (!assembly.placing && !assembly.draft) {
@@ -1795,6 +1935,7 @@ function App() {
                 }
               }}
               onPointerMove={(e) => {
+                if (socketDrag.pointer(e)) return;
                 if (!e.isPrimary) return;
                 if (free && assembly.pointer(e, world(e), view)) return;
                 if (drag.current && e.buttons)
@@ -1804,10 +1945,12 @@ function App() {
                   ]);
               }}
               onPointerUp={(e) => {
+                if (socketDrag.pointer(e, true)) return;
                 if (free) assembly.pointer(e, world(e), view, true);
                 drag.current = null;
               }}
               onPointerCancel={() => {
+                socketDrag.cancel();
                 assembly.cancel();
                 drag.current = null;
               }}
@@ -1885,6 +2028,23 @@ function App() {
                         shoulderEnds={ends[i]}
                         elevated={steps[i].elevated}
                         divert={divert}
+                        socketOrder={steps[i].socketOrder}
+                        onSocket={
+                          a.id === "30360" &&
+                          !assembly.draft &&
+                          !assembly.placing &&
+                          !p.legacy
+                            ? (port) => clickSocket(i, port)
+                            : undefined
+                        }
+                        socketLabel={(port, name) =>
+                          t("Conexão") +
+                          " " +
+                          (port + 1) +
+                          " · " +
+                          (name ?? t("Livre"))
+                        }
+                        hitRadius={Math.min(74, Math.max(17, unit * 19))}
                         addons={attachments.map((id) =>
                           parts.find((x) => x.id === id)!,
                         )}
@@ -1910,11 +2070,12 @@ function App() {
                   );
                 })}
               <SiteLayer scene={p.scene} steps={steps} track={track} />
-              {steps.length > 0 && (
-                <g transform={transform(track.start)} pointerEvents="none">
-                  <Start w={w} />
-                </g>
-              )}
+              {steps.length > 0 &&
+                !steps.some((s) => s.fourStart || s.id === "30352") && (
+                  <g transform={transform(track.start)} pointerEvents="none">
+                    <Start w={w} />
+                  </g>
+                )}
               {!free && hover && (
                 <g opacity=".55" transform={transform(track.end)}>
                   <Rail
@@ -2133,7 +2294,8 @@ function App() {
                       if (event.target.value === "length")
                         return chooseLength();
                       if (event.target.value === "auto") return addExpansion();
-                      const board = parallelSection(
+                      const multi = event.target.value.startsWith("multi");
+                      const board = (multi ? addMultistart : parallelSection)(
                         {
                           ...p,
                           free:
@@ -2141,7 +2303,7 @@ function App() {
                             fromSequence(p.line, p.steps, p.angle, p.profile),
                         },
                         sel,
-                        event.target.value === "left" ? -1 : 1,
+                        event.target.value.endsWith("left") ? -1 : 1,
                       );
                       if (!board)
                         return say(
@@ -2149,7 +2311,13 @@ function App() {
                             "Sem peça paralela compatível neste lado. Verifique o raio e os guard rails.",
                           ),
                         );
-                      commitFree(board, p.steps.length, true);
+                      commitFree(
+                        board,
+                        multi
+                          ? board.steps.findIndex((s) => s.id === "30370")
+                          : p.steps.length,
+                        true,
+                      );
                     }}
                   >
                     <option value="" disabled>
@@ -2157,6 +2325,21 @@ function App() {
                     </option>
                     {["Digital 132", "Digital 124"].includes(p.line) && (
                       <>
+                        {selected.id === "30352" &&
+                          !p.legacy &&
+                          !p.profile &&
+                          !p.steps.some((s) => s.id === "30370") && (
+                            <>
+                              <option value="multi-left">
+                                Multistart Lane #30370 ·{" "}
+                                {t("Adicionar à esquerda")}
+                              </option>
+                              <option value="multi-right">
+                                Multistart Lane #30370 ·{" "}
+                                {t("Adicionar à direita")}
+                              </option>
+                            </>
+                          )}
                         <option value="auto">
                           {t("Automático · 2 → 4 → 2")}
                         </option>
@@ -2347,8 +2530,19 @@ function App() {
                 <Maximize />
               </button>
             </div>
+            <div
+              hidden
+              ref={socketDrag.preview}
+              className="socketDrag"
+              aria-hidden="true"
+            />
             <div className="boardStatus">
-              {free && free.sections.length > 0 ? (
+              {placingSocket ? (
+                <button className="sections socketPrompt" onClick={close}>
+                  {placingSocket.part.name} · {t("Escolha uma conexão livre")} ·{" "}
+                  {t("Cancelar")}
+                </button>
+              ) : free && free.sections.length > 0 ? (
                 <button className="sections" onClick={() => open("Trechos")}>
                   {t("Trecho")} {focusIndex} {t("de")} {free.sections.length}{" "}
                   <ChevronDown />
@@ -2687,6 +2881,74 @@ function App() {
                 )}
               </>
             )}
+            {modal === "Conexão" && socket && socketStep && (
+              <>
+                <p>
+                  Adapter Unit · {t("Conexão")} {socket.port + 1} ·{" "}
+                  {freePorts(socketStep.attachments ?? [])}/{adapterPorts}{" "}
+                  {t("conexões livres")}
+                </p>
+                {installedDevice ? (
+                  <>
+                    <p>
+                      {installedDevice.name} · #{installedDevice.id}
+                    </p>
+                    {p.steps.some(
+                      (s, i) =>
+                        s.id === "30360" &&
+                        freePorts(s.attachments ?? []) > 0 &&
+                        (i === socket.host ||
+                          installedDevice.id === "30353" ||
+                          !s.attachments?.includes(installedDevice.id)),
+                    ) && (
+                      <button
+                        className="row"
+                        onClick={() =>
+                          beginPlacement(
+                            installedDevice,
+                            socket.host,
+                            socket.port,
+                          )
+                        }
+                      >
+                        {t("Mover acessório")}
+                      </button>
+                    )}
+                    <button
+                      className="row"
+                      onClick={() => socketEdit(socket.host, socket.port)}
+                    >
+                      {t("Remover")}
+                      <Trash2 />
+                    </button>
+                  </>
+                ) : (
+                  editorParts
+                    .filter(
+                      (a) =>
+                        usesPort(a.id) &&
+                        mountsOn(a, socketStep.id) &&
+                        compatibleControl(a.id, p.legacy) &&
+                        setSocket(socketStep, socket.port, a.id),
+                    )
+                    .map((a) => (
+                      <button
+                        className="row"
+                        key={a.id}
+                        disabled={limit && !remaining(a.id)}
+                        onClick={() => socketEdit(socket.host, socket.port, a)}
+                      >
+                        {a.name} · #{a.id}
+                        <span>
+                          {limit && !remaining(a.id)
+                            ? t("Sem estoque")
+                            : t("Conectar")}
+                        </span>
+                      </button>
+                    ))
+                )}
+              </>
+            )}
             {modal === "Conectar acessório" && pending && (
               <>
                 {pending.edge && (
@@ -2742,48 +3004,61 @@ function App() {
                     {t("na pista.")}
                   </p>
                 )}
-                {mounts.map((v) => (
-                  <button
-                    key={v.i}
-                    className="row"
-                    onClick={() => {
-                      const other = alternativeAccessory(pending.id);
-                      if (other && v.attachments.includes(other))
-                        return say(
-                          t("Remova primeiro o acessório alternativo.") +
-                            " #" +
-                            other,
-                        );
-                      return updateStep(v.i, {
-                        attachments: v.attachments.includes(pending.id)
-                          ? v.attachments.filter((id) => id !== pending.id)
-                          : [...v.attachments, pending.id],
-                      });
-                    }}
-                  >
-                    {v.p.name} {t("· posição")} {v.i + 1}{" "}
-                    {sel === v.i ? t("· selecionada") : ""}
-                    <span>
-                      {v.attachments.includes(pending.id)
-                        ? t("Remover")
-                        : t("Conectar")}
-                    </span>
-                  </button>
-                ))}
+                {mounts.map((v) => {
+                  const adapter = v.p.id === "30360" && usesPort(pending.id);
+                  const remove =
+                    pending.id !== "30353" &&
+                    v.attachments.includes(pending.id);
+                  const free = freePorts(v.attachments);
+                  return (
+                    <button
+                      disabled={adapter && !remove && free <= 0}
+                      key={v.i}
+                      className="row"
+                      onClick={() => {
+                        if (adapter)
+                          return remove
+                            ? detach(v.i, v.attachments.indexOf(pending.id))
+                            : beginPlacement(pending, v.i);
+                        const other = alternativeAccessory(pending.id);
+                        if (other && v.attachments.includes(other))
+                          return say(
+                            t("Remova primeiro o acessório alternativo.") +
+                              " #" +
+                              other,
+                          );
+                        return updateStep(v.i, {
+                          attachments: remove
+                            ? v.attachments.filter((id) => id !== pending.id)
+                            : [...v.attachments, pending.id],
+                        });
+                      }}
+                    >
+                      {v.p.name} {t("· posição")} {v.i + 1}{" "}
+                      {sel === v.i ? t("· selecionada") : ""}
+                      <span>
+                        {adapter && (
+                          <small>
+                            {free}/{adapterPorts} {t("conexões livres")} ·{" "}
+                          </small>
+                        )}{" "}
+                        {remove
+                          ? t("Remover")
+                          : adapter
+                            ? t("Escolher na pista")
+                            : t("Conectar")}
+                      </span>
+                    </button>
+                  );
+                })}
               </>
             )}
             {modal === "Acessórios conectados" &&
-              selected?.attachments?.map((id) => (
+              selected?.attachments?.map((id, index) => (
                 <button
                   className="row"
-                  key={id}
-                  onClick={() =>
-                    updateStep(sel, {
-                      attachments: selected.attachments?.filter(
-                        (k) => k !== id,
-                      ),
-                    })
-                  }
+                  key={index}
+                  onClick={() => detach(sel, index)}
                 >
                   {parts.find((a) => a.id === id)?.name} · #{id}
                   <Trash2 />
