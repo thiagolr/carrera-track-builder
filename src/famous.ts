@@ -2,9 +2,14 @@ import mapRoutes from "./traces.json";
 import openRoutes from "./openTraces.json";
 import gtRoutes from "./gtTraces.json";
 import smoothRoutes from "./smoothTraces.json";
+import ringRoutes from "./nurburgring.json";
+export const ringNames = new Set(Object.keys(ringRoutes));
 type Fit = { code: string; angle: number; error: number };
 type Trace = string | Fit;
-export const smoothTraces: Record<string, Fit[]> = smoothRoutes;
+export const smoothTraces: Record<string, Fit[]> = {
+  ...smoothRoutes,
+  ...ringRoutes,
+};
 export const traces: Record<string, Trace[]> = {
   ...mapRoutes,
   ...openRoutes,
@@ -12,6 +17,7 @@ export const traces: Record<string, Trace[]> = {
 };
 export const suppliedMaps = new Set(Object.keys(gtRoutes));
 const variants: Record<string, string> = {
+  Nürburgring: "Nürburgring GP",
   Alsace: "Alsace Village",
   "Dragon Trail": "Dragon Trail Seaside",
   "Grand Valley": "Grand Valley Highway 1",
@@ -56,7 +62,7 @@ const f1: Record<string, Profile> = {
   "Yas Marina": [4, 1, 2, 0, 60, 3],
 };
 
-const gt: Record<string, Profile> = {
+const gt: Record<string, Profile | null> = {
   ...Object.fromEntries(
     [
       "Barcelona-Catalunya",
@@ -78,6 +84,7 @@ const gt: Record<string, Profile> = {
   "Road Atlanta": [4, 0, 1, 1, -30, 2],
   "Mount Panorama": [5, 1, 2, 0, 60, 0],
   Nürburgring: [5, 3, 2, 2, -60, 2],
+  ...Object.fromEntries(Object.keys(ringRoutes).map((name) => [name, null])),
   SUGO: [2, 2, 0, 1, -30, 1],
   Tsukuba: [2, 0, 1, 0, 60, 1],
   "Watkins Glen": [3, 1, 0, 2, 30, 1],
@@ -124,4 +131,4 @@ export const series = {
   } as Record<string, Profile>,
 };
 
-export type Circuit = { name: string; profile: Profile };
+export type Circuit = { name: string; profile: Profile | null };

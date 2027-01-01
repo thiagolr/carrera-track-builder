@@ -614,14 +614,15 @@ it("varies sections deterministically with a limited collection and rejects impo
 
 it("closes every famous circuit and respects constraints", () => {
   expect(Object.keys(traces)).toHaveLength(69);
+  expect(Object.keys(smoothTraces)).toHaveLength(72);
   expect(Object.values(series).map((g) => Object.keys(g).length)).toEqual([
-    23, 50, 4,
+    23, 53, 4,
   ]);
   for (const group of Object.values(series))
     for (const [name, profile] of Object.entries(group)) {
       const circuit = { name, profile };
       const plans = solve({ circuit });
-      if (Object.hasOwn(traces, name)) {
+      if (Object.hasOwn(smoothTraces, name)) {
         expect.soft(plans[0]?.mapped, name).toBe(true);
         expect.soft(plans[0]?.smooth, name).toBe(true);
         expect.soft(plans.length, name).toBe(smoothTraces[name].length);
@@ -636,6 +637,28 @@ it("closes every famous circuit and respects constraints", () => {
     }
 });
 
+it("keeps the Nürburgring variants distinct and rejects unrelated compact substitutes", () => {
+  const profiles = series["Gran Turismo 7"];
+  const ring = (name: string) => ({ name, profile: profiles[name] });
+  const nord = ring("Nürburgring Nordschleife"),
+    tourist = ring("Nürburgring Nordschleife Tourist"),
+    combined = ring("Nürburgring 24h");
+  const [a, b, c] = [nord, tourist, combined].map(
+    (circuit) => solve({ circuit })[0],
+  );
+  expect(a.one).toBeCloseTo(b.one, 4);
+  expect(a.angle).not.toBe(b.angle);
+  expect(c.signature).not.toBe(a.signature);
+  for (const circuit of [nord, tourist, combined]) {
+    expect(
+      solve({
+        circuit,
+        limit: true,
+        stock: { "30352": 1, "20509": 25, "20571": 20 },
+      }),
+    ).toEqual([]);
+  }
+});
 it("prefers the closest supplied map fit and rechecks table bounds", () => {
   const name = "Trial Mountain",
     circuit = { name, profile: series["Gran Turismo 7"][name] };

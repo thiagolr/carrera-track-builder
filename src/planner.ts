@@ -740,6 +740,8 @@ function* templates(
         yield path;
       }
     }
+    // Map-only circuits must not fall back to an unrelated schematic loop.
+    if (!profile) return;
     const [x, y, z, triangle, bend, offset] = profile;
     for (const r of radii)
       for (const scale of [1, 2, 3]) {
