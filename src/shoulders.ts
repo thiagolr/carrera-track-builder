@@ -47,11 +47,6 @@ export function finishShoulders(
         used["20600"] = (used["20600"] ?? 0) + 1;
     }
   });
-  const supports = Math.min(
-    stock["support-20587"] ?? 0,
-    steps.filter((s) => s.id === "20587").length * 8,
-  );
-  if (supports) used["support-20587"] = supports;
   const stripes = steps.map((): Stripes => ({}));
   function stripeRun(start: number, side: number) {
     const run: number[] = [];

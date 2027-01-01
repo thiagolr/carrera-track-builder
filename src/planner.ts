@@ -41,6 +41,7 @@ export type Options = {
   depth?: number;
   target?: number;
   digital?: boolean;
+  fourStart?: boolean;
   fourLanes?: boolean;
   fourRows?: number;
   fourSections?: number;
@@ -133,6 +134,17 @@ function assemble(
 ) {
   const result: Step[] = [],
     used: Stock = {};
+  if (o.fourStart) {
+    const index = path.findIndex(
+      (s) => s.expansion && s.expansion.fourSpan !== 0,
+    );
+    if (index < 0) return null;
+    path = path.map((s, i) =>
+      i === index
+        ? { ...s, expansion: { ...s.expansion!, fourStart: true } }
+        : s,
+    );
+  }
   // Reserve the entire expansion before backtracking over ordinary pieces.
   const reserved = counts(
     path.flatMap((s) => (s.expansion ? [s.expansion] : [])),
@@ -327,8 +339,12 @@ function assemble(
   for (const part of attachments) {
     const host = steps.find(
       (s) =>
-        mountsOn(part, s.id, s.elevated) &&
-        s.id === part.mount &&
+        mountsOn(
+          part,
+          s.fourStart && part.mount === "30352" ? "30352" : s.id,
+          s.elevated,
+        ) &&
+        (s.id === part.mount || (s.fourStart && part.mount === "30352")) &&
         !s.attachments?.includes(alternativeAccessory(part.id) ?? ""),
     );
     if (!host) return null;
@@ -409,7 +425,7 @@ function* variedFourTemplates(
   const limit = o.fourRows ?? 8;
   if (!Number.isInteger(limit) || limit < 2 || limit > 123) return;
   const available = o.limit
-    ? Math.floor((o.stock["20509"] ?? 0) / 2)
+    ? Math.floor(((o.stock["20509"] ?? 0) + (o.fourStart ? 2 : 0)) / 2)
     : Infinity;
   if (available < count + 1) return;
   const pick = <T>(list: T[]) => list[Math.floor(random() * list.length)];
@@ -548,7 +564,12 @@ function* fourLaneTemplates(
     return;
   }
   const rowsLimit = o.limit
-    ? Math.min(123, Math.floor((o.stock["20509"] ?? 0) / (2 * count)))
+    ? Math.min(
+        123,
+        Math.floor(
+          ((o.stock["20509"] ?? 0) + (o.fourStart ? 2 : 0)) / (2 * count),
+        ),
+      )
     : 123;
   if (
     !rowsLimit ||
@@ -1023,6 +1044,13 @@ function* addCurveShoulders(
 }
 
 function* validated(o: Options): Generator<Plan | null> {
+  if (o.required?.includes("30370"))
+    o = { ...o, fourStart: true, fourLanes: true };
+  if (
+    o.fourStart &&
+    (!o.fourLanes || o.legacy || (o.limit && !o.stock["30370"]))
+  )
+    return;
   const count = o.fourSections ?? 1;
   if (
     o.fourLanes &&
@@ -1071,6 +1099,7 @@ function* validated(o: Options): Generator<Plan | null> {
   const lines = usable
     .filter(
       (p) =>
+        p.id !== "30370" &&
         p.l &&
         (normal.required.has(p.id) ||
           kit.required.includes(p.id) ||
@@ -1146,7 +1175,7 @@ function* validated(o: Options): Generator<Plan | null> {
     }
     const consumed = {
       ...counts(steps, o.line),
-      ...hardwareUsage(o.site ?? {}, steps, true),
+      ...hardwareUsage(o.site ?? {}, steps, true, undefined, o.stock),
     };
     if (requested.some((p) => !consumed[p.id])) continue;
     const signature = steps
@@ -1273,6 +1302,13 @@ export function* search(o: Options): Generator<void, Plan[]> {
         ? Object.values({
             ...finishShoulders(plan.steps, parts, o.stock, true).used,
             ...railPlan(plan.steps, parts, w, o.stock, true).used,
+            ...hardwareUsage(
+              o.site ?? {},
+              plan.steps,
+              true,
+              undefined,
+              o.stock,
+            ),
           }).reduce((sum, n) => sum + n, 0)
         : 0;
       results.push({ plan, score, pieces });

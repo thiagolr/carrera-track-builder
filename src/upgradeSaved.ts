@@ -7,7 +7,8 @@ import { ports } from "./free";
 
 function fitModule(p: Project, id: string): Project {
   const { steps, free, line, profile, angle } = p;
-  if (steps.some((s) => s.id === id)) return p;
+  if (steps.some((s) => s.id === id || (id === "30352" && s.fourStart)))
+    return p;
   // Follow actual links in free mode, where array order need not match the track.
   for (const [code, size] of [
     ["20509", 1],

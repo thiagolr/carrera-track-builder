@@ -12,6 +12,7 @@ import {
   siteTab,
   usageGroup,
   hardwareUsage,
+  standardSupports,
   sceneConflicts,
 } from "./installation";
 import { TrackPicker } from "./TrackPicker";
@@ -83,6 +84,7 @@ import {
   compatibleControl,
   pitExtensionCount,
   mountsOn,
+  pitExtensions,
   kitItems,
   kitAvailable,
   availableUnits,
@@ -100,7 +102,7 @@ import {
   type Workspace,
   type Collection,
 } from "./library";
-import { equipment } from "./equipment";
+import { equipment, moveStart } from "./equipment";
 import { point, replaceSpan, counts, layout, type Step } from "./engine";
 import { PartImage } from "./PartImage";
 import { Rail, Start, transform } from "./Track";
@@ -262,7 +264,9 @@ function App() {
   const stock = inventory(p);
   const kit = equipment(parts, stock, p.legacy);
   const pendingModules = kit.required.filter(
-    (id) => p.steps.length && !p.steps.some((s) => s.id === id),
+    (id) =>
+      p.steps.length &&
+      !p.steps.some((s) => s.id === id || (s.fourStart && id === "30352")),
   );
   useEffect(() => {
     if (pendingModules.length)
@@ -375,11 +379,24 @@ function App() {
   const matchingExtras = collection.extras.filter((a) =>
     matchesCollection(stockSearch, a.name, a.id),
   );
+  const supportParts = shelfParts.filter(
+    (a) => standardSupports.includes(a.id) && allStock[a.key] > 0,
+  );
+  const supportTotal = supportParts.reduce(
+    (sum, a) => sum + allStock[a.key],
+    0,
+  );
   const visibleStock = catalogParts
-    .filter(
-      (a) =>
-        (loose || allStock[a.key] > 0) &&
-        matchesCollection(stockSearch, a.name, a.id),
+    .filter((a) =>
+      !loose && standardSupports.includes(a.id)
+        ? a.id === "85201" &&
+          supportTotal > 0 &&
+          (matchesCollection(stockSearch, "Standard Track Supports", a.id) ||
+            supportParts.some((part) =>
+              matchesCollection(stockSearch, part.name, part.id),
+            ))
+        : (loose || allStock[a.key] > 0) &&
+          matchesCollection(stockSearch, a.name, a.id),
     )
     .sort(
       (a, b) => groupOrder.indexOf(a.category) - groupOrder.indexOf(b.category),
@@ -407,14 +424,22 @@ function App() {
   const editorParts = parts.filter(
     (a) =>
       a.id !== "30361" &&
+      a.id !== "30370" &&
       ![useGroups[2], useGroups[3]].includes(usageGroup(a)) &&
       (installationEnabled || !installationTab(a)),
   );
+  const pitIndex = editorParts.findIndex((a) => a.id === "30356");
+  if (pitIndex >= 0) {
+    const extensions = editorParts.filter((a) => pitExtensions.includes(a.id));
+    for (const item of extensions)
+      editorParts.splice(editorParts.indexOf(item), 1);
+    editorParts.splice(pitIndex + 1, 0, ...extensions);
+  }
   const visible = editorParts.filter(
     (a) =>
       (cat === "Todas" || cat === a.category) &&
       (onlyRemaining ? remainingUnits(a) > 0 : !limit || stock[a.id]) &&
-      matchesSearch(a.name, a.id),
+      matchesSearch(a.id === "30368" ? a.name + " Pit Lane" : a.name, a.id),
   );
   const [W, H] = size;
   const base =
@@ -562,8 +587,11 @@ function App() {
   }
   function prepare(s: Step[]) {
     if (!kit.control || !s.length) return s;
-    const n = s.filter((v) => v.id === kit.central).length;
-    if (n > 1 || (!n && p.steps.some((v) => v.id === kit.central))) {
+    const n = s.filter((v) => v.id === kit.central || v.fourStart).length;
+    if (
+      n > 1 ||
+      (!n && p.steps.some((v) => v.id === kit.central || v.fourStart))
+    ) {
       say(
         p.legacy
           ? t("Mantenha uma única Black Box #30344 na pista.")
@@ -1321,7 +1349,9 @@ function App() {
                                 <PartImage part={a} w={w} gap={gap} />
                               </div>
                               <span>
-                                {a.name}
+                                {!loose && a.id === "85201"
+                                  ? "Standard Track Supports"
+                                  : a.name}
                                 <small>
                                   {a.source ? (
                                     <a
@@ -1334,6 +1364,19 @@ function App() {
                                   ) : (
                                     "#" + a.id
                                   )}
+                                  {!loose &&
+                                    a.id === "85201" &&
+                                    supportParts.map((part) => (
+                                      <small key={part.id}>
+                                        {part.id === "85201"
+                                          ? t("Tipo não identificado")
+                                          : part.name}{" "}
+                                        ×{" "}
+                                        {allStock[part.key].toLocaleString(
+                                          locale,
+                                        )}
+                                      </small>
+                                    ))}
                                   {a.l || a.r || a.mount ? " · " : null}
                                   {a.l
                                     ? a.turn
@@ -1366,7 +1409,13 @@ function App() {
                                   }),
                                 )
                               ) : (
-                                <b>× {allStock[a.key]}</b>
+                                <b>
+                                  ×{" "}
+                                  {(a.id === "85201"
+                                    ? supportTotal
+                                    : allStock[a.key]
+                                  ).toLocaleString(locale)}
+                                </b>
                               )}
                             </div>
                           </div>
@@ -1556,13 +1605,15 @@ function App() {
                           {(a.id === "20602" || a.id === "20604") && (
                             <span>{t("· 5 peças")}</span>
                           )}
-                          {chicane
-                            ? incomplete
-                              ? t("· falta 1 metade")
-                              : t("· usa 2 metades")
-                            : a.mount
-                              ? "· #" + a.mount
-                              : ""}
+                          {pitExtensions.includes(a.id)
+                            ? "· Pit Lane #30356 · +345 mm"
+                            : chicane
+                              ? incomplete
+                                ? t("· falta 1 metade")
+                                : t("· usa 2 metades")
+                              : a.mount
+                                ? "· #" + a.mount
+                                : ""}
                         </small>
                         {onlyRemaining ? (
                           <span className="remainingQty">
@@ -2034,6 +2085,37 @@ function App() {
                 {current?.exit === "four"
                   ? "#30350 + #30351"
                   : "#" + selected.id}{" "}
+                {!p.legacy &&
+                  !p.profile &&
+                  kit.control &&
+                  (selected.id === "30350" ||
+                    (selected.id === "20509" &&
+                      p.steps.some((s) => s.fourStart))) &&
+                  (selected.fourStart ? (
+                    <span>CU #30352 + Multistart Lane #30370</span>
+                  ) : (
+                    <button
+                      disabled={
+                        !!assembly.draft ||
+                        !!assembly.placing ||
+                        selected.fourSpan === 0
+                      }
+                      onClick={() => {
+                        const next = moveStart(p.steps, sel, parts);
+                        if (next) change(next);
+                        else
+                          say(
+                            t(
+                              "Verifique a Control Unit, a Multistart Lane e os acessórios da reta.",
+                            ),
+                          );
+                      }}
+                    >
+                      {selected.id === "30350"
+                        ? t("Largada em 4 trilhos") + " · #30370"
+                        : t("Largada em 2 trilhos")}
+                    </button>
+                  ))}
                 {current?.exit === "four" ? (
                   <button
                     onClick={chooseLength}

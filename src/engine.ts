@@ -15,6 +15,7 @@ export type Step = {
   heightMM?: number;
   cable?: "20584" | "20585";
   support?: string;
+  fourStart?: boolean;
   fourSpan?: number;
   fourBends?: FourBend[];
   guardrail?: "left" | "right" | "both";
@@ -126,6 +127,15 @@ export function assemblyPart(base: Part, step: Step): Part {
       ...base,
       name: "Four-lane expansion",
       fourPath: path,
+      startOffset: step.fourStart
+        ? 862.5 +
+          (path
+            ?.slice(
+              2,
+              path.findIndex((seg, i) => i >= 2 && !seg.r),
+            )
+            .reduce((n, seg) => n + seg.l, 0) ?? 0)
+        : undefined,
       l: path
         ? path.reduce((sum, seg) => sum + seg.l, 0)
         : (4 + (step.fourSpan ?? 1)) * 345,
@@ -167,8 +177,11 @@ export function counts(steps: Step[], _line?: string) {
       for (const bend of s.fourBends ?? [])
         for (const curve of fourPairs[bend.pair].parts)
           result[curve.id] = (result[curve.id] || 0) + 30 / curve.angle;
-      if (s.fourSpan !== 0)
-        result["20509"] = (result["20509"] || 0) + 2 * (s.fourSpan ?? 1);
+      if (s.fourStart) {
+        for (const id of ["30352", "30370"]) result[id] = (result[id] ?? 0) + 1;
+      }
+      const rows = (s.fourSpan ?? 1) - Number(!!s.fourStart);
+      if (rows > 0) result["20509"] = (result["20509"] ?? 0) + 2 * rows;
     }
     const extra = pitExtensionCount(s.attachments);
     if (extra) result["20509"] = (result["20509"] || 0) + extra;

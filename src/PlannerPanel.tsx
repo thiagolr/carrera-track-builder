@@ -119,6 +119,7 @@ export function Planner({ project, limited, defaultName, apply }: Props) {
     fourSections: 1,
     varyFour: false,
     fourRows: "",
+    fourStart: false,
     style: "any" as Style,
     seed: seed(),
     target: "",
@@ -174,6 +175,7 @@ export function Planner({ project, limited, defaultName, apply }: Props) {
       depth,
       digital: form.digital,
       fourLanes: form.fourLanes,
+      fourStart: form.fourLanes && form.fourStart,
       fourSections: form.fourSections,
       varyFour: varied,
       fourRows: form.fourLanes ? Number(form.fourRows) || undefined : undefined,
@@ -214,7 +216,7 @@ export function Planner({ project, limited, defaultName, apply }: Props) {
   Object.assign(
     used,
     rails.used,
-    hardwareUsage(project, plan?.steps ?? [], true),
+    hardwareUsage(project, plan?.steps ?? [], true, undefined, stock),
   );
   const usage = collectionUsage(stock, used, project.extras);
   const missing = Object.entries(used).reduce(
@@ -286,7 +288,9 @@ export function Planner({ project, limited, defaultName, apply }: Props) {
                     ? ""
                     : Object.keys(series[form.group])[0],
                   fourLanes: false,
-                  required: form.required.filter((id) => id !== "20603"),
+                  required: form.required.filter(
+                    (id) => id !== "20603" && id !== "30370",
+                  ),
                 })
               }
             />
@@ -439,7 +443,8 @@ export function Planner({ project, limited, defaultName, apply }: Props) {
                         checked={form.required.includes(p.id)}
                         onChange={(e) =>
                           patch({
-                            ...(e.target.checked && p.id === "20603"
+                            ...(e.target.checked &&
+                            ["20603", "30370"].includes(p.id)
                               ? { fourLanes: true, circuit: "" }
                               : {}),
                             ...(e.target.checked && p.bridge
@@ -507,7 +512,9 @@ export function Planner({ project, limited, defaultName, apply }: Props) {
                       patch({
                         fourLanes: !form.fourLanes,
                         required: form.fourLanes
-                          ? form.required.filter((id) => id !== "20603")
+                          ? form.required.filter(
+                              (id) => id !== "20603" && id !== "30370",
+                            )
                           : form.required,
                       })
                     }
@@ -516,6 +523,22 @@ export function Planner({ project, limited, defaultName, apply }: Props) {
                 </label>
                 {form.fourLanes && (
                   <>
+                    {!project.legacy && (
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={
+                            form.fourStart || form.required.includes("30370")
+                          }
+                          disabled={form.required.includes("30370")}
+                          onChange={(e) =>
+                            patch({ fourStart: e.target.checked })
+                          }
+                        />
+                        {t("Largada em 4 trilhos")} · Control Unit #30352 +
+                        Multistart Lane #30370
+                      </label>
+                    )}
                     <small>
                       {t(
                         "Cada trecho usa um kit #30350 e um #30351 para as transições 2 → 4 → 2.",
@@ -758,9 +781,16 @@ export function Planner({ project, limited, defaultName, apply }: Props) {
             </div>
             {expansions.length > 0 && (
               <small className="expansionSummary">
+                {expansions.some((s) => s.fourStart) && (
+                  <b>Control Unit #30352 + Multistart Lane #30370 · </b>
+                )}
                 <b>{expansions.length} × (2 → 4 → 2)</b> ·{" "}
                 {expansions
-                  .reduce((sum, s) => sum + 2 * (s.fourSpan ?? 1), 0)
+                  .reduce(
+                    (sum, s) =>
+                      sum + 2 * ((s.fourSpan ?? 1) - Number(!!s.fourStart)),
+                    0,
+                  )
                   .toLocaleString(locale)}{" "}
                 × #20509 ·{" "}
                 {expansions.reduce(
@@ -797,7 +827,8 @@ export function Planner({ project, limited, defaultName, apply }: Props) {
                             {t("Trecho")} {j + 1} · {meters(p.l - 1380)}
                           </b>
                           <span>
-                            {2 * step.fourSpan!} × #20509 ·{" "}
+                            {2 * (step.fourSpan! - Number(!!step.fourStart))} ×
+                            #20509 ·{" "}
                             {turns
                               .map(
                                 (b) =>
@@ -1006,48 +1037,53 @@ export function Planner({ project, limited, defaultName, apply }: Props) {
                           "Falta a Control Unit #30352. Cadastre a peça ou desative “Só minha coleção”.",
                         )
                     : form.fourLanes &&
+                        form.fourStart &&
                         form.limit &&
-                        ((stock["30350"] ?? 0) < form.fourSections ||
-                          (stock["30351"] ?? 0) < form.fourSections)
-                      ? t(
-                          "Cada trecho exige um kit #30350 e um #30351. Reduza a quantidade de trechos ou desative “Só minha coleção”.",
-                        )
-                      : varied
+                        !stock["30370"]
+                      ? "Multistart Lane #30370 · 0"
+                      : form.fourLanes &&
+                          form.limit &&
+                          ((stock["30350"] ?? 0) < form.fourSections ||
+                            (stock["30351"] ?? 0) < form.fourSections)
                         ? t(
-                            "Não foi possível variar os trechos. Confira as retas e os raios disponíveis, amplie a área ou tente outro traçado.",
+                            "Cada trecho exige um kit #30350 e um #30351. Reduza a quantidade de trechos ou desative “Só minha coleção”.",
                           )
-                        : form.fourLanes
+                        : varied
                           ? t(
-                              "Revise a área, os pares de retas e as curvas de raios vizinhos. Tente o traçado variado ou outra semente.",
+                              "Não foi possível variar os trechos. Confira as retas e os raios disponíveis, amplie a área ou tente outro traçado.",
                             )
-                          : form.required.length
+                          : form.fourLanes
                             ? t(
-                                "Não foi possível combinar as peças obrigatórias nesta busca. Revise a seleção, os encaixes, o estoque ou a área disponível.",
+                                "Revise a área, os pares de retas e as curvas de raios vizinhos. Tente o traçado variado ou outra semente.",
                               )
-                            : form.limit && !haveCurves
+                            : form.required.length
                               ? t(
-                                  "Cadastre curvas ou desative “Só minha coleção”.",
+                                  "Não foi possível combinar as peças obrigatórias nesta busca. Revise a seleção, os encaixes, o estoque ou a área disponível.",
                                 )
-                              : form.limit &&
-                                  form.style === "eight" &&
-                                  totalDegrees < 720
-                                ? t("Esta coleção soma") +
-                                  " " +
-                                  totalDegrees +
-                                  t(
-                                    "° em curvas. Para este modelo em 8 são necessários 720°. Tente o traçado variado.",
+                              : form.limit && !haveCurves
+                                ? t(
+                                    "Cadastre curvas ou desative “Só minha coleção”.",
                                   )
-                                : form.style === "eight"
-                                  ? t(
-                                      "Experimente ampliar a área ou usar o traçado variado. O oito precisa de curvas para dois laços completos.",
+                                : form.limit &&
+                                    form.style === "eight" &&
+                                    totalDegrees < 720
+                                  ? t("Esta coleção soma") +
+                                    " " +
+                                    totalDegrees +
+                                    t(
+                                      "° em curvas. Para este modelo em 8 são necessários 720°. Tente o traçado variado.",
                                     )
-                                  : form.digital
+                                  : form.style === "eight"
                                     ? t(
-                                        "Tente desativar os módulos digitais ou aumentar a área.",
+                                        "Experimente ampliar a área ou usar o traçado variado. O oito precisa de curvas para dois laços completos.",
                                       )
-                                    : t(
-                                        "Aumente o espaço, troque a semente ou revise a coleção.",
-                                      )}
+                                    : form.digital
+                                      ? t(
+                                          "Tente desativar os módulos digitais ou aumentar a área.",
+                                        )
+                                      : t(
+                                          "Aumente o espaço, troque a semente ou revise a coleção.",
+                                        )}
                 </span>
               </>
             )}

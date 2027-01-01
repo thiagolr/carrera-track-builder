@@ -32,7 +32,7 @@ const automatic = new Set([
   "20598",
   "20599",
   "20600",
-  "support-20587",
+  "85201",
   "exit-20603",
   "saida-20602",
   "reta-20613",
@@ -42,6 +42,12 @@ const automatic = new Set([
   "21146",
 ]);
 export const fittings = ["85204", "85209", "85245"] as const;
+export const standardSupports = [
+  "85201",
+  "foot-85201",
+  "short-85201",
+  "long-85201",
+];
 export const supports = [
   "short-85201",
   "long-85201",
@@ -131,6 +137,7 @@ export function hardwareUsage(
   steps: Step[],
   joined: boolean,
   free?: Project["free"],
+  stock: Stock = {},
 ) {
   const bill: Stock = {};
   const add = (id: string, n = 1) => {
@@ -157,6 +164,16 @@ export function hardwareUsage(
       if (s.support.endsWith("-85201")) add("foot-85201");
     }
   }
+  // Reserve explicit height assignments first. An overpass uses up to eight
+  // remaining components without asserting a particular mix of column sizes.
+  let needed = steps.filter((s) => s.id === "20587").length * 8;
+  for (const id of standardSupports) {
+    if (!needed) break;
+    const available = Math.max(0, (stock[id] ?? 0) - (bill[id] ?? 0));
+    const take = Math.min(available, needed);
+    add(id, take);
+    needed -= take;
+  }
   return bill;
 }
 export function cables(track: Track, steps: Step[]) {
@@ -165,7 +182,7 @@ export function cables(track: Track, steps: Step[]) {
     return v ? point(v.at, v.p, v.dir, 0.5) : origin;
   };
   const sources = steps.flatMap((s, i) =>
-    controlIds.includes(s.id) ? [at(i)] : [],
+    controlIds.includes(s.id) || s.fourStart ? [at(i)] : [],
   );
   return steps.flatMap((s, i) => {
     if (!s.cable) return [];

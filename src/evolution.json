@@ -362,7 +362,7 @@
       "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_fa1c946b72c7c35545205a7ff714747c8c5eaec467f659fb5bbebf4383b043a6_20020587.jpg?v=1796121561",
       "items": {
         "20587": 4,
-        "support-20587": 8
+        "85201": 8
       }
     }
   },
@@ -635,9 +635,36 @@
     "source": "https://carrera-toys.com/en/products/20010118-wireless-set-for-multilane-extension-evolution"
   },
   {
-    "id": "support-20587",
-    "name": "Overpass Support",
-    "source": "https://carrera-toys.com/en/products/20020587-crossing-4",
-    "shared": true
+    "id": "85201",
+    "name": "Standard Support Component (Unspecified)",
+    "shared": true,
+    "source": "https://carrera-toys.com/en/products/20085201-track-supports-set-standard",
+    "pack": {
+      "name": "Standard track supports set",
+      "photo": "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/cpi_d60dddb2ab5e8d77c7de829c922d1e5eae534cf02c5f7486e6bf6a6ca31ff68f_20085201.jpg?v=1795078377",
+      "items": {
+        "short-85201": 2,
+        "long-85201": 2,
+        "foot-85201": 2
+      }
+    }
+  },
+  {
+    "id": "short-85201",
+    "shared": true,
+    "name": "Short Support",
+    "source": "https://carrera-toys.com/en/products/20085201-track-supports-set-standard"
+  },
+  {
+    "id": "long-85201",
+    "shared": true,
+    "name": "Long Support",
+    "source": "https://carrera-toys.com/en/products/20085201-track-supports-set-standard"
+  },
+  {
+    "id": "foot-85201",
+    "shared": true,
+    "name": "Support Foot",
+    "source": "https://carrera-toys.com/en/products/20085201-track-supports-set-standard"
   }
 ]

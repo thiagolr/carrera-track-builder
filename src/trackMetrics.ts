@@ -49,7 +49,11 @@ export function trackUsage(
   const shoulders = finishShoulders(steps, parts, stock, track.joined, free);
   const { used } = shoulders;
   const rails = railPlan(steps, parts, w, stock, track.joined, free);
-  Object.assign(used, rails.used, hardwareUsage(p, steps, track.joined, free));
+  Object.assign(
+    used,
+    rails.used,
+    hardwareUsage(p, steps, track.joined, free, stock),
+  );
   const fullBounds = siteBounds(track, p.scene);
   const missing = (id: string) =>
     Math.max(0, (used[id] || 0) - (stock[id] || 0));

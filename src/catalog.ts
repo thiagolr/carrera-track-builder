@@ -8,6 +8,7 @@ const book =
   "https://www.slotcar-union.com/img/cms/gallery/catalogues/Anciens/CARRERA%20Catalog%202009-2010.pdf#page=32";
 export type FourBend = { after: number; pair: number; dir: number };
 type Options = {
+  startOffset?: number;
   fourPath?: { l: number; r: number }[];
   hairpin?: boolean;
   banked?: boolean;
@@ -395,7 +396,7 @@ const evolution = [
     ];
   }),
 ];
-const pitExtensions = ["30341", "30368"];
+export const pitExtensions = ["30341", "30368"];
 export const pitExtensionCount = (ids: readonly string[] = []) =>
   pitExtensions.filter((id) => ids.includes(id)).length;
 

@@ -3,6 +3,7 @@ import { family, lines, availableUnits } from "./catalog";
 import { layout, counts, replaceSpan } from "./engine";
 import { search, type Options } from "./planner";
 import { schema, empty, initial } from "./data";
+import { moveStart } from "./equipment";
 import { finishShoulders } from "./shoulders";
 
 function solve(o: Partial<Options>) {
@@ -79,11 +80,48 @@ it.each(lines)("generates a raised crossing with #20587 on %s", (line) => {
 it.each(["Digital 132", "Digital 124"])(
   "fits both timing tracks on %s",
   (line) => {
-    const stock = { 30352: 1, 30370: 1, 30371: 1, 20571: 6, 20509: 5 };
-    const plans = solve({ line, stock, required: ["30370", "30371"] });
+    const stock = {
+      30352: 1,
+      30370: 1,
+      30371: 1,
+      30350: 1,
+      30351: 1,
+      20577: 6,
+      20572: 8,
+      20571: 2,
+    };
+    const plans = solve({
+      line,
+      stock,
+      fourRows: 1,
+      required: ["30370", "30371"],
+    });
     expect(plans.length).toBeGreaterThan(0);
-    for (const p of plans)
-      expect(counts(p.steps)).toMatchObject({ 30370: 1, 30371: 1 });
+    for (const p of plans) {
+      expect(counts(p.steps)).toEqual(stock);
+      expect(p.steps.filter((s) => s.fourStart).map((s) => s.id)).toEqual([
+        "30350",
+      ]);
+      expect(layout(line, p.steps, 0).closed).toBe(true);
+    }
+    expect(
+      solve({
+        line,
+        stock: { ...stock, 30370: 0 },
+        fourLanes: true,
+        fourStart: true,
+      }),
+    ).toEqual([]);
+    expect(
+      solve({
+        line,
+        stock,
+        legacy: true,
+        fourLanes: true,
+        fourStart: true,
+        limit: false,
+      }),
+    ).toEqual([]);
   },
 );
 it.each(["20574", "20575", "20576", "20579"])(
@@ -162,7 +200,7 @@ it("preserves chicane lane identity, mirrors the selected side and counts all sh
 it("validates equipment hosts and saves loose accessory stock", () => {
   const project = {
     ...empty("Digital 124", "Track"),
-    stock: { "support-20587": 8 },
+    stock: { 85201: 8 },
     steps: [{ id: "30370", dir: 1, attachments: ["30358"] }],
   };
   expect(schema.parse({ ...initial, projects: [project] }).projects[0]).toEqual(
@@ -241,4 +279,32 @@ it("places the Evolution lap counter only over a level standard straight", () =>
   expect(schema.safeParse({ ...initial, projects: [project] }).success).toBe(
     false,
   );
+});
+
+it("moves the start and lap counter without changing track length", () => {
+  const parts = family("Digital 132").parts;
+  const steps = [
+    { id: "30352", dir: 1, attachments: ["30355"] },
+    { id: "30350", dir: 1, fourSpan: 1 },
+  ];
+  const moved = moveStart(steps, 1, parts)!;
+  expect(counts(moved)).toEqual({
+    30350: 1,
+    30351: 1,
+    30352: 1,
+    30370: 1,
+    30355: 1,
+    20509: 1,
+  });
+  expect(moved[1].attachments).toEqual(["30355"]);
+  expect(layout("Digital 132", moved, 0).one).toEqual(
+    layout("Digital 132", steps, 0).one,
+  );
+  expect(
+    schema.parse({
+      ...initial,
+      projects: [{ ...initial.projects[0], steps: moved }],
+    }).projects[0].steps[1].fourStart,
+  ).toBe(true);
+  expect(counts(moveStart(moved, 0, parts)!)).toEqual(counts(steps));
 });

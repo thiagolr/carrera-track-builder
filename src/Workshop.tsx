@@ -125,15 +125,16 @@ export function SiteLayer({
 
 function bill(p: Project) {
   const track = layout(p.line, p.steps, p.angle, p.profile, p.free);
+  const stock = inventory(p);
   return {
     ...finishShoulders(
       p.steps,
       family(p.line).parts,
-      inventory(p),
+      stock,
       track.joined,
       p.free,
     ).used,
-    ...hardwareUsage(p, p.steps, track.joined, p.free),
+    ...hardwareUsage(p, p.steps, track.joined, p.free, stock),
   };
 }
 export function Workshop({
@@ -229,6 +230,7 @@ export function Workshop({
     if (
       updated.some(
         (a) =>
+          (legacy && a.fourStart) ||
           !compatibleControl(a.id, legacy) ||
           a.attachments?.some((id) => !compatibleControl(id, legacy)),
       )

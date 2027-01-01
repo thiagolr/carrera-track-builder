@@ -1,4 +1,7 @@
 {
+  "Largada em 4 trilhos": "Four-lane start",
+  "Largada em 2 trilhos": "Two-lane start",
+  "Verifique a Control Unit, a Multistart Lane e os acessórios da reta.": "Check the Control Unit, Multistart Lane and straight accessories.",
   "Buscar por nome ou código": "Search by name or code",
   "Nenhum resultado. Tente outro nome ou código.": "No results. Try another name or code.",
   "Ainda não há itens nesta aba.": "No items in this tab yet.",
@@ -239,6 +242,7 @@
   "Só minha coleção": "My collection only",
   "Só peças que sobraram": "Remaining parts only",
   "Faltam componentes para completar o Hairpin R1": "Missing components for a complete Hairpin R1",
+  "Tipo não identificado": "Unspecified type",
   "· 5 peças": "· 5 pieces",
   "· 6 peças": "· 6 pieces",
   "· 17 peças": "· 17 pieces",

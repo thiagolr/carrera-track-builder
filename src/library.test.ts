@@ -142,3 +142,23 @@ test("shares straight shoulders and counts bridge sections across all lines", ()
     if (p.line !== "Evolution") expect(owned[20604]).toBe(3);
   }
 });
+
+test("pools old bridge components and standard supports without multiplying loose stock", () => {
+  const saved = JSON.parse(serialize(sample()));
+  saved.collection.stock = { "support-20587": 2, 85201: 1 };
+  saved.collection.boxes = { 20587: 1, 85201: 1 };
+  saved.collection.customBoxes[0].items = { "support-20587": 1, 85201: 1 };
+  const d = loadWorkspace(saved);
+  expect(d.collection.stock).toEqual({ 85201: 3 });
+  expect(d.collection.customBoxes?.[0].items).toEqual({ 85201: 2 });
+  const again = loadWorkspace(JSON.parse(serialize(d)));
+  for (const p of again.projects) {
+    expect(inventory(forTrack(p, again.collection))).toEqual({
+      20587: 4,
+      85201: 15,
+      "foot-85201": 2,
+      "short-85201": 2,
+      "long-85201": 2,
+    });
+  }
+});

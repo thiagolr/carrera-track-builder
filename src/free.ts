@@ -365,7 +365,7 @@ export function resizeExpansion(
   if (
     step?.id !== "30350" ||
     !Number.isInteger(rows) ||
-    rows < (bends.length ? 0 : 1) ||
+    rows < (bends.length && !step.fourStart ? 0 : 1) ||
     rows > 123 ||
     bends.length > 24 ||
     bends.some((v) => v.after > rows)

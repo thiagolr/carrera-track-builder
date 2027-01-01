@@ -80,6 +80,8 @@ Build a bilingual web app for planning Carrera slot car circuits. Users can reco
 
 ## Overpasses
 
+- Pool the eight #20587 support elements with #85201 across all lines. Preserve known feet and column types, leave unclassified components unspecified and reserve explicit height assignments first.
+
 - Count four physical #20587 sections per bridge across all three lines, including set #30127. Keep loose quantities in sections.
 
 - Allow raising and lowering pieces for figure eights. Persist levels across saves and reloads. Crossings on different levels never connect slots.
@@ -119,6 +121,8 @@ Build a bilingual web app for planning Carrera slot car circuits. Users can reco
 - Show owned Tracks, Cars and Sets in separate tabs. Use the main collection area for + Parts, + Sets, the car catalog and manual car entry. Keep car photos and quantities in the mosaic.
 
 ## Four-lane sections
+
+- Place Multistart Lane #30370 only alongside Control Unit #30352 in a straight center pair. Keep one start per digital layout and preserve previously saved standalone pieces.
 
 - Build four-lane sections from two adjacent two-slot roadbeds using compatible catalog geometry. Keep their routes independent and join coincident parallel ends only at matching elevations.
 - Offer paired automatic 2 → 4 → 2 straight expansions on Digital 132 and 124. Count both #30350 and #30351 plus center straights and mark schematic outer route lengths as estimates.

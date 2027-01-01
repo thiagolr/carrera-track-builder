@@ -15,8 +15,8 @@ it("keeps Evolution track, shoulders and inventory separate from digital equipme
     expect(ids.has(p.mount!)).toBe(true);
   for (const id of ["20574", "20575", "20576", "20579", "20587"])
     expect(parts.find((p) => p.id === id)?.group).not.toBe("Inventário");
-  expect(parts).toHaveLength(70);
-  expect(boxes.filter((b) => b.lines.includes(line))).toHaveLength(50);
+  expect(parts).toHaveLength(73);
+  expect(boxes.filter((b) => b.lines.includes(line))).toHaveLength(51);
 });
 it.each(["20515", "20518"])(
   "replaces a standard straight with #%s without changing either slot",
@@ -61,7 +61,7 @@ it("expands analog packs and restores loose stock independently", () => {
     20571: 4,
     20577: 4,
     20587: 4,
-    "support-20587": 8,
+    85201: 8,
     20562: 12,
     20598: 4,
     20594: 6,

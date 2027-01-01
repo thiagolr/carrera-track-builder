@@ -286,3 +286,26 @@ it("does not assign one pair of ends to both a bottleneck and a chicane", () => 
     expect(counts(plan.steps)[20604]).toBeUndefined();
   }
 });
+
+it("shares standard components across bridges after reserving explicit height supports", () => {
+  const stock = {
+    85201: 6,
+    "foot-85201": 2,
+    "short-85201": 1,
+    "long-85201": 2,
+  };
+  const steps = [
+    { ...step("20509"), support: "short-85201" as const },
+    step("20587"),
+  ];
+  expect(hardwareUsage({}, steps, false, undefined, stock)).toEqual({
+    ...stock,
+    "long-85201": 1,
+  });
+  expect(
+    hardwareUsage({}, [...steps, step("20587")], false, undefined, stock),
+  ).toEqual(stock);
+  expect(
+    hardwareUsage({}, [step("20587")], false, undefined, { 85201: 12 }),
+  ).toEqual({ 85201: 8 });
+});

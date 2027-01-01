@@ -13,6 +13,7 @@ const label = z.string().trim().min(1).max(80);
 const qty = z.number().int().min(0).max(9999);
 // Older backups keyed some shared parts by the package they came in.
 function canonicalPart(id: string) {
+  if (id === "support-20587") return "85201";
   if (id === "terminal-20602" || id === "end-20603") return "20598";
   if (id === "reta-20602") return "20560";
   if (id === "trava-10109") return "85245";
@@ -144,6 +145,7 @@ export const project = z
           support: z
             .enum(["short-85201", "long-85201", "85202", "85203"])
             .optional(),
+          fourStart: z.boolean().optional(),
           fourSpan: z.number().int().min(0).max(123).optional(),
           fourBends: z
             .array(
@@ -228,26 +230,38 @@ export const project = z
             family(p.line, p.profile).parts.some((a) => a.id === id),
           ),
       ) &&
-      p.steps.every((s) =>
-        family(p.line, p.profile).parts.some(
-          (a) =>
-            a.id === s.id &&
-            ((s.fourSpan === undefined && !s.fourBends) ||
-              (s.id === "30350" && !p.profile)) &&
-            (s.fourSpan !== 0 || !!s.fourBends) &&
-            (!s.fourBends ||
-              s.fourBends.every((v) => v.after <= (s.fourSpan ?? 1))) &&
-            (a.r || assemblyPart(a, s).l) &&
-            (!a.turn || a.turn === s.dir) &&
-            (!s.divert || !!assemblyPart(a, s).exit) &&
-            (!s.attachments ||
-              (new Set(s.attachments).size === s.attachments.length &&
-                s.attachments.every((id) =>
-                  family(p.line, p.profile).parts.some(
-                    (m) => m.id === id && mountsOn(m, s.id, s.elevated),
-                  ),
-                ))),
-        ),
+      (!p.steps.some((s) => s.fourStart) ||
+        (!p.legacy &&
+          ["Digital 132", "Digital 124"].includes(p.line) &&
+          !p.profile &&
+          p.steps.filter(
+            (s) => s.fourStart || s.id === "30352" || s.id === "30370",
+          ).length === 1)) &&
+      p.steps.every(
+        (s) =>
+          (!s.fourStart || (s.id === "30350" && s.fourSpan !== 0)) &&
+          family(p.line, p.profile).parts.some(
+            (a) =>
+              a.id === s.id &&
+              ((s.fourSpan === undefined && !s.fourBends) ||
+                (s.id === "30350" && !p.profile)) &&
+              (s.fourSpan !== 0 || !!s.fourBends) &&
+              (!s.fourBends ||
+                s.fourBends.every((v) => v.after <= (s.fourSpan ?? 1))) &&
+              (a.r || assemblyPart(a, s).l) &&
+              (!a.turn || a.turn === s.dir) &&
+              (!s.divert || !!assemblyPart(a, s).exit) &&
+              (!s.attachments ||
+                (new Set(s.attachments).size === s.attachments.length &&
+                  s.attachments.every((id) =>
+                    family(p.line, p.profile).parts.some(
+                      (m) =>
+                        m.id === id &&
+                        (mountsOn(m, s.id, s.elevated) ||
+                          (!!s.fourStart && mountsOn(m, "30352", s.elevated))),
+                    ),
+                  ))),
+          ),
       ),
   )
   .refine(

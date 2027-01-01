@@ -1,6 +1,6 @@
 import { Box, Monitor, TrafficCone } from "lucide-react";
 import { Device, isDevice } from "./Device";
-import type { Part } from "./catalog";
+import { pitExtensions, type Part } from "./catalog";
 import { shelfParts } from "./library";
 import { Thumb } from "./Track";
 
@@ -60,7 +60,7 @@ export function PartImage({
 }) {
   return !a ? (
     <Box />
-  ) : a.id === "30341" ? (
+  ) : pitExtensions.includes(a.id) ? (
     <svg viewBox="-45 -130 435 260" height="65" aria-hidden="true">
       <g transform="rotate(-10 172.5 0)">
         <rect y="-49.5" width="345" height="99" fill="#292b30" />

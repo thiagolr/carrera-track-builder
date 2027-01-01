@@ -77,6 +77,58 @@ export function Rail({
           ? "#f59e0b"
           : "#667085";
     const l = p.l;
+    const start = p.startOffset && point(origin, p, dir, p.startOffset / l);
+    const marking = start && (
+      <g
+        data-start="four"
+        transform={
+          "translate(" +
+          start.x +
+          " " +
+          start.y +
+          ") rotate(" +
+          start.a / rad +
+          ")"
+        }
+      >
+        {["CU 30352", "30370"].map((name, i) => (
+          <g key={name} transform={"translate(0 " + (i - 0.5) * w + ")"}>
+            <rect
+              x={-170}
+              y={-w / 2 + 3}
+              width={340}
+              height={w - 6}
+              fill="none"
+              stroke="#70e4ea"
+              strokeWidth={5}
+            />
+            <rect x={-140} y={-21} width={280} height={42} fill="#133640" />
+            <text
+              fill="white"
+              fontWeight="bold"
+              fontSize={34}
+              y={12}
+              textAnchor="middle"
+            >
+              {name}
+            </text>
+          </g>
+        ))}
+        <path
+          d={"M-110 " + -w + "v" + 2 * w}
+          stroke="white"
+          strokeWidth={14}
+          strokeDasharray="14 14"
+        />
+        <path
+          d={"M-96 " + -w + "v" + 2 * w}
+          stroke="white"
+          strokeWidth={14}
+          strokeDasharray="14 14"
+          strokeDashoffset={14}
+        />
+      </g>
+    );
     const borders = addons.some((a) => a.id === "20603") && (
       <g data-shoulder="20603">
         {[-1, 1].flatMap((sign) =>
@@ -172,6 +224,7 @@ export function Rail({
               />
             </g>
           ))}
+          {marking}
         </g>
       );
     }
@@ -210,16 +263,18 @@ export function Rail({
             />
           </g>
         ))}
-        <text
-          x={l / 2}
-          y={16}
-          textAnchor="middle"
-          fill="white"
-          fontSize={46}
-          fontWeight="bold"
-        >
-          2 → 4 → 2
-        </text>
+        {marking || (
+          <text
+            x={l / 2}
+            y={16}
+            textAnchor="middle"
+            fill="white"
+            fontSize={46}
+            fontWeight="bold"
+          >
+            2 → 4 → 2
+          </text>
+        )}
       </g>
     );
   }
