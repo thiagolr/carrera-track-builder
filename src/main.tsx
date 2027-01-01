@@ -1,16 +1,24 @@
+import { Estimate, measurement } from "./Estimate";
+import { ConfirmationDialog, TrackConfirmation } from "./TrackConfirmation";
+import {
+  CollectionSearch,
+  EmptyCollection,
+  matchesCollection,
+} from "./CollectionSearch";
 import { Workshop, SiteLayer } from "./Workshop";
 import {
   groups as useGroups,
   siteTab,
   usageGroup,
   hardwareUsage,
-  siteBounds,
   sceneConflicts,
 } from "./installation";
-import { Wrench } from "lucide-react";
+import { TrackPicker } from "./TrackPicker";
+import { MyTracks, nextTrackName } from "./MyTracks";
+import { Wrench, Map as MapIcon } from "lucide-react";
 import { type FourBend, fourPairs } from "./catalog";
 import { railPlan } from "./guardrails";
-import { finishShoulders } from "./shoulders";
+import { trackUsage, m, laneRows, dimensions } from "./trackMetrics";
 import { t, locale, changeLanguage } from "./i18n";
 import { useAssembly } from "./useAssembly";
 import {
@@ -32,7 +40,6 @@ import { Boxes as BoxPanel } from "./BoxPanel";
 import { Car } from "lucide-react";
 import { CarCatalog, CarPhoto, modelFor } from "./CarCatalog";
 import {
-  unpackDigitalDuo,
   inventory,
   boxedCars,
   collectionUsage,
@@ -42,6 +49,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Boxes,
+  Package,
   Plus,
   Minus,
   Undo2,
@@ -54,19 +62,20 @@ import {
   X,
   Dices,
   ChevronDown,
+  ChevronRight,
+  Languages,
+  Tags,
   ArrowUpFromLine,
   Download,
   Layers,
   CheckCircle2,
   TriangleAlert,
-  MoreHorizontal,
+  Settings,
   ArrowLeftRight,
+  CornerUpLeft,
+  CornerUpRight,
   Magnet,
   Library,
-  Box,
-  Monitor,
-  TrafficCone,
-  Gauge,
   Route,
   Save,
 } from "lucide-react";
@@ -77,46 +86,44 @@ import {
   compatibleControl,
   pitExtensionCount,
   mountsOn,
-  lines,
   hairpinAvailable,
+  bottleneckAvailable,
+  availableUnits,
   unitsPerStep,
   type Part,
 } from "./catalog";
 import { Planner } from "./PlannerPanel";
-import { upgradeSaved } from "./upgradeSaved";
+import {
+  collectionStock,
+  forTrack,
+  loadWorkspace,
+  partKey,
+  serialize,
+  shelfParts,
+  type Workspace,
+  type Collection,
+} from "./library";
 import { equipment } from "./equipment";
 import { point, replaceSpan, counts, layout, type Step } from "./engine";
-import { Rail, Start, Thumb, transform } from "./Track";
-import {
-  digitalDemo,
-  empty,
-  initial,
-  readLocalData,
-  schema,
-  type Project,
-  type Data,
-} from "./data";
+import { PartImage } from "./PartImage";
+import { Rail, Start, transform } from "./Track";
+import { empty, initial, type Project } from "./data";
 import "./style.css";
-const key = "trackbuilder.v1";
-const m = (n: number) =>
-  (n / 1000).toLocaleString(locale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }) + " m";
-function read() {
+const key = "trackbuilder.v2";
+let unreadable = false;
+function read(): Workspace {
   try {
-    return upgradeSaved(
-      readLocalData(JSON.parse(localStorage.getItem(key) || "null")),
-    );
+    const raw = localStorage.getItem(key);
+    if (raw) return loadWorkspace(JSON.parse(raw));
   } catch {
-    return {
-      ...initial,
-      projects: initial.projects.map((project) => ({
-        ...project,
-        name: t(project.name),
-      })),
-    };
+    unreadable = true;
   }
+  return {
+    version: 2,
+    active: 0,
+    collection: { stock: {}, extras: [] },
+    projects: initial.projects.map((p) => ({ ...p, name: t(p.name) })),
+  };
 }
 const brandIcon =
   document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.href;
@@ -137,11 +144,21 @@ function UsageTag({ part }: { part: Part }) {
       title={t(group)}
       aria-label={t(group)}
     >
-      {usageLabel(group)}
+      <span>{usageLabel(group)}</span>
     </em>
   );
 }
+const usageTagsKey = "trackbuilder.showUsageTags";
+const installationEnabled = false;
+
 function App() {
+  const [showUsageTags, setShowUsageTags] = useState(() => {
+    try {
+      return localStorage.getItem(usageTagsKey) === "true";
+    } catch {
+      return false;
+    }
+  });
   const [rowInput, setRowInput] = useState("4");
   const rows = Number(rowInput);
   const [bends, setBends] = useState<FourBend[]>([]);
@@ -164,7 +181,7 @@ function App() {
   };
 
   const [language, setLanguage] = useState(locale);
-  const [data, set] = useState<Data>(read),
+  const [data, set] = useState<Workspace>(read),
     [modal, open] = useState(""),
     [msg, say] = useState(""),
     [saved, save] = useState(true);
@@ -190,12 +207,16 @@ function App() {
   const [search, filter] = useState(""),
     [cat, category] = useState("Todas"),
     [show, sidebar] = useState(innerWidth > 760);
-  const [expanded, expand] = useState(false);
+  const [panel, expand] = useState<false | "collection" | "tracks">(false);
+  const activeTrack = data.projects[data.active];
+  const expanded = panel || (!activeTrack && "tracks");
   type CollectionView =
     "tracks" | "cars" | "sets" | "addParts" | "addSets" | "addCars";
   const [collectionView, setView] = useState<CollectionView>("tracks");
+  const [catalogLine, chooseLine] = useState(
+    activeTrack?.line ?? "Digital 132",
+  );
   const loose = collectionView === "addParts";
-  const [useFilter, chooseUse] = useState("");
   const [workTab, setWorkTab] = useState("");
   function workshop(tab = "") {
     assembly.cancel();
@@ -208,10 +229,16 @@ function App() {
     setView(next);
   }
   function showCollection() {
+    chooseLine(p.line);
     navigateCollection("tracks");
     open("");
     sidebar(true);
-    expand(true);
+    expand("collection");
+  }
+  function showTracks() {
+    close();
+    sidebar(true);
+    expand("tracks");
   }
   function backToTrack() {
     expand(false);
@@ -223,9 +250,16 @@ function App() {
 
   const [pending, pick] = useState<Part | null>(null);
   const [hover, hint] = useState<Part | null>(null);
+  const importDialog = useRef<HTMLDialogElement>(null);
+  const pendingBackup = useRef<Workspace | null>(null);
+  const clearDialog = useRef<HTMLDialogElement>(null);
   const canvas = useRef<SVGSVGElement>(null),
     drag = useRef<number[] | null>(null);
-  const p = data.projects[data.active],
+  const collection = data.collection;
+  const p = React.useMemo(
+      () => forTrack(activeTrack ?? empty("Digital 132", ""), collection),
+      [data],
+    ),
     { parts: raw, w, gap, scale: ratio } = family(p.line, p.profile);
   const parts = projectParts(raw, p);
   const stock = inventory(p);
@@ -248,32 +282,26 @@ function App() {
   const free = assembly.track;
   const steps = free ? assembly.current.steps : p.steps,
     track = free ?? layout(p.line, steps, p.angle, p.profile),
-    { used, ends, stripes, needed, installed, narrow } = finishShoulders(
-      steps,
-      parts,
-      stock,
-      track.joined,
-      free ? assembly.current.free : undefined,
-    );
-  const rails = railPlan(
-    steps,
-    parts,
-    w,
-    stock,
-    track.joined,
-    free ? assembly.current.free : undefined,
-  );
-  Object.assign(
-    used,
-    rails.used,
-    hardwareUsage(
+    {
+      used,
+      ends,
+      stripes,
+      needed,
+      installed,
+      narrow,
+      rails,
+      fullBounds,
+      missing,
+      absent,
+    } = trackUsage(
       p,
       steps,
-      track.joined,
+      track,
+      parts,
+      w,
+      stock,
       free ? assembly.current.free : undefined,
-    ),
-  );
-  const fullBounds = siteBounds(track, p.scene);
+    );
   const conflicts = sceneConflicts(track, p.scene);
   const usage = collectionUsage(stock, used, p.extras);
   function exceedsRails(candidate: Step[], nodes?: Project["free"]) {
@@ -305,85 +333,92 @@ function App() {
       plan.missingSupports > rails.missingSupports
     );
   }
-  const missing = (id: string) =>
-    Math.max(0, (used[id] || 0) - (stock[id] || 0));
-  const absent = Object.keys(used).reduce(
-    (a, id) => a + missing(id),
-    rails.missingFittings,
+  const shelf = { ...empty(catalogLine, "Catalog"), ...collection };
+  const cars = collection.cars ?? [];
+  const included = boxedCars(shelf, true);
+  const allStock = React.useMemo(
+    () => collectionStock(collection),
+    [collection],
   );
-  const cars = p.cars ?? [];
-  const included = boxedCars(p);
+  const catalogParts = loose
+    ? family(catalogLine).parts.map((a) => ({
+        ...a,
+        key: partKey(catalogLine, a.id),
+      }))
+    : shelfParts;
+  function changeCollection(patch: Partial<Collection>) {
+    const next = { ...collection, ...patch };
+    if (patch.cars)
+      next.cars = patch.cars.map((a) =>
+        a.line ? a : { ...a, line: catalogLine },
+      );
+    if (patch.customBoxes)
+      next.customBoxes = patch.customBoxes.map((a) =>
+        a.line ? a : { ...a, line: catalogLine },
+      );
+    set({ ...data, collection: next });
+  }
   const carCount =
     cars.reduce((total, car) => total + car.q, 0) +
     Array.from(included.values()).reduce((a, b) => a + b, 0);
   const groupOrder = [
     "Retas",
     "Curvas",
-    ...new Set(parts.map((a) => a.category)),
+    ...new Set(catalogParts.map((a) => a.category)),
   ];
-  const visibleStock = parts
+  const matchingCars = cars.filter((c) =>
+    matchesCollection(stockSearch, c.name, c.code),
+  );
+  const matchingIncluded = Array.from(included).filter(
+    ([code]) =>
+      !stockSearch.trim() ||
+      matchesCollection(stockSearch, modelFor("", code)?.name ?? "", code),
+  );
+  const matchingExtras = collection.extras.filter((a) =>
+    matchesCollection(stockSearch, a.name, a.id),
+  );
+  const visibleStock = catalogParts
     .filter(
       (a) =>
-        (loose || stock[a.id] > 0) &&
-        (a.name + " #" + a.id)
-          .toLowerCase()
-          .includes(stockSearch.trim().toLowerCase()),
+        (loose || allStock[a.key] > 0) &&
+        matchesCollection(stockSearch, a.name, a.id),
     )
     .sort(
       (a, b) => groupOrder.indexOf(a.category) - groupOrder.indexOf(b.category),
     );
-  function partImage(a: Part) {
-    return a.l || a.r ? (
-      <Thumb {...{ p: a, w, gap }} />
-    ) : a.edge ? (
-      <Thumb
-        p={parts.find((x) => x.id === a.mount)!}
-        w={w}
-        gap={gap}
-        shoulderOnly={a}
-      />
-    ) : a.mount ? (
-      <div className="device">
-        {a.group === "Boxes" ? (
-          <TrafficCone />
-        ) : a.id === "30353" ? (
-          <Gauge />
-        ) : (
-          <Monitor />
-        )}
-        {a.tag}
-      </div>
-    ) : (
-      <Box style={{ height: 65 }} />
-    );
-  }
-  const sum =
-    carCount +
-    Object.values(stock).reduce((a, b) => a + b, 0) +
-    p.extras.reduce((a, b) => a + b.q, 0);
+  const trackCount =
+    Object.values(allStock).reduce((a, b) => a + b, 0) +
+    collection.extras.reduce((a, b) => a + b.q, 0);
+  const setCount =
+    Object.values(collection.boxes ?? {}).reduce((a, b) => a + b, 0) +
+    (collection.customBoxes ?? []).reduce((a, b) => a + b.q, 0);
+  const totals = { tracks: trackCount, cars: carCount, sets: setCount };
+  const sum = (trackCount + carCount).toLocaleString(locale);
   const remaining = (id: string) =>
     Math.max(0, (stock[id] ?? 0) - (used[id] ?? 0));
+  const remainingUnits = (a: Part) =>
+    a.hairpin
+      ? hairpinAvailable(remaining)
+      : a.id === "20603"
+        ? bottleneckAvailable(remaining)
+        : remaining(a.id);
   const balanceLabel = (q: number, halves = false) => {
     if (halves) return q === 1 ? t("1 metade") : q + " " + t("metades");
     return q === 1 ? t("1 disponível") : q + " " + t("disponíveis");
   };
   const matchesSearch = (name: string, id: string) =>
     (name + " 200" + id).toLowerCase().includes(search.trim().toLowerCase());
-  const visible = parts.filter(
+  const editorParts = parts.filter(
     (a) =>
-      (!useFilter || usageGroup(a) === useFilter) &&
+      ![useGroups[2], useGroups[3]].includes(usageGroup(a)) &&
+      (installationEnabled || !installationTab(a)),
+  );
+  const visible = editorParts.filter(
+    (a) =>
       (cat === "Todas" || cat === a.category) &&
-      (onlyRemaining
-        ? (a.hairpin ? hairpinAvailable(remaining) : remaining(a.id)) > 0
-        : !limit || stock[a.id]) &&
+      (onlyRemaining ? remainingUnits(a) > 0 : !limit || stock[a.id]) &&
       matchesSearch(a.name, a.id),
   );
-  const visibleExtras =
-    (!useFilter || useFilter === useGroups[3]) &&
-    onlyRemaining &&
-    (cat === "Todas" || cat === "Inventário")
-      ? p.extras.filter((a) => a.q > 0 && matchesSearch(a.name, a.id))
-      : [];
   const [W, H] = size;
   const base =
     free && assembly.frame
@@ -432,7 +467,8 @@ function App() {
   }, []);
   useEffect(() => {
     try {
-      localStorage.setItem(key, JSON.stringify(data));
+      if (unreadable) return save(false);
+      localStorage.setItem(key, serialize(data));
       save(true);
     } catch {
       save(false);
@@ -455,7 +491,8 @@ function App() {
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
   }, [modal, expanded]);
-  function reset(d: Data) {
+  function reset(d: Workspace, stay = false) {
+    if (expanded && !stay) backToTrack();
     set(d);
     undo([]);
     redo([]);
@@ -465,7 +502,6 @@ function App() {
     filter("");
     category("Todas");
     restrict(false);
-    chooseUse("");
     setOnlyRemaining(false);
   }
   function write(next: Project) {
@@ -482,37 +518,45 @@ function App() {
     const previous = past.at(-1);
     if (!previous) return;
     redo([...future, p]);
-    write(previous);
+    write({ ...previous, name: p.name });
     undo(past.slice(0, -1));
   }
   function redoEdit() {
     const next = future.at(-1);
     if (!next) return;
     undo([...past, p]);
-    write(next);
+    write({ ...next, name: p.name });
     redo(future.slice(0, -1));
   }
   useEffect(() => {
-    function historyShortcut(e: KeyboardEvent) {
+    function editorShortcut(e: KeyboardEvent) {
       if (
         modal ||
+        expanded ||
         e.defaultPrevented ||
         e.isComposing ||
         e.altKey ||
-        !(e.ctrlKey || e.metaKey) ||
         (e.target instanceof HTMLElement &&
           (e.target.isContentEditable ||
             e.target.matches("input, textarea, select")))
       )
         return;
+      if (e.key === "Delete" && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+        if (!e.repeat && (selected || shoulder)) {
+          e.preventDefault();
+          deleteSelection();
+        }
+        return;
+      }
+      if (!e.ctrlKey && !e.metaKey) return;
       const key = e.key.toLowerCase();
       if (key !== "z" && !(key === "y" && !e.shiftKey)) return;
       e.preventDefault();
       if (e.shiftKey || key === "y") redoEdit();
       else undoEdit();
     }
-    window.addEventListener("keydown", historyShortcut);
-    return () => window.removeEventListener("keydown", historyShortcut);
+    window.addEventListener("keydown", editorShortcut);
+    return () => window.removeEventListener("keydown", editorShortcut);
   });
   function edit(patch: Partial<Project>) {
     undo([...past.slice(-49), p]);
@@ -751,20 +795,17 @@ function App() {
     change(s);
     if (innerWidth <= 760) sidebar(false);
   }
+  function installationTab(a: Part) {
+    if (a.requiresMeasurement) return "Sistema";
+    if (!compatibleControl(a.id, p.legacy)) return "Sistema";
+    return !a.l && !a.r && !a.mount ? siteTab(a.id) : "";
+  }
   function add(a: Part) {
-    if (a.requiresMeasurement) return workshop("Sistema");
-    if (a.id === "10102" && p.line !== "Evolution") {
-      showCollection();
-      if (p.stock["10102"]) {
-        navigateCollection("addParts");
-        setStockSearch("10102");
-      } else navigateCollection("addSets");
+    const tab = installationTab(a);
+    if (tab) {
+      if (installationEnabled) workshop(tab);
       return;
     }
-    if (!compatibleControl(a.id, p.legacy)) return workshop("Sistema");
-    if (!a.l && !a.r && !a.mount && siteTab(a.id))
-      return workshop(siteTab(a.id));
-
     if (a.mount) {
       pick(a);
       open("Conectar acessório");
@@ -821,16 +862,16 @@ function App() {
   function backup() {
     const link = document.createElement("a");
     link.href = URL.createObjectURL(
-      new Blob([JSON.stringify(data)], { type: "application/json" }),
+      new Blob([serialize(data)], { type: "application/json" }),
     );
     link.download = "carrera-biblioteca-e-pistas.json";
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
   const exportButton = (
-    <button className="example" onClick={backup}>
+    <button onClick={backup}>
       <Download />
-      {t("Exportar biblioteca e pistas (JSON)")}
+      {t("Exportar backup")}
     </button>
   );
   const quantity = (q: number, update: (v: number) => void) => (
@@ -884,6 +925,23 @@ function App() {
   );
   const selected = p.steps[sel],
     current = track.pieces[sel]?.p;
+  const wholeSection = free && assembly.whole && selected ? free.active : null;
+  function deleteSelection() {
+    if (assembly.draft || assembly.placing) return;
+    if (shoulder) {
+      const { index, id } = shoulder;
+      const attachments = p.steps[index].attachments?.filter((a) => a !== id);
+      updateStep(index, { attachments });
+      select(-1);
+      return;
+    }
+    if (!selected) return;
+    const removed = new Set(wholeSection?.ids ?? [sel]);
+    const rest = p.steps.filter((_, i) => !removed.has(i));
+    if (p.free)
+      commitFree({ ...p, steps: rest, free: remove(p.free, removed) }, -1);
+    else change(rest);
+  }
   const specials = track.pieces.filter(
     (v) => (v.p.exit || v.p.fixed) && (!free || free.active?.ids.includes(v.i)),
   );
@@ -897,16 +955,7 @@ function App() {
   const spans = pending
     ? track.pieces.filter((v) => replaceSpan(steps, v.i, pending) > 0)
     : [];
-  const categories = ["Todas", ...new Set(parts.map((a) => a.category))];
-  function demo() {
-    expand(false);
-    reset({
-      ...data,
-      active: data.projects.length,
-      projects: [...data.projects, digitalDemo()],
-    });
-    if (innerWidth <= 760) sidebar(false);
-  }
+  const categories = ["Todas", ...new Set(editorParts.map((a) => a.category))];
   const status = track.collisions.size
     ? t("Sobreposição")
     : free && free.sections.length > 1
@@ -924,6 +973,8 @@ function App() {
           track.pieces[sel].dir,
         )
       : null;
+  const direction =
+    t("Curvas para a") + " " + (left ? t("esquerda") : t("direita"));
   const focusIndex = free ? free.sections.indexOf(free.active) + 1 : 0;
   const running: Record<string, number> = {};
   const short = steps.map((step) => {
@@ -934,11 +985,10 @@ function App() {
     }
     return exceeds;
   });
-  const planning = modal === "Gerar pista" || modal === "Pista em 8";
-  function planner(title: string) {
-    if (expanded) backToTrack();
+  const planning = modal === "Gerar pista";
+  function planner() {
     assembly.cancel();
-    open(title);
+    open("Gerar pista");
   }
   return (
     <>
@@ -947,50 +997,71 @@ function App() {
           <img src={brandIcon} alt="" />
           TRACK<span>BUILDER</span>
         </div>
-        <button className="line" onClick={() => open("Projetos")}>
-          <span className="projectName">{p.name}</span>
-          <ChevronDown />
-          <small>Carrera {p.line}</small>
-        </button>
-        <div className="space" />{" "}
-        <div className="save">
-          <Save />
-          {saved ? t("Salvo localmente") : t("Erro ao salvar")}
-        </div>
+        {activeTrack && (
+          <TrackPicker
+            data={data}
+            select={(active) => reset({ ...data, active })}
+          />
+        )}
+        <div className="space" />
         <button
+          className="myTracks"
+          aria-label={t("Minhas pistas")}
+          title={t("Minhas pistas")}
+          aria-pressed={expanded === "tracks"}
+          onClick={showTracks}
+        >
+          <MapIcon />
+          <span>{t("Minhas pistas")}</span>
+          <b>{data.projects.length.toLocaleString(locale)}</b>
+        </button>
+        <button
+          aria-pressed={expanded === "collection"}
           className="collection"
           aria-label={t("Minha coleção")}
           onClick={() => showCollection()}
         >
-          <Boxes />
+          <Package />
           <span>{t("Minha coleção")}</span>
           <b>{sum}</b>
         </button>
         <button
-          className="primary"
-          disabled={!parts.some((a) => a.r)}
-          onClick={() => planner("Gerar pista")}
+          title={t("Configurações")}
+          aria-label={t("Configurações")}
+          onClick={() => open("Projetos")}
         >
-          <Dices />
-          {t("Gerar pista")}
-        </button>
-        <button title={t("Configurações")} onClick={() => open("Projetos")}>
-          <MoreHorizontal />
+          <Settings />
         </button>
       </header>
       <main>
-        {show && (
+        {expanded === "tracks" && (
+          <MyTracks
+            data={data}
+            limit={limit}
+            save={(d) => {
+              if (d.projects[d.active]?.steps !== activeTrack?.steps)
+                reset(d, true);
+              else set(d);
+            }}
+            open={reset}
+            back={backToTrack}
+            warn={say}
+          />
+        )}
+        {show && expanded !== "tracks" && (
           <aside className={expanded ? "catalog" : undefined}>
             {expanded ? (
               <div className="catalogBar">
                 <strong>
-                  <Boxes /> {t("Minha coleção")} · {sum}
+                  <Package /> {t("Minha coleção")} <b>{sum}</b>
                 </strong>
-                <span>
-                  {p.name} · {p.line}
-                </span>
-                <button className="primary" onClick={backToTrack}>
-                  {t("Voltar à pista")}
+
+                <button
+                  aria-label={t("Fechar")}
+                  title={t("Fechar")}
+                  onClick={backToTrack}
+                >
+                  <X />
                 </button>
               </div>
             ) : (
@@ -1017,10 +1088,18 @@ function App() {
                     ).map(([id, label]) => (
                       <button
                         key={id}
-                        aria-pressed={collectionView === id}
+                        aria-pressed={
+                          collectionView === id ||
+                          collectionView ===
+                            {
+                              tracks: "addParts",
+                              sets: "addSets",
+                              cars: "addCars",
+                            }[id]
+                        }
                         onClick={() => navigateCollection(id)}
                       >
-                        {t(label)}
+                        {t(label)} <b>{totals[id].toLocaleString(locale)}</b>
                       </button>
                     ))}
                   </nav>
@@ -1033,6 +1112,13 @@ function App() {
                       + {t("Peças")}
                     </button>
                     <button
+                      className="addCars"
+                      aria-pressed={collectionView === "addCars"}
+                      onClick={() => navigateCollection("addCars")}
+                    >
+                      + {t("Carros")}
+                    </button>
+                    <button
                       className="addSets"
                       aria-pressed={collectionView === "addSets"}
                       onClick={() => navigateCollection("addSets")}
@@ -1043,34 +1129,29 @@ function App() {
                 </div>
                 <div
                   className="collectionBody"
-                  key={data.active + collectionView}
+                  key={catalogLine + collectionView}
                 >
+                  <CollectionSearch
+                    query={stockSearch}
+                    change={setStockSearch}
+                    line={
+                      collectionView.startsWith("add") ? catalogLine : undefined
+                    }
+                    selectLine={chooseLine}
+                  />
                   {collectionView === "sets" || collectionView === "addSets" ? (
                     <div className="packPane">
                       <BoxPanel
+                        search={stockSearch}
                         collectionOnly={collectionView === "sets"}
-                        p={p}
-                        edit={edit}
+                        p={shelf}
+                        edit={changeCollection}
                         quantity={quantity}
                       />
                     </div>
                   ) : collectionView === "cars" ||
                     collectionView === "addCars" ? (
                     <div className="garage">
-                      <div className="carActions">
-                        <button
-                          className="example"
-                          onClick={() =>
-                            navigateCollection(
-                              collectionView === "cars" ? "addCars" : "cars",
-                            )
-                          }
-                        >
-                          {collectionView === "cars"
-                            ? "+ " + t("Carros")
-                            : t("Meus carros")}
-                        </button>
-                      </div>
                       {collectionView === "addCars" ? (
                         <>
                           <details>
@@ -1088,6 +1169,7 @@ function App() {
                                 const q = Number(fields.get("count"));
                                 const existing = cars.find(
                                   (c) =>
+                                    c.line === catalogLine &&
                                     c.code === code &&
                                     c.name.toLowerCase() === name.toLowerCase(),
                                 );
@@ -1095,7 +1177,7 @@ function App() {
                                   return say(
                                     t("Máximo de 9999 unidades por modelo."),
                                   );
-                                edit({
+                                changeCollection({
                                   cars: existing
                                     ? cars.map((c) =>
                                         c === existing
@@ -1136,23 +1218,24 @@ function App() {
                               </button>
                             </form>
                           </details>
-                          <CarCatalog p={p} edit={edit} quantity={quantity} />
+                          <CarCatalog
+                            search={stockSearch}
+                            p={shelf}
+                            edit={changeCollection}
+                            quantity={quantity}
+                          />
                         </>
                       ) : (
                         <>
-                          {!carCount && !cars.length && (
-                            <p>
-                              {t(
-                                "Adicione carros pelo catálogo ou pelo cadastro manual.",
-                              )}
-                            </p>
+                          {!matchingCars.length && !matchingIncluded.length && (
+                            <EmptyCollection filtered={!!stockSearch.trim()} />
                           )}
                           <div className="stockRows">
-                            {included.size > 0 && (
+                            {matchingIncluded.length > 0 && (
                               <h4>{t("Carros das caixas")}</h4>
                             )}
-                            {Array.from(included, ([code, q]) => {
-                              const model = modelFor(p.line, code);
+                            {matchingIncluded.map(([code, q]) => {
+                              const model = modelFor("", code);
                               return (
                                 <div className="stockItem" key={code}>
                                   {model ? <CarPhoto model={model} /> : <Car />}
@@ -1164,11 +1247,16 @@ function App() {
                                 </div>
                               );
                             })}
-                            {!!cars.length && <h4>{t("Carros avulsos")}</h4>}
-                            {cars.map((car, i) => {
-                              const model = modelFor(p.line, car.code);
+                            {!!matchingCars.length && (
+                              <h4>{t("Carros avulsos")}</h4>
+                            )}
+                            {matchingCars.map((car) => {
+                              const model = modelFor(car.line ?? "", car.code);
                               return (
-                                <div className="stockItem" key={i}>
+                                <div
+                                  className="stockItem"
+                                  key={cars.indexOf(car)}
+                                >
                                   {model ? (
                                     <CarPhoto key={model.code} model={model} />
                                   ) : (
@@ -1178,11 +1266,12 @@ function App() {
                                   )}
                                   <span>
                                     {car.name}
+                                    <small>{car.line}</small>
                                     {car.code && <small>#{car.code}</small>}
                                   </span>
                                   <div className="carControls">
                                     {quantity(car.q, (q) =>
-                                      edit({
+                                      changeCollection({
                                         cars: cars.map((c) =>
                                           c === car ? { ...c, q } : c,
                                         ),
@@ -1191,7 +1280,7 @@ function App() {
                                     <button
                                       aria-label={t("Excluir") + " " + car.name}
                                       onClick={() =>
-                                        edit({
+                                        changeCollection({
                                           cars: cars.filter((c) => c !== car),
                                         })
                                       }
@@ -1219,33 +1308,20 @@ function App() {
                           </p>
                         </>
                       )}
-                      <label className="search">
-                        <Search />
-                        <input
-                          placeholder={t("Buscar peça ou código")}
-                          value={stockSearch}
-                          onChange={(e) => setStockSearch(e.target.value)}
-                        />
-                      </label>
-                      {!loose &&
-                        !Object.values(stock).some(Boolean) &&
-                        !p.extras.length && (
-                          <p>
-                            {t(
-                              "Adicione peças avulsas ou caixas para começar.",
-                            )}
-                          </p>
-                        )}
+                      {!visibleStock.length && !matchingExtras.length && (
+                        <EmptyCollection filtered={!!stockSearch.trim()} />
+                      )}
                       <div className="stockRows">
                         {visibleStock.map((a, index, list) => (
-                          <div className="stockEntry" key={a.id}>
+                          <div className="stockEntry" key={a.key}>
                             {(!index ||
                               list[index - 1].category !== a.category) && (
                               <h4>{t(a.category)}</h4>
                             )}
                             <div className="row stockItem">
+                              {showUsageTags && <UsageTag part={a} />}
                               <div className="partImage" aria-hidden="true">
-                                {partImage(a)}
+                                <PartImage part={a} w={w} gap={gap} />
                               </div>
                               <span>
                                 {a.name}
@@ -1260,8 +1336,8 @@ function App() {
                                     </a>
                                   ) : (
                                     "#" + a.id
-                                  )}{" "}
-                                  ·{" "}
+                                  )}
+                                  {a.l || a.r || a.mount ? " · " : null}
                                   {a.l
                                     ? a.turn
                                       ? t("Reta + curva 1/60°")
@@ -1271,63 +1347,34 @@ function App() {
                                       : a.mount
                                         ? t("Conectar a #") + a.mount
                                         : ""}
-                                  <UsageTag part={a} />
                                   {loose &&
-                                    (stock[a.id] || 0) >
-                                      (p.stock[a.id] || 0) && (
+                                    (allStock[a.key] || 0) >
+                                      (collection.stock[a.key] || 0) && (
                                       <small>
-                                        {stock[a.id] - (p.stock[a.id] || 0)}{" "}
-                                        {t("das caixas ·")} {stock[a.id]}{" "}
+                                        {allStock[a.key] -
+                                          (collection.stock[a.key] || 0)}{" "}
+                                        {t("das caixas ·")} {allStock[a.key]}{" "}
                                         {t("no total")}
                                       </small>
                                     )}
                                 </small>
                               </span>
                               {loose ? (
-                                quantity(p.stock[a.id] || 0, (q) =>
-                                  edit({ stock: { ...p.stock, [a.id]: q } }),
+                                quantity(collection.stock[a.key] || 0, (q) =>
+                                  changeCollection({
+                                    stock: {
+                                      ...collection.stock,
+                                      [a.key]: q,
+                                    },
+                                  }),
                                 )
                               ) : (
-                                <b>× {stock[a.id]}</b>
+                                <b>× {allStock[a.key]}</b>
                               )}
                             </div>
                           </div>
                         ))}
-                        {p.line !== "Evolution" &&
-                          p.stock["10102"] > 0 &&
-                          visibleStock.some((a) => a.id === "10102") && (
-                            <details className="duoConfirm">
-                              <summary>
-                                {t("Identificar o conjunto #10102")}
-                              </summary>
-                              <p>
-                                {t(
-                                  "Converta uma unidade avulsa apenas se for o kit Digital Duo, não a conexão analógica antiga. Confira o conteúdo físico.",
-                                )}
-                              </p>
-                              <p>
-                                2 × #10111 · #10112 · #10113 · #30360 ·{" "}
-                                {t("Compensador de borda")}
-                              </p>
-                              <p>
-                                {t(
-                                  "Registre as ponteiras separadamente. A caixa ficará em Conjuntos.",
-                                )}
-                              </p>
-                              <button
-                                onClick={() => {
-                                  const patch = unpackDigitalDuo(p);
-                                  if (patch) {
-                                    edit(patch);
-                                    say(t("Conjunto Digital Duo adicionado."));
-                                  }
-                                }}
-                              >
-                                {t("Confirmar e converter uma unidade")}
-                              </button>
-                            </details>
-                          )}
-                        {(loose || p.extras.length > 0) && (
+                        {(loose || matchingExtras.length > 0) && (
                           <h3>{t("Outras peças e acessórios")}</h3>
                         )}
                         {loose && (
@@ -1337,20 +1384,25 @@ function App() {
                             )}
                           </p>
                         )}
-                        {p.extras.map((a, i) => (
-                          <div className="row" key={i}>
+                        {matchingExtras.map((a) => (
+                          <div
+                            className="row"
+                            key={collection.extras.indexOf(a)}
+                          >
                             {a.name} #{a.id}
                             {quantity(a.q, (q) =>
-                              edit({
-                                extras: p.extras.map((x, j) =>
-                                  i === j ? { ...x, q } : x,
+                              changeCollection({
+                                extras: collection.extras.map((x) =>
+                                  x === a ? { ...x, q } : x,
                                 ),
                               }),
                             )}
                             <button
                               onClick={() =>
-                                edit({
-                                  extras: p.extras.filter((_, j) => i !== j),
+                                changeCollection({
+                                  extras: collection.extras.filter(
+                                    (x) => x !== a,
+                                  ),
                                 })
                               }
                             >
@@ -1366,8 +1418,11 @@ function App() {
                                 name = String(f.get("name")).trim(),
                                 id = String(f.get("code")).trim();
                               if (name && id) {
-                                edit({
-                                  extras: [...p.extras, { name, id, q: 1 }],
+                                changeCollection({
+                                  extras: [
+                                    ...collection.extras,
+                                    { name, id, q: 1 },
+                                  ],
                                 });
                                 e.currentTarget.reset();
                               }
@@ -1394,14 +1449,6 @@ function App() {
                     </>
                   )}{" "}
                 </div>
-                <div className="stockTools">
-                  <button onClick={() => open("Projetos")}>
-                    Carrera {p.line} {t("· Trocar ou cadastrar linha")}{" "}
-                    <ChevronDown />
-                  </button>
-
-                  {exportButton}
-                </div>
               </div>
             ) : (
               <div className="partPane">
@@ -1413,22 +1460,6 @@ function App() {
                     onChange={(e) => filter(e.target.value)}
                   />
                 </label>
-                <select
-                  className="useFilter"
-                  aria-label={t("Tipo de uso")}
-                  value={useFilter}
-                  onChange={(e) => {
-                    chooseUse(e.target.value);
-                    category("Todas");
-                  }}
-                >
-                  <option value="">{t("Todos os tipos de uso")}</option>
-                  {useGroups.map((g) => (
-                    <option key={g} value={g} title={t(g)}>
-                      {usageLabel(g)}
-                    </option>
-                  ))}
-                </select>
                 <div className="tabs">
                   {categories.map((c) => (
                     <button
@@ -1440,30 +1471,14 @@ function App() {
                     </button>
                   ))}
                 </div>
-                <label className="switch">
-                  <input
-                    type="checkbox"
-                    checked={limit}
-                    onChange={() => restrict(!limit)}
-                  />
-                  {t("Só minha coleção")}
-                </label>
-                <label className="switch">
-                  <input
-                    type="checkbox"
-                    checked={onlyRemaining}
-                    onChange={(event) => setOnlyRemaining(event.target.checked)}
-                  />
-                  {t("Só peças que sobraram")}
-                </label>
                 <div className="cards" key={cat + search + onlyRemaining}>
                   {visible.map((a) => {
-                    const available = a.hairpin
-                      ? hairpinAvailable(remaining)
-                      : remaining(a.id);
-                    const incomplete = a.hairpin
-                      ? (limit || onlyRemaining) && !available
-                      : onlyRemaining && available < unitsPerStep(a.id, p.line);
+                    const available = remainingUnits(a);
+                    const incomplete =
+                      a.hairpin || a.id === "20603"
+                        ? (limit || onlyRemaining) && !available
+                        : onlyRemaining &&
+                          available < unitsPerStep(a.id, p.line);
                     const chicane = a.fixed === "narrow";
                     return (
                       <button
@@ -1495,9 +1510,7 @@ function App() {
                               ? t(
                                   "Faltam componentes para completar o Hairpin R1",
                                 )
-                              : t(
-                                  "Inserir as 17 peças do Hairpin R1 · distâncias estimadas",
-                                )
+                              : t("Inserir Hairpin R1 · distâncias estimadas")
                             : incomplete && !chicane
                               ? t(
                                   "Estoque insuficiente. Desative “Só minha coleção”.",
@@ -1510,65 +1523,56 @@ function App() {
                                   ? t("Encaixar na sequência")
                                   : a.mount
                                     ? t("Conectar a #") + a.mount
-                                    : siteTab(a.id)
+                                    : installationTab(a)
                                       ? t("Instalação")
                                       : t(usageGroup(a))
                         }
                       >
-                        {partImage(a)}
+                        <PartImage part={a} w={w} gap={gap} />
                         <b>
                           {a.hairpin
                             ? "Hairpin R1"
                             : chicane && !incomplete
                               ? t("Chicane completa")
-                              : a.name}
+                              : a.id === "20603"
+                                ? "Bottleneck Shoulder"
+                                : a.name}
                         </b>
                         <small>
-                          #{a.id} {(a.banked || a.bridge) && "≈ "}
+                          <span className="partCode">
+                            #{a.id}
+                            {showUsageTags && <UsageTag part={a} />}
+                          </span>{" "}
+                          {(a.banked || a.bridge || a.id === "20603") && (
+                            <Estimate />
+                          )}
                           {a.units && a.units > 1 ? "× " + a.units : ""}
-                          {a.id === "20603" && " · 2 + 2 + 2 ≈"}
+                          {a.id === "20603" && <span>{t("· 6 peças")}</span>}
                           {a.id === "30358" && "+ #30359"}
-                          {a.hairpin
-                            ? t("· 17 peças")
-                            : chicane
-                              ? incomplete
-                                ? t("· falta 1 metade")
-                                : t("· usa 2 metades")
-                              : a.mount
-                                ? "· #" + a.mount
-                                : ""}
-                          <UsageTag part={a} />
+                          {a.hairpin && t("· 17 peças")}
+                          {chicane
+                            ? incomplete
+                              ? t("· falta 1 metade")
+                              : t("· usa 2 metades")
+                            : a.mount
+                              ? "· #" + a.mount
+                              : ""}
                         </small>
-                        {a.hairpin ? (
-                          <span className="remainingQty">
-                            {available}{" "}
-                            {available === 1 ? t("conjunto") : t("conjuntos")}
-                          </span>
-                        ) : onlyRemaining ? (
+                        {onlyRemaining ? (
                           <span className="remainingQty">
                             {balanceLabel(available, chicane)}
                           </span>
                         ) : (
-                          <span>{stock[a.id] || 0}</span>
+                          <span>
+                            {a.hairpin || a.id === "20603"
+                              ? availableUnits(a, stock)
+                              : stock[a.id] || 0}
+                          </span>
                         )}
                       </button>
                     );
                   })}
-                  {visibleExtras.map((a, i) => (
-                    <button
-                      className="card"
-                      key={"extra-" + i}
-                      onClick={() => showCollection()}
-                    >
-                      <Box style={{ height: 65 }} />
-                      <b>{a.name}</b>
-                      <small>
-                        #{a.id} {t("· Estoque")}
-                      </small>
-                      <span className="remainingQty">{balanceLabel(a.q)}</span>
-                    </button>
-                  ))}
-                  {!visible.length && !visibleExtras.length && (
+                  {!visible.length && (
                     <p>
                       {onlyRemaining && !usage.unused && usage.total
                         ? t("Todas as peças da coleção estão em uso.")
@@ -1578,26 +1582,26 @@ function App() {
                     </p>
                   )}
                 </div>
-                <div className="templates">
-                  {parts.some((a) => a.r) && (
-                    <button
-                      className="example"
-                      onClick={() => planner("Pista em 8")}
-                    >
-                      <Route /> {t("Pista em 8")}
-                    </button>
-                  )}
-                  {p.line === "Digital 132" && (
-                    <button className="example" onClick={demo}>
-                      <Route />
-                      {t("Abrir exemplo digital")}
-                    </button>
-                  )}
+                <div className="libraryFilters">
+                  <label className="switch">
+                    <input
+                      type="checkbox"
+                      checked={limit}
+                      onChange={() => restrict(!limit)}
+                    />
+                    {t("Só minha coleção")}
+                  </label>
+                  <label className="switch">
+                    <input
+                      type="checkbox"
+                      checked={onlyRemaining}
+                      onChange={(event) =>
+                        setOnlyRemaining(event.target.checked)
+                      }
+                    />
+                    {t("Só peças que sobraram")}
+                  </label>
                 </div>
-                <button className="direction" onClick={() => turn(!left)}>
-                  <ArrowLeftRight /> {t("Curvas para a")}{" "}
-                  {left ? t("esquerda") : t("direita")}
-                </button>
               </div>
             )}
           </aside>
@@ -1623,6 +1627,15 @@ function App() {
                 <ChevronDown />
               </button>
 
+              <button
+                className="direction"
+                title={direction}
+                aria-label={direction}
+                onClick={() => turn(!left)}
+              >
+                {left ? <CornerUpLeft /> : <CornerUpRight />}
+                <span>{direction}</span>
+              </button>
               <button
                 title={t("Desfazer")}
                 disabled={!past.length}
@@ -1658,17 +1671,32 @@ function App() {
               >
                 <Grid2x2 />
               </button>
+              {installationEnabled && (
+                <button
+                  title={t("Instalação")}
+                  aria-label={t("Instalação")}
+                  onClick={() => workshop()}
+                >
+                  <Wrench />
+                </button>
+              )}
               <button
-                title={t("Instalação")}
-                aria-label={t("Instalação")}
-                onClick={() => workshop()}
+                title={t("Limpar pista")}
+                onClick={() => clearDialog.current?.showModal()}
               >
-                <Wrench />
-              </button>
-              <button title={t("Limpar pista")} onClick={() => change([])}>
                 <Trash2 />
               </button>
             </div>
+            <button
+              className="primary generateTrack"
+              title={t("Gerar pista")}
+              aria-label={t("Gerar pista")}
+              disabled={!activeTrack || !parts.some((a) => a.r)}
+              onClick={planner}
+            >
+              <Dices />
+              <span>{t("Gerar pista")}</span>
+            </button>
           </div>
           <div className="board">
             <svg
@@ -1984,14 +2012,8 @@ function App() {
                 #{shoulder.id}
                 <button
                   title={t("Excluir peça")}
-                  onClick={() => {
-                    const { index, id } = shoulder;
-                    const attachments = p.steps[index].attachments?.filter(
-                      (a) => a !== id,
-                    );
-                    updateStep(index, { attachments });
-                    select(-1);
-                  }}
+                  aria-keyshortcuts="Delete"
+                  onClick={deleteSelection}
                 >
                   <Trash2 /> {t("Remover")}
                 </button>
@@ -2196,16 +2218,9 @@ function App() {
                   </button>
                 ) : null}
                 <button
-                  title={t("Excluir peça")}
-                  onClick={() => {
-                    const rest = p.steps.filter((_, i) => i !== sel);
-                    if (p.free)
-                      commitFree(
-                        { ...p, steps: rest, free: remove(p.free, sel) },
-                        -1,
-                      );
-                    else change(rest);
-                  }}
+                  title={wholeSection ? t("Excluir trecho") : t("Excluir peça")}
+                  aria-keyshortcuts="Delete"
+                  onClick={deleteSelection}
                 >
                   <Trash2 />
                 </button>
@@ -2221,6 +2236,10 @@ function App() {
               </button>
             )}
             <div className="zoom">
+              <div className="save" role="status">
+                <Save />
+                {saved ? t("Salvo localmente") : t("Erro ao salvar")}
+              </div>
               <button
                 title={t("Reduzir")}
                 onClick={() => scale(Math.max(0.3, zoom - 0.15))}
@@ -2239,47 +2258,32 @@ function App() {
                 <Maximize />
               </button>
             </div>
-            {free && free.sections.length > 0 ? (
-              <button className="sections" onClick={() => open("Trechos")}>
-                {t("Trecho")} {focusIndex} {t("de")} {free.sections.length}{" "}
-                <ChevronDown />
-              </button>
-            ) : (
-              <div className="snap">
-                <Magnet /> {t("Encaixe automático")}
-              </div>
-            )}
+            <div className="boardStatus">
+              {free && free.sections.length > 0 ? (
+                <button className="sections" onClick={() => open("Trechos")}>
+                  {t("Trecho")} {focusIndex} {t("de")} {free.sections.length}{" "}
+                  <ChevronDown />
+                </button>
+              ) : (
+                <div className="snap">
+                  <Magnet /> {t("Encaixe automático")}
+                </div>
+              )}
+            </div>
           </div>
           <footer>
             {[
-              [
-                track.lanes[0] ? t("Trilho 1 → 2") : t("Trilho 1"),
-                (track.estimated[0] ? "≈ " : "") + m(track.one),
-              ],
-              [
-                !track.lanes[1] ? t("Trilho 2 → 1") : t("Trilho 2"),
-                (track.estimated[1] ? "≈ " : "") + m(track.two),
-              ],
+              ...laneRows(track),
               [
                 t("Diferença"),
                 (track.estimated.some(Boolean) ? "≈ " : "") +
                   m(Math.abs(track.one - track.two)),
               ],
-              [
-                t("Dimensões"),
-                (track.pieces.some(
-                  (v) => v.p.hairpin || v.p.banked || v.p.bridge,
-                )
-                  ? "≈ "
-                  : "") +
-                  m(fullBounds.width) +
-                  " × " +
-                  m(fullBounds.height),
-              ],
+              [t("Dimensões"), dimensions(track, fullBounds)],
             ].map(([a, b]) => (
               <div key={a}>
                 <small>{a}</small>
-                <b>{b}</b>
+                <b>{measurement(b)}</b>
               </div>
             ))}
             <button
@@ -2327,6 +2331,12 @@ function App() {
           </footer>
         </section>
       </main>
+      <TrackConfirmation
+        dialog={clearDialog}
+        action="clear"
+        name={p.name}
+        onConfirm={() => change([])}
+      />
       {modal && (
         <div
           className={
@@ -2339,10 +2349,15 @@ function App() {
           }
           onClick={close}
         >
-          <article key={modal} onClick={(e) => e.stopPropagation()}>
+          <article
+            className={modal === "Projetos" ? "settingsDialog" : undefined}
+            key={modal}
+            onClick={(e) => e.stopPropagation()}
+          >
             <h2>
-              {t(modal)}
-              <button onClick={close}>
+              {modal === "Projetos" && <Settings />}
+              {t(modal === "Projetos" ? "Configurações" : modal)}
+              <button aria-label={t("Fechar")} onClick={close}>
                 <X />
               </button>
             </h2>
@@ -2610,8 +2625,7 @@ function App() {
                     )}
                   </p>
                 )}
-                {(pending.id === "ajuste-30021" ||
-                  pending.id === "borda-10109") && (
+                {pending.id === "30359" && (
                   <p>
                     {t(
                       "O compensador é contabilizado na Adapter Unit. O contorno lateral é esquemático.",
@@ -2747,16 +2761,23 @@ function App() {
                 {[track.one, track.two].map((d, i) => (
                   <p key={i}>
                     {t("Trilho")} {i + 1} → {track.lanes[i] + 1} ·{" "}
-                    {track.estimated[i] ? "≈ " : ""}
+                    {track.estimated[i] && (
+                      <>
+                        <Estimate />{" "}
+                      </>
+                    )}
                     {m(d)}
                     {(free?.active?.closed ?? track.closed) &&
                       track.lanes[i] !== i &&
-                      (track.lanes[1 - i] === i
-                        ? " " +
-                          t("· retorno em duas voltas ≈") +
-                          " " +
-                          m(track.one + track.two)
-                        : " " + t("· sem retorno com estas escolhas"))}
+                      (track.lanes[1 - i] === i ? (
+                        <>
+                          {" "}
+                          {t("· retorno em duas voltas")} <Estimate />{" "}
+                          {m(track.one + track.two)}
+                        </>
+                      ) : (
+                        " " + t("· sem retorno com estas escolhas")
+                      ))}
                   </p>
                 ))}
                 <p>
@@ -2822,8 +2843,9 @@ function App() {
                         </small>
                       </span>
                       <b>
-                        {section.estimated[0] ? "≈" : ""}
-                        {m(section.one)} / {section.estimated[1] ? "≈" : ""}
+                        {section.estimated[0] && <Estimate />}
+                        {m(section.one)} /{" "}
+                        {section.estimated[1] && <Estimate />}
                         {m(section.two)}
                       </b>
                     </button>
@@ -2832,13 +2854,9 @@ function App() {
               )}
             {modal === "Projetos" && (
               <>
-                <button onClick={() => workshop()}>
-                  <Wrench />
-                  {t("Instalação")}
-                </button>
                 <section className="settings">
-                  <strong>{t("Configurações")}</strong>
                   <label>
+                    <Languages />
                     {t("Idioma")}
                     <select
                       aria-label={t("Idioma")}
@@ -2863,133 +2881,89 @@ function App() {
                       </option>
                     </select>
                   </label>
-                </section>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const name = String(
-                      new FormData(e.currentTarget).get("name"),
-                    ).trim();
-                    if (name) {
-                      edit({ name });
-                      close();
-                    }
-                  }}
-                >
-                  <input
-                    name="name"
-                    required
-                    maxLength={80}
-                    defaultValue={p.name}
-                  />
-                  <button>{t("Renomear")}</button>
-                </form>
-                {data.projects.map((q, i) => (
-                  <button
-                    key={i}
-                    className="row"
-                    onClick={() => reset({ ...data, active: i })}
-                  >
-                    {q.name} · {q.line}
-                    {i === data.active && pendingModules.length > 0 && (
-                      <small>
-                        {t("Falta encaixar")}{" "}
-                        {pendingModules.map((id) => "#" + id).join(", ")}
-                      </small>
-                    )}
-                    {i === data.active && <CheckCircle2 />}
-                  </button>
-                ))}
-                <h3>{t("Nova coleção e pista")}</h3>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const f = new FormData(e.currentTarget),
-                      line = String(f.get("line")).trim();
-                    if (lines.includes(line))
-                      reset({
-                        ...data,
-                        active: data.projects.length,
-                        projects: [
-                          ...data.projects,
-                          empty(
-                            line,
-                            t("Circuito") +
-                              " " +
-                              String(data.projects.length + 1).padStart(2, "0"),
-                          ),
-                        ],
-                      });
-                  }}
-                >
-                  <select
-                    name="line"
-                    aria-label={t("Linha Carrera")}
-                    defaultValue={lines.includes(p.line) ? p.line : lines[0]}
-                  >
-                    {lines.map((l) => (
-                      <option key={l}>{l}</option>
-                    ))}
-                  </select>
-                  <button className="primary">{t("Criar")}</button>
-                </form>
-                <button
-                  onClick={() =>
-                    reset({
-                      ...data,
-                      active: data.projects.length,
-                      projects: [
-                        ...data.projects,
-                        {
-                          ...p,
-                          name: t("Novo circuito"),
-                          scene: undefined,
-                          bindings: undefined,
-                          steps: [],
-                          free: p.free ? [] : undefined,
-                          angle: 0,
-                        },
-                      ],
-                    })
-                  }
-                >
-                  <Plus />
-                  {t("Nova pista com cópia do estoque")}
-                </button>
-                <p>
-                  {t(
-                    "Os dados ficam neste navegador. Um único arquivo reúne todas as pistas, peças avulsas, carros, caixas e sets de cada projeto. Importar substitui todas as coleções e pistas.",
-                  )}
-                </p>
-                {exportButton}
-                <label className="upload">
-                  <ArrowUpFromLine />
-                  {t("Importar backup")}
-                  <input
-                    hidden
-                    type="file"
-                    accept=".json"
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0];
-                      if (f)
+                  <label className="switch">
+                    <Tags />
+                    {t("Mostrar tipo de uso nas peças")}
+                    <input
+                      type="checkbox"
+                      checked={showUsageTags}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setShowUsageTags(checked);
                         try {
-                          const d = schema.parse(JSON.parse(await f.text()));
-                          if (
-                            confirm(
-                              t(
-                                "Substituir todas as coleções e pistas pelo backup?",
-                              ),
-                            )
-                          )
-                            reset(upgradeSaved(d));
+                          localStorage.setItem(usageTagsKey, String(checked));
                         } catch {
-                          say(
-                            t("Backup inválido. Nenhum projeto foi alterado."),
-                          );
+                          say(t("Preferência não salva neste navegador."));
                         }
-                    }}
-                  />
-                </label>
+                      }}
+                    />
+                  </label>
+                  {installationEnabled && (
+                    <button onClick={() => workshop()}>
+                      <Wrench />
+                      {t("Instalação")}
+                      <ChevronRight />
+                    </button>
+                  )}
+                </section>
+                <ConfirmationDialog
+                  dialog={importDialog}
+                  icon={<ArrowUpFromLine />}
+                  title={t("Importar backup") + "?"}
+                  confirmLabel={t("Importar")}
+                  onClose={() => {
+                    pendingBackup.current = null;
+                  }}
+                  onConfirm={() => {
+                    if (!pendingBackup.current) return;
+                    unreadable = false;
+                    reset(pendingBackup.current);
+                    pendingBackup.current = null;
+                  }}
+                >
+                  {t(
+                    "O backup substituirá a coleção e todas as pistas deste navegador. Essa ação não pode ser desfeita.",
+                  )}
+                </ConfirmationDialog>
+                <section className="settingsBackup">
+                  <p>
+                    {t(
+                      "A coleção compartilhada e as pistas ficam neste navegador. Exporte um backup antes de limpar os dados.",
+                    )}
+                  </p>
+                  <div>
+                    {exportButton}
+                    <label className="upload">
+                      <ArrowUpFromLine />
+                      {t("Importar backup")}
+                      <input
+                        hidden
+                        type="file"
+                        accept=".json"
+                        onChange={async (e) => {
+                          const input = e.currentTarget;
+                          const f = input.files?.[0];
+                          input.value = "";
+                          if (f)
+                            try {
+                              const d = loadWorkspace(
+                                JSON.parse(await f.text()),
+                              );
+                              if (!input.isConnected) return;
+                              pendingBackup.current = d;
+                              importDialog.current?.showModal();
+                            } catch {
+                              say(
+                                t(
+                                  "Backup inválido. Nenhum projeto foi alterado.",
+                                ),
+                              );
+                            }
+                        }}
+                      />
+                    </label>
+                  </div>
+                </section>
               </>
             )}
             {modal === "Peças utilizadas" && (
@@ -3066,20 +3040,34 @@ function App() {
             )}
             {planning && (
               <Planner
+                defaultName={nextTrackName(data.projects)}
                 project={p}
                 limited={limit}
-                bridge={modal === "Pista em 8"}
-                apply={({ steps, angle }, limited) => {
-                  edit({
+                apply={({ steps, angle }, limited, destination) => {
+                  const layout = {
                     steps: steps as Project["steps"],
                     angle,
                     free: p.free
                       ? fromSequence(p.line, steps, angle, p.profile)
                       : undefined,
-                  });
+                  };
+                  if (destination !== "replace") {
+                    const project = {
+                      ...activeTrack,
+                      ...layout,
+                      name: destination.name,
+                    };
+                    reset({
+                      ...data,
+                      active: data.projects.length,
+                      projects: [...data.projects, project],
+                    });
+                  } else {
+                    edit(layout);
+                    close();
+                    fit();
+                  }
                   restrict(limited);
-                  close();
-                  fit();
                   if (innerWidth <= 760) sidebar(false);
                 }}
               />

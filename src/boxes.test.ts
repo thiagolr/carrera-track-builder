@@ -23,7 +23,7 @@ it.each(["Digital 132", "Digital 124"])(
       20611: 1,
       "terminal-20602": 1,
       "interna-20613": 1,
-      "trava-10109": 1,
+      "85245": 1,
     };
     const project = {
       ...empty(line, "Teste"),
@@ -42,7 +42,7 @@ it.each(["Digital 132", "Digital 124"])(
       "terminal-20602": 5,
       30353: 2,
       30360: 2,
-      "trava-10109": 17,
+      "85245": 17,
       20598: 12,
       20613: 6,
       "reta-20613": 4,
@@ -120,8 +120,8 @@ it.each(["Digital 132", "Digital 124"])("restores Duo for %s", (line) => {
     30360: 3,
     20598: 4,
     "bateria-10109": 4,
-    "borda-10109": 2,
-    "trava-10109": 16,
+    "30359": 2,
+    "85245": 16,
   });
 });
 it("combines packs, loose parts and custom sets without changing the project", () => {
@@ -200,7 +200,7 @@ it("counts components in all eight reviewed sets", () => {
     20591: 6,
     20562: 6,
     20598: 8,
-    "ajuste-30021": 1,
+    "30359": 1,
   });
   expect(get("30052")).toEqual(get("90986"));
   expect(get("30052")).toMatchObject({
@@ -221,7 +221,8 @@ it("counts components in all eight reviewed sets", () => {
     ],
   ).toBe(3);
 });
-it("uses direct image links for every pack", () => {
-  for (const box of boxes)
+it("uses direct image links for every package", () => {
+  for (const box of boxes) {
     expect(box.photo).toMatch(/^https:\/\/.+\.(?:jpe?g|webp)(?:\?.*)?$/i);
+  }
 });

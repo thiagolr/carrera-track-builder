@@ -16,11 +16,14 @@ try {
     const loc = (s) => page.locator(s);
     const state = () =>
       page.evaluate(
-        () => JSON.parse(localStorage.getItem("trackbuilder.v1")).projects[0],
+        () => JSON.parse(localStorage.getItem("trackbuilder.v2")).projects[0],
       );
     const click = async (s) => loc(s).click();
     const shot = (stage) =>
       page.screenshot({ path: ".verification/free" + width + stage + ".png" });
+    await click(".bar .direction");
+    assert.equal(await loc(".direction").getAttribute("title"), "Curvas para a esquerda");
+    await click(".bar .direction");
     await click(".mode");
     await loc(".freeTools").waitFor();
     await shot("start");
@@ -68,6 +71,14 @@ try {
     await drag(gx, gy, gx + 35, gy - 55);
     assert.match(await loc(".sections").innerText(), /de 2/);
     await shot("group");
+    const split = await state();
+    await page.keyboard.press("Delete");
+    const remaining = await state();
+    assert.deepEqual(remaining.steps, split.steps.filter((_, i) => i < 2 || i > 7));
+    assert.equal(remaining.free[1].next, null);
+    assert.equal(remaining.free[2].next, 3);
+    await page.keyboard.press("Control+z");
+    assert.deepEqual(await state(), split);
     await drag(gx + 35, gy - 55, gx, gy);
     assert.equal(await loc(".badge").innerText(), "Circuito fechado");
     await page.reload();
@@ -75,6 +86,17 @@ try {
     await click(".mode");
     assert.equal(await loc(".badge").innerText(), "Circuito fechado");
     await click('[title="Limpar pista"]');
+    const clear = page.getByRole("dialog", { name: "Limpar pista?" });
+    const original = await state();
+    await clear.screenshot({ path: ".verification/clear" + width + ".png" });
+    await page.keyboard.press("Escape");
+    await clear.waitFor({ state: "hidden" });
+    assert.deepEqual(await state(), original);
+    await page.getByTitle("Limpar pista").click();
+    await clear.getByText("Cancelar").click();
+    assert.deepEqual(await state(), original);
+    await page.getByTitle("Limpar pista").click();
+    await page.getByRole("dialog").getByText("Limpar", { exact: true }).click();
     await click(".mode");
     if (width < 760) await click('[title="Biblioteca"]');
     await loc(".card").first().click();
@@ -99,7 +121,7 @@ try {
     await click(".mode");
     await page.locator("article .row").first().click();
     const after = await page.evaluate(() =>
-      JSON.parse(localStorage.getItem("trackbuilder.v1")),
+      JSON.parse(localStorage.getItem("trackbuilder.v2")),
     );
     assert.equal(after.projects[0].free.length, 3);
     assert.equal(after.projects[after.active].steps.length, 2);

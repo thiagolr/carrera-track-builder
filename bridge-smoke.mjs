@@ -11,9 +11,10 @@ try {
     await p.goto(
       new URL("./dist/CarreraTrackBuilder.html", import.meta.url).href,
     );
-    if (width === 390) await p.locator('[title="Biblioteca"]').click();
-    await p.getByText("Pista em 8", { exact: true }).click();
-    await p.getByText("Usar pista", { exact: true }).click();
+    await p.locator(".generateTrack").click();
+    await p.getByText("Em 8", { exact: true }).click();
+    await p.getByText("Substituir pista", { exact: true }).click();
+    await p.getByRole("dialog").getByText("Substituir", { exact: true }).click();
     await p.reload();
     assert.match(
       await p.locator(".badge").first().innerText(),
@@ -21,7 +22,7 @@ try {
     );
     // Generated bridges vary in length and position with the seed.
     const elevated = await p.evaluate(() => {
-      const data = JSON.parse(localStorage.getItem("trackbuilder.v1"));
+      const data = JSON.parse(localStorage.getItem("trackbuilder.v2"));
       return data.projects[data.active].steps.flatMap((step, index) =>
         step.elevated ? [index] : [],
       );

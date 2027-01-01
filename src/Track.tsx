@@ -1,3 +1,4 @@
+import { Device, isDevice } from "./Device";
 import { stripeLength, type Stripes, type ShoulderEnd } from "./shoulders";
 import { railOffset } from "./guardrails";
 import React from "react";
@@ -508,26 +509,42 @@ export function Rail({
             ")"
           }
         >
-          <rect
-            x={-55}
-            y={-22}
-            width={110}
-            height={44}
-            rx={8}
-            fill="#162338"
-            stroke="#3bd5be"
-            strokeWidth={4}
-          />
-          <text
-            transform={flip ? "rotate(180)" : undefined}
-            y={10}
-            fill="white"
-            fontWeight={800}
-            textAnchor="middle"
-            fontSize={27}
-          >
-            {a.tag}
-          </text>
+          <title>{a.name}</title>
+          {isDevice(a.id) ? (
+            <g
+              transform={
+                flip
+                  ? "rotate(180) translate(-40 -24) scale(.8)"
+                  : "translate(-40 -24) scale(.8)"
+              }
+            >
+              <Device id={a.id} />
+            </g>
+          ) : (
+            <>
+              {" "}
+              <rect
+                x={-55}
+                y={-22}
+                width={110}
+                height={44}
+                rx={8}
+                fill="#162338"
+                stroke="#3bd5be"
+                strokeWidth={4}
+              />
+              <text
+                transform={flip ? "rotate(180)" : undefined}
+                y={10}
+                fill="white"
+                fontWeight={800}
+                textAnchor="middle"
+                fontSize={27}
+              >
+                {a.tag}
+              </text>
+            </>
+          )}
         </g>
       ))}
       <path d={"M0 " + -w / 2 + "v" + w} stroke="#15191e" strokeWidth={3 * k} />

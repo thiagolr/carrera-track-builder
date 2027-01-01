@@ -12,17 +12,15 @@ try {
     );
     await p.evaluate(() =>
       localStorage.setItem(
-        "trackbuilder.v1",
+        "trackbuilder.v2",
         JSON.stringify({
-          version: 1,
+          version: 2,
+          collection: { stock: { 30352: 1 }, boxes: { 20613: 1 }, extras: [] },
           active: 0,
           projects: [
             {
               name: "Teste",
               line: "Digital 132",
-              stock: { 30352: 1 },
-              boxes: { 20613: 1 },
-              extras: [],
               steps: [],
               angle: 0,
             },
@@ -39,6 +37,9 @@ try {
     await p.getByPlaceholder("Buscar peça ou código").fill("20613");
     await p.getByText("Só minha coleção", { exact: true }).first().click();
     const card = p.locator(".card").filter({ hasText: "Hairpin R1" });
+    assert.equal(await card.locator(":scope > span").innerText(), "1");
+    assert.match(await card.innerText(), /17 peças/);
+    assert.doesNotMatch(await card.innerText(), /conjunto|kits?/i);
     await card.click();
     console.log(width, await p.locator("footer").innerText());
     await p.screenshot({ path: ".verification/hairpin-" + width + ".png" });

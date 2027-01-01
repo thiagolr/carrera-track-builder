@@ -1,103 +1,47 @@
+import { EmptyCollection, matchesCollection } from "./CollectionSearch";
 import { t } from "./i18n";
 import { useState } from "react";
-import { boxes, carsInBox, addDigitalDuo, duoName } from "./boxes";
+import { savedBoxes as boxes, carsInBox } from "./boxes";
 import type { Project } from "./data";
 import { family } from "./catalog";
 export function Boxes({
+  search,
   collectionOnly,
   p,
   edit,
   quantity,
 }: {
+  search: string;
   collectionOnly: boolean;
   p: Project;
   edit: (patch: Partial<Project>) => void;
   quantity: (n: number, update: (n: number) => void) => React.ReactNode;
 }) {
-  const { parts } = family(p.line, p.profile);
   const custom = p.customBoxes ?? [];
-  const [search, filter] = useState("");
+
   const [owned, showOwned] = useState(false);
-  const [creating, create] = useState(false);
-  const [items, update] = useState<Record<string, number>>({});
-  const [name, rename] = useState("");
-  if (creating)
-    return (
-      <>
-        <p>
-          {t(
-            "Informe a composição de uma caixa. Conte cada desvio completo uma vez.",
-          )}
-        </p>
-        <label className="search">
-          <input
-            placeholder={t("Nome ou código da caixa")}
-            maxLength={80}
-            value={name}
-            onChange={(e) => rename(e.target.value)}
-          />
-        </label>
-        {parts.map((a) => (
-          <div className="row" key={a.id}>
-            <span>
-              {a.name}
-              <small>#{a.id}</small>
-            </span>
-            {quantity(items[a.id] ?? 0, (q) => update({ ...items, [a.id]: q }))}
-          </div>
-        ))}
-        <div className="boxActions">
-          <button onClick={() => create(false)}>{t("Voltar")}</button>
-          <button
-            className="primary"
-            disabled={!name.trim() || !Object.values(items).some(Boolean)}
-            onClick={() => {
-              edit({
-                customBoxes: [
-                  {
-                    name: name.trim(),
-                    items: Object.fromEntries(
-                      Object.entries(items).filter(([, n]) => n),
-                    ),
-                    q: 1,
-                  },
-                  ...custom,
-                ],
-              });
-              create(false);
-              rename("");
-              update({});
-              filter("");
-            }}
-          >
-            {t("Adicionar caixa")}
-          </button>
-        </div>
-      </>
-    );
-  const duo = parts.find((a) => a.id === "10102" && !a.requiresMeasurement);
-  const showDuo =
-    duo &&
-    !collectionOnly &&
-    !owned &&
-    (duoName + " 20010102").toLowerCase().includes(search.trim().toLowerCase());
   const list = [
-    ...custom.map((b, i) => ({
-      ...b,
-      id: "",
-      source: "",
-      year: "",
-      photo: "",
-      note: "",
-      manual: "",
-      set: (q: number) =>
-        edit({
-          customBoxes: custom.map((x, j) => (i === j ? { ...x, q } : x)),
-        }),
-      remove: () => edit({ customBoxes: custom.filter((_, j) => i !== j) }),
-    })),
+    ...custom
+      .map((b, i) => ({
+        ...b,
+        lines: [b.line ?? p.line],
+        id: "",
+        source: "",
+        year: "",
+        photo: "",
+        note: "",
+        manual: "",
+        set: (q: number) =>
+          edit({
+            customBoxes: custom.map((x, j) => (i === j ? { ...x, q } : x)),
+          }),
+        remove: () => edit({ customBoxes: custom.filter((_, j) => i !== j) }),
+      }))
+      .filter((b) => collectionOnly || b.line === p.line),
     ...boxes
-      .filter((b) => b.lines.includes(p.line))
+      .filter(
+        (b) => collectionOnly || (b.id !== "10102" && b.lines.includes(p.line)),
+      )
       .map((b) => ({
         ...b,
         q: p.boxes?.[b.id] ?? 0,
@@ -106,98 +50,25 @@ export function Boxes({
       })),
   ]
     .filter((b) => (!collectionOnly && !owned) || b.q > 0)
-    .filter((b) =>
-      (
-        b.name +
-        " " +
-        (b.year ?? "") +
-        " " +
-        (b.id ? "#200" + b.id + " #" + b.id : "")
-      )
-        .toLowerCase()
-        .includes(search.trim().toLowerCase()),
-    );
+    .filter((b) => matchesCollection(search, b.name, b.id, b.year));
   return (
     <>
       {!collectionOnly && (
-        <>
-          {" "}
-          <p>
-            {p.line}{" "}
-            {t(
-              "· Ajuste a quantidade de caixas para somar ou retirar peças e carros da coleção. Só os componentes listados entram no estoque.",
-            )}
-          </p>
-          <label className="search">
+        <div className="row">
+          <label>
             <input
-              placeholder={t("Buscar set por nome ou código ou ano")}
-              value={search}
-              onChange={(e) => filter(e.target.value)}
-            />
+              type="checkbox"
+              checked={owned}
+              onChange={(e) => showOwned(e.target.checked)}
+            />{" "}
+            {t("Só minhas caixas")}
           </label>
-          <div className="row">
-            <label>
-              <input
-                type="checkbox"
-                checked={owned}
-                onChange={(e) => showOwned(e.target.checked)}
-              />{" "}
-              {t("Só minhas caixas")}
-            </label>
-            <span>
-              {list.length + Number(!!showDuo)} {t("resultado(s)")}
-            </span>
-          </div>
-          {parts.length > 0 && (
-            <button className="example" onClick={() => create(true)}>
-              {t("+ Cadastrar caixa personalizada")}
-            </button>
-          )}
-        </>
+          <span>
+            {list.length} {t("resultado(s)")}
+          </span>
+        </div>
       )}
       <div className="packList">
-        {showDuo && (
-          <details className="duoConfirm" open={!!search.trim()}>
-            <summary>{duoName}</summary>
-            <p>
-              <a href={duo.source} target="_blank" rel="noreferrer">
-                {t("Fonte")}
-              </a>{" "}
-              ·{" "}
-              {t(
-                "Somente para a versão Digital Duo de 2,4 GHz. Para o conector analógico, use Evolution.",
-              )}
-            </p>
-            <p>
-              2 × #10111 · #10112 · #10113 · #30360 ·{" "}
-              {t("Compensador de borda")}
-            </p>
-            <p>
-              {t(
-                "Registre as ponteiras separadamente. A caixa ficará em Conjuntos.",
-              )}
-            </p>
-            {p.stock["10102"] > 0 ? (
-              <p>
-                {t(
-                  "Você já tem uma unidade avulsa. Para convertê-la sem duplicar o estoque, abra #10102 em Pistas.",
-                )}
-              </p>
-            ) : null}
-            <button
-              onClick={() => {
-                const patch = addDigitalDuo(p);
-                if (patch) {
-                  edit(patch);
-                  filter("10102");
-                  showOwned(true);
-                }
-              }}
-            >
-              {t("Adicionar caixa")}
-            </button>
-          </details>
-        )}
         {list.map((b, i) => (
           <div className="boxCard" key={b.id || i}>
             <div className="row">
@@ -206,7 +77,8 @@ export function Boxes({
                 <small>
                   {b.id ? (
                     <a href={b.source} target="_blank" rel="noreferrer">
-                      #{b.id} · {b.year && b.year + " · "}
+                      {b.id !== "10102" && "#" + b.id + " · "}{" "}
+                      {b.year && b.year + " · "}
                       {t("Fonte")}
                     </a>
                   ) : (
@@ -241,8 +113,8 @@ export function Boxes({
             {b.id === "30052" && <p>{t("Sem carros.")}</p>}
             {Object.entries(b.items).map(([id, n]) => (
               <div key={id}>
-                {n} × {parts.find((a) => a.id === id)?.name} ·{" "}
-                {id.includes("-") ? t("ID interno") + " " + id : "#" + id}
+                {n} × {family(b.lines[0]).parts.find((a) => a.id === id)?.name}{" "}
+                · {id.includes("-") ? t("ID interno") + " " + id : "#" + id}
               </div>
             ))}
             {b.note && <p>{t(b.note)}</p>}
@@ -252,16 +124,7 @@ export function Boxes({
           </div>
         ))}
       </div>
-      {!showDuo && !list.length && (
-        <p>
-          {collectionOnly
-            ? t("Você ainda não adicionou caixas.")
-            : t("Nenhuma caixa encontrada para esta linha.")}
-        </p>
-      )}
-      {!parts.length && (
-        <p>{t("Cadastre a geometria da pista para disponibilizar peças.")}</p>
-      )}
+      {!list.length && <EmptyCollection filtered={!!search.trim() || owned} />}
     </>
   );
 }

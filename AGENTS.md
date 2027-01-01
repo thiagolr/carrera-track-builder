@@ -29,7 +29,7 @@ Build a bilingual web app for planning Carrera slot car circuits. Users can reco
 
 ## Collections and planning
 
-- Store cars per project and include them in backups separately from track stock. Offer a searchable car catalog by line, name and code with on-demand external photos. Preserve manual entry.
+- Store one shared collection of parts, cars and sets across supported lines and multiple independent layouts in browser storage. Include both in backups and show quantity totals on each collection tab. Offer a searchable car catalog by line, name and code with on-demand external photos. Preserve manual entry.
 - Allow packs and sets in the library. Multiply known component and car counts by package quantity. Keep loose parts separate and preserve loose cars when reducing or removing packs.
 - Support code and name searches, family and category filters and nonnegative integer quantities. Count physical parts. Expand only known set compositions.
 - Keep the catalog, owned quantities and placed instances separate. Editing layouts must never modify collections.
@@ -37,6 +37,8 @@ Build a bilingual web app for planning Carrera slot car circuits. Users can reco
 - Offer stock limits for both manual assembly and generation. Distinguish shortages from physical incompatibility.
 
 ## Editor and snapping
+
+- Use the shared in-app dialog for all confirmations, including backup imports and clearing, replacing or deleting tracks. Identify permanent deletion in My Tracks. Keep the curve direction toggle in the track toolbar. Delete removes the selected piece, attached shoulder or entire selected section in section mode.
 
 - Support sequential and free assembly independently of stock limits. In free mode allow manipulation of individual pieces or entire sections and snap sections together. Preserve all sections when returning to sequential mode.
 - Provide a top view with zoom, pan, optional grid and scale. Support insertion, movement, rotation, connection, disconnection, deletion, undo and redo with mouse and touch.
@@ -95,6 +97,18 @@ Build a bilingual web app for planning Carrera slot car circuits. Users can reco
 
 ## Library
 
+- Show each complete Hairpin R1 (17 pieces) and Bottleneck Shoulder #20603 (6 pieces) as one item in the editor library. Show the composition beside the code. Count the #10109 and #30021 spacers as #30359. Keep physical component accounting elsewhere.
+
+- Temporarily hide Installation in Settings, the toolbar and library shortcuts. Preserve saved installation data. Hide Auto and inventory-only items and unavailable installation shortcuts from the editor library, including remaining stock. Keep them in My Collection.
+
+- Keep + Parts, + Cars and + Sets together at the top. Use the same search and empty states across collection tabs. Place the catalog line selector to the right of search in add views. Keep My Tracks and export outside the collection. Preserve existing custom packs without offering a custom pack creation form.
+
+- In My Tracks, size the Carrera line selector to its options and place Create to its right. Keep Generate Track separate from the toolbar at the top right of the track area. Offer Save as New Track alongside Replace Track. Prompt for the name in a custom dialog with the automatic name preselected before saving. Open the saved suggestion as a separate track and confirm in a custom in-app dialog before replacing an existing layout.
+
+- Keep My Tracks next to My Collection. Preserve an empty track list after the last deletion, including across reloads and backups. Manage tracks there and provide a quick track selector in the header. Keep track management out of Settings. Show dimensions, individual lane lengths by connected section and shared collection shortages on track cards using the same calculations as the editor. Expand nonzero shortages in place with the same thumbnails as My Collection, part names, codes, owned quantities including set contents and missing quantities without switching tracks.
+
+- Hide usage tags by default. Persist the Settings toggle locally and show enabled tags beside part codes in the editor library and at the top left of part cards in My Collection. Place both stock toggles below the scrolling list of library parts. Keep the usage dropdown and the Figure Eight and Open Digital Example shortcuts out of the editor library.
+
 - Open My Collection on Tracks. Use a mosaic with geometry-based thumbnails, grouped by type with straights and curves first. Keep the editor sidebar for assembly.
 - Show owned Tracks, Cars and Sets in separate tabs. Use the main collection area for + Parts, + Sets, the car catalog and manual car entry. Keep car photos and quantities in the mosaic.
 
@@ -114,3 +128,4 @@ Build a bilingual web app for planning Carrera slot car circuits. Users can reco
 - Prefer validated map-based approximations for real circuits. Identify compact interpretations separately and preserve attribution and dataset licenses.
 - Keep supplied GT7 variants separate and prefer the smallest normalized outline error when no stock maximization or target length takes priority.
 - For famous tracks, prefer catalog-backed multi-radius curves (15°, 30° and 60°) and fractional straights. Avoid artificial zigzags. Preserve genuine esses and validate closure and stock before previewing each option.
+- Keep Nürburgring GP, Nordschleife, 24h and Tourist separate. Use the Döttinger Höhe start for the closed Tourist lap. Do not substitute generic layouts for map-only configurations.

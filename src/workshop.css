@@ -38,8 +38,7 @@
   font-size: 14px;
 }
 .workFields select,
-.workFields input:not([type="checkbox"]),
-.useFilter {
+.workFields input:not([type="checkbox"]) {
   width: 100%;
   min-width: 0;
   border-radius: 7px;
@@ -78,17 +77,22 @@
   margin-top: 10px;
 }
 .useBadge {
-  display: flex;
+  display: inline-flex;
+  vertical-align: middle;
   align-items: center;
   justify-content: center;
   width: fit-content;
-  padding: 3px 9px;
+  padding: 1px 5px;
   border-radius: 999px;
-  margin-top: 4px;
+  margin-left: 4px;
   white-space: nowrap;
-  font: 700 11px/14px system-ui;
+  min-height: 14px;
+  font: 700 9px/12px system-ui;
   color: #fff;
   background-color: #13735c;
+}
+.useBadge > span {
+  text-box: trim-both cap alphabetic;
 }
 .useBadge.u1 {
   background-color: #275da3;
@@ -105,10 +109,6 @@
 .useBadge.u5 {
   background-color: #096980;
 }
-.useFilter {
-  font-size: 12px;
-  margin-bottom: 6px;
-}
 @media (max-width: 680px) {
   .workGrid {
     grid-template-columns: minmax(0, 1fr);
@@ -121,22 +121,4 @@
     font-size: 12px;
     padding: 6px;
   }
-}
-
-.duoConfirm {
-  grid-column: 1/-1;
-  background: #f0f6fc;
-  border-radius: 10px;
-  color: #23384c;
-  padding: 14px;
-  font-size: 14px;
-}
-.duoConfirm summary {
-  cursor: pointer;
-  font-weight: 650;
-}
-.duoConfirm button {
-  padding: 10px;
-  height: auto;
-  white-space: normal;
 }

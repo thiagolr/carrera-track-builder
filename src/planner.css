@@ -1,23 +1,48 @@
+.planning {
+  background: #101e33bc;
+  backdrop-filter: blur(5px);
+}
 .planning article {
-  width: min(920px, 96vw);
-  padding: 22px 26px;
-  max-height: 95dvh;
+  width: min(1100px, 97vw);
+  padding: 0;
+  background: #f1f4f8;
+  color: #192d46;
+  max-height: 96dvh;
+}
+.planning h2 {
+  background: white;
+  margin: 0;
+  padding: 15px 20px;
+  border-bottom: 1px solid #dce3ec;
+  flex-wrap: wrap;
+  font-size: 21px;
+  letter-spacing: -0.6px;
+}
+.planning h2::before {
+  content: "";
+  background: repeating-linear-gradient(
+    90deg,
+    #ea283c 0 5px,
+    transparent 5px 8px
+  );
+  transform: skew(-20deg);
+  width: 21px;
+  height: 21px;
 }
 .planner {
   display: grid;
-  grid-template-columns: 275px minmax(0, 1fr);
-  gap: 28px;
+  grid-template-columns: 320px minmax(0, 1fr);
+  padding: 16px;
+  gap: 12px;
+  align-items: start;
 }
+
 .constraints,
-.results,
 .searchState {
   display: flex;
   flex-direction: column;
-  gap: 13px;
-}
-.constraints {
-  padding-right: 24px;
-  border-right: 1px solid #e2e6ed;
+  gap: 10px;
+  min-width: 0;
 }
 .constraints .switch {
   font-weight: 600;
@@ -70,8 +95,8 @@
 .planner .fields,
 .kinds {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 9px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
 }
 .planner .fields label {
   font-size: 12px;
@@ -115,7 +140,7 @@
 }
 .blueprint {
   width: 100%;
-  height: clamp(195px, 31vh, 325px);
+  height: clamp(260px, 40vh, 480px);
   background:
     radial-gradient(#cdd6e3 1px, transparent 1px) 0 0/15px 15px,
     #f5f8fc;
@@ -124,7 +149,6 @@
 }
 .numbers {
   font-weight: 650;
-  font-size: 15px;
 }
 .numbers small {
   margin-bottom: 4px;
@@ -181,7 +205,25 @@
   color: #97570c;
 }
 .planner .actions {
-  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #dde5ef;
+  flex-wrap: wrap;
+  container-type: inline-size;
+}
+.planner .saveNewTrack {
+  margin-left: auto;
+  border: var(--border);
+}
+@container (max-width: 500px) {
+  .planner .actions button {
+    padding: 8px 5px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .planner .actions button:not(:first-child) {
+    flex: 1;
+    align-self: stretch;
+  }
 }
 .searchState {
   align-items: center;
@@ -189,6 +231,9 @@
   justify-content: center;
   margin: auto;
   max-width: 340px;
+  background: white;
+  border-radius: 14px;
+  padding: 18px;
   line-height: 1.6;
   min-height: 185px;
 }
@@ -200,50 +245,6 @@
 .searchState button {
   color: #15569d;
 }
-@media (max-width: 760px) {
-  .planning article {
-    padding: 12px 16px;
-  }
-  .planner {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-  .planning h2 {
-    font-size: 18px;
-    margin-bottom: 8px;
-  }
-  .constraints {
-    border-right: 0;
-    padding: 0;
-    gap: 9px;
-  }
-  .constraints > b {
-    display: none;
-  }
-  .planner .fields :is(input, select) {
-    margin-top: 3px;
-    padding: 6px;
-  }
-  .kinds {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 4px;
-  }
-  .kinds button,
-  .shuffle {
-    padding: 7px 3px;
-    font-size: 12px;
-  }
-  .results {
-    gap: 8px;
-  }
-  .numbers {
-    font-size: 13px;
-  }
-  .blueprint {
-    height: 21vh;
-  }
-}
-
 .expansionSummary {
   background: #eaf4ff;
   color: #174783;
@@ -271,8 +272,166 @@
   width: 100%;
   min-width: 0;
   border: 1px solid #cdd5e0;
-  background: white;
+  background: #f7f9fc;
   color: #223550;
   padding: 9px;
   border-radius: 7px;
+}
+
+.plannerGroup,
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.plannerGroup,
+.results,
+.planner .shuffle {
+  background: white;
+  border: 1px solid #dce4ee;
+  border-radius: 14px;
+  padding: 15px;
+  box-shadow: 0 2px 3px #19375504;
+}
+
+.plannerGroup > b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  letter-spacing: -0.25px;
+}
+.plannerGroup > b:before {
+  content: "";
+  height: 14px;
+  width: 4px;
+  border-radius: 4px;
+  background: #2368bc;
+}
+
+.plannerGroup .switch {
+  justify-content: space-between;
+  flex-direction: row-reverse;
+  line-height: 1.35;
+}
+.plannerGroup .switch input {
+  flex: none;
+}
+.plannerGroup .switch input:checked {
+  background: #1264c7;
+}
+.plannerGroup .switch:has(:disabled) {
+  opacity: 0.55;
+}
+
+.planner .fields label {
+  min-width: 0;
+}
+.planner .fields :is(input, select),
+.plannerGroup select {
+  background: #f7f9fc;
+  border-color: #d6e0eb;
+}
+.planner .shuffle {
+  background: #173c65;
+  color: white;
+  border: 0;
+  padding: 12px;
+}
+.results {
+  position: sticky;
+  top: 12px;
+  padding: 19px;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.planHead {
+  font-size: 18px;
+}
+.planHead div {
+  white-space: nowrap;
+}
+.planHead button,
+.planner .actions button:first-child {
+  background: #f0f4fa;
+}
+
+.numbers {
+  background: #f1f6fc;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 17px;
+  color: #133b67;
+  flex-wrap: wrap;
+}
+.numbers small {
+  display: block;
+  font-weight: 500;
+}
+
+.planner .shuffle:hover {
+  background: #235381;
+}
+.plannerGroup small,
+.results small {
+  font-size: 12px;
+  line-height: 1.45;
+}
+.plannerGroup small,
+.results > small:not([class]),
+.railCoverage {
+  color: #5e7088;
+}
+@media (max-width: 800px) {
+  .planning h2 {
+    padding: 10px 14px;
+    font-size: 18px;
+  }
+  .planner {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px;
+  }
+  .results {
+    position: static;
+  }
+  .plannerGroup,
+  .results {
+    padding: 12px;
+    gap: 10px;
+  }
+  .planHead {
+    font-size: 14px;
+  }
+  .kinds {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .kinds button {
+    padding: 8px 2px;
+    font-size: 12px;
+  }
+  .blueprint {
+    height: 240px;
+  }
+  .numbers {
+    font-size: 14px;
+    padding: 10px;
+  }
+}
+
+.saveTrackForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 20px 0 0;
+}
+.saveTrackForm label {
+  font-weight: 600;
+}
+.saveTrackForm input {
+  font-size: 16px;
+}
+.saveTrackForm .confirmationButtons {
+  margin-top: 12px;
 }

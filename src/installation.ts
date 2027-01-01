@@ -33,7 +33,6 @@ const automatic = new Set([
   "20599",
   "20600",
   "support-20587",
-  "30359",
   "exit-20603",
   "end-20603",
   "reta-20602",
@@ -45,7 +44,7 @@ const automatic = new Set([
   "foot-85201",
   "21146",
 ]);
-export const fittings = ["85204", "85209", "85245", "trava-10109"] as const;
+export const fittings = ["85204", "85209", "85245"] as const;
 export const supports = [
   "short-85201",
   "long-85201",
@@ -66,7 +65,6 @@ export const siteTab = (id: string) => {
 export function usageGroup(a: Part) {
   if (a.l || a.r || Object.hasOwn(dimensions, a.id)) return groups[0];
   if (a.requiresMeasurement) return groups[4];
-  if (a.id === "10102") return groups[5];
   if (a.mount) return groups[1];
   if (automatic.has(a.id) || fittings.some((k) => k === a.id)) return groups[2];
   if (siteTab(a.id) && a.id !== "ponte-30130") return groups[1];

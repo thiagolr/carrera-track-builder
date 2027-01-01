@@ -8,11 +8,11 @@ const byCode = new Map(models.map((m) => [m.code, m]));
 export function carsInBox(id: string) {
   return (contents[id] ?? []).map((code) => byCode.get(code)!);
 }
-export function boxedCars(p: Project) {
+export function boxedCars(p: Project, allLines = false) {
   const result = new Map<string, number>();
   for (const b of boxes) {
     const q = p.boxes?.[b.id];
-    if (!q || !b.lines.includes(p.line)) continue;
+    if (!q || (!allLines && !b.lines.includes(p.line))) continue;
     for (const model of carsInBox(b.id))
       result.set(model.code, (result.get(model.code) ?? 0) + q);
   }
@@ -98,7 +98,7 @@ export const boxes: Box[] = [
       "https://slotnerd.de/wp-content/uploads/2015/02/Carrera-Driver-Display-30353-Anleitung.pdf#page=3",
     photo:
       "https://www.slotcar-union.com/1331-large_default/carrera-digital-30353-driver-display.webp",
-    items: { 30353: 1, 30360: 1, 20598: 2, "trava-10109": 8 },
+    items: { 30353: 1, 30360: 1, 20598: 2, "85245": 8 },
   },
   {
     id: "20602",
@@ -158,8 +158,8 @@ export const boxes: Box[] = [
       30360: 1,
       20598: 2,
       "bateria-10109": 2,
-      "borda-10109": 1,
-      "trava-10109": 8,
+      "30359": 1,
+      "85245": 8,
     },
     note: "As duas terminações de borda são uma esquerda e uma direita. Inclui manual.",
   },
@@ -210,10 +210,25 @@ export const boxes: Box[] = [
     items: { 20612: 2 },
   },
 ];
+// Retain the original contents of previously saved Digital Duo boxes.
+export const savedBoxes: Box[] = [
+  ...boxes,
+  {
+    id: "10102",
+    source:
+      "https://carrera-toys.com/en/products/wireless-anschlussstuck-4-spurig",
+    lines: ["Digital 132", "Digital 124"],
+    name: "WIRELESS+ Digital Duo (legacy)",
+    photo:
+      "https://cdn.shopify.com/s/files/1/0944/1037/5507/files/20010102_Anschlusssch_HIGH.jpg?v=1794573460",
+    items: { "10111": 2, "10112": 1, "10113": 1, "30359": 1, "30360": 1 },
+  },
+];
+
 export function inventory(p: Project) {
   const total = { ...p.stock };
   for (const box of [
-    ...boxes
+    ...savedBoxes
       .filter((b) => b.lines.includes(p.line))
       .map((b) => ({ ...b, q: p.boxes?.[b.id] ?? 0 })),
     ...(p.customBoxes ?? []),
@@ -249,35 +264,4 @@ export function collectionUsage(
     remaining,
     ratio: total ? applied / total : null,
   };
-}
-
-// Only convert a loose record after its owner identifies the Digital Duo variant.
-// The product listing does not quantify the extra shoulder ends.
-export function unpackDigitalDuo(p: Project): Partial<Project> | undefined {
-  const count = p.stock["10102"] ?? 0;
-  if (!["Digital 132", "Digital 124"].includes(p.line) || count < 1) return;
-  return { ...addDigitalDuo(p), stock: { ...p.stock, "10102": count - 1 } };
-}
-export const duoName = "WIRELESS+ Digital Duo #10102";
-export function addDigitalDuo(p: Project) {
-  if (!["Digital 132", "Digital 124"].includes(p.line)) return;
-  const name = duoName;
-  const items: Record<string, number> = {
-    "10111": 2,
-    "10112": 1,
-    "10113": 1,
-    "30360": 1,
-    "borda-10109": 1,
-  };
-  const customBoxes = [...(p.customBoxes ?? [])];
-  const i = customBoxes.findIndex(
-    (b) =>
-      b.name === name &&
-      b.q < 9999 &&
-      Object.keys(b.items).length === Object.keys(items).length &&
-      Object.entries(items).every(([id, n]) => b.items[id] === n),
-  );
-  if (i < 0) customBoxes.unshift({ name, items, q: 1 });
-  else customBoxes[i] = { ...customBoxes[i], q: customBoxes[i].q + 1 };
-  return { customBoxes };
 }

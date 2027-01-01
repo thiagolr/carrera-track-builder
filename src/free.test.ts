@@ -74,7 +74,7 @@ it("rejects invalid backup links and retains legacy projects", () => {
 });
 it("reindexes after deletion and detects collisions between sections", () => {
   const b = straight(5);
-  b.free = remove(b.free, 1);
+  b.free = remove(b.free, new Set([1]));
   b.steps.splice(1, 1);
   expect(groups(b.free)).toEqual([[0], [1, 2, 3]]);
   expect(validBoard(b)).toBe(true);

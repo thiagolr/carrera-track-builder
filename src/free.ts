@@ -105,13 +105,17 @@ export function split(nodes: Placement[], index: number, afterOnly = false) {
     i === index || (!afterOnly && n.next === index) ? { ...n, next: null } : n,
   );
 }
-export function remove(nodes: Placement[], index: number) {
-  return split(nodes, index)
-    .filter((_, i) => i !== index)
-    .map((n) => ({
-      ...n,
-      next: n.next !== null && n.next > index ? n.next - 1 : n.next,
-    }));
+export function remove(nodes: Placement[], removed: ReadonlySet<number>) {
+  const indices = new Map<number, number>();
+  const kept = nodes.filter((_, i) => {
+    if (removed.has(i)) return false;
+    indices.set(i, indices.size);
+    return true;
+  });
+  return kept.map((node) => ({
+    ...node,
+    next: node.next === null ? null : (indices.get(node.next) ?? null),
+  }));
 }
 export function rigid(
   nodes: Placement[],

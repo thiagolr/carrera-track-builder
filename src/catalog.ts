@@ -71,15 +71,19 @@ export const hairpinItems = {
   20598: 4,
 };
 export function availableUnits(p: Part, stock: Record<string, number>) {
-  if (p.id === "20603")
-    return Math.floor(
-      Math.min(...Object.keys(bottleneckSet).map((id) => stock[id] ?? 0)) / 2,
-    );
+  if (p.id === "20603") return bottleneckAvailable((id) => stock[id] ?? 0);
   if (p.id === "30358")
     return Math.min(stock["30358"] ?? 0, stock["30359"] ?? 0);
   return p.hairpin
     ? hairpinAvailable((id) => stock[id] ?? 0)
     : Math.floor((stock[p.id] ?? 0) / (p.units ?? unitsPerStep(p.id)));
+}
+export function bottleneckAvailable(balance: (id: string) => number) {
+  return Math.min(
+    ...Object.entries(bottleneckSet).map(([id, n]) =>
+      Math.floor(balance(id) / n),
+    ),
+  );
 }
 export function hairpinAvailable(balance: (id: string) => number) {
   return Math.min(
@@ -136,8 +140,6 @@ const digital = [
     ["10112", "WIRELESS+ Receiver"],
     ["10113", "WIRELESS+ Dual Charging Station"],
     ["bateria-10109", "WIRELESS+ Controller LiPo Battery"],
-    ["borda-10109", "WIRELESS+ Shoulder Spacer"],
-    ["trava-10109", "Track Locking Clip"],
   ].map(([id, name]) =>
     part(
       id,
@@ -166,15 +168,6 @@ const digital = [
     0,
     "https://www.myracer.de/EVOLUTION/EVO-Schienen/EVO-Gerade-Schienen/Carrera-UeBERFAHRT-4-teilig%3A%3A693.html",
     { group: "Especiais", bridge: true, tag: "30130" },
-  ),
-  part(
-    "ajuste-30021",
-    "Shoulder Spacer",
-    0,
-    0,
-    0,
-    "https://slotcardatenbank.de/set/30021_1001/846762973.pdf#page=2",
-    { group: "Inventário" },
   ),
   part(
     "30344",
@@ -494,18 +487,12 @@ function planningPart(p: Part, line: string): Part {
       group: "Bordas",
       tag: "WIDE",
     });
-  if (id === "borda-10109" || id === "ajuste-30021")
-    return part(
-      id,
-      name,
-      0,
-      0,
-      0,
-      id === "borda-10109"
-        ? "https://downloads.revell.com/Manuals-Carrera/IM_20010109_1.pdf#page=3"
-        : source,
-      { mount: "30360", group: "Bordas", tag: "SP" },
-    );
+  if (id === "30359")
+    return part(id, name, 0, 0, 0, source, {
+      mount: "30360",
+      group: "Bordas",
+      tag: "SP",
+    });
   if (id === "26715")
     return part(
       id,
@@ -683,6 +670,7 @@ export function compatibleControl(id: string, legacy = false) {
         "30370",
         "30371",
         "30358",
+        "30359",
         "10122",
         "10112",
         "10113",
@@ -712,10 +700,7 @@ export function withMeasuredBridge(parts: Part[], length?: number) {
 }
 
 export function alternativeAccessory(id: string) {
-  const pairs = [
-    ["26715", "26716"],
-    ["borda-10109", "ajuste-30021"],
-  ];
+  const pairs = [["26715", "26716"]];
   return pairs.find((pair) => pair.includes(id))?.find((x) => x !== id);
 }
 

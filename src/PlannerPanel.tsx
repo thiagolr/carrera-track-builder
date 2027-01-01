@@ -1,17 +1,27 @@
+import { Estimate } from "./Estimate";
+import { TrackConfirmation } from "./TrackConfirmation";
+import { equipment } from "./equipment";
 import { siteBounds, hardwareUsage } from "./installation";
 import { SiteLayer } from "./Workshop";
 import license from "./F1-LICENSE.txt?raw";
 import openRoutes from "./openTraces.json";
-import { series, circuitName, suppliedMaps, smoothTraces } from "./famous";
+import {
+  ringNames,
+  series,
+  circuitName,
+  suppliedMaps,
+  smoothTraces,
+} from "./famous";
 import { railPlan } from "./guardrails";
 import { t, locale } from "./i18n";
 import { CollectionUsage } from "./CollectionUsage";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ChevronRight,
   ChevronLeft,
   Dices,
-  Check,
+  Replace,
+  Save,
   AlertTriangle,
   LoaderCircle,
 } from "lucide-react";
@@ -36,7 +46,10 @@ import { Rail, Start, transform } from "./Track";
 import "./planner.css";
 
 const openFits = Object.fromEntries(
-  Object.keys(openRoutes).map((name) => [name, smoothTraces[name]]),
+  [...Object.keys(openRoutes), ...ringNames].map((name) => [
+    name,
+    smoothTraces[name],
+  ]),
 );
 const openData =
   "data:application/json;charset=utf-8," +
@@ -64,16 +77,20 @@ function table() {
     return { width: "", depth: "" };
   }
 }
+type Destination = "replace" | { name: string };
 type Props = {
+  defaultName: string;
   project: Project;
   limited: boolean;
-  bridge: boolean;
-  apply: (plan: Plan, limit: boolean) => void;
+  apply: (plan: Plan, limit: boolean, destination: Destination) => void;
 };
-export function Planner({ project, limited, bridge, apply }: Props) {
+export function Planner({ project, limited, defaultName, apply }: Props) {
   const { line, profile } = project;
   const stock = inventory(project);
   const { parts, w, gap } = family(line, profile);
+  const supportsFourLanes =
+    ["Digital 132", "Digital 124"].includes(line) && !profile;
+  const hasDigitalModules = parts.some((p) => p.exit);
   const options = selectableParts(
     projectParts(parts, project).filter((p) =>
       compatibleControl(p.id, project.legacy),
@@ -101,7 +118,7 @@ export function Planner({ project, limited, bridge, apply }: Props) {
     fourSections: 1,
     varyFour: false,
     fourRows: "",
-    style: (bridge ? "eight" : "any") as Style,
+    style: "any" as Style,
     seed: seed(),
     target: "",
     required: [] as string[],
@@ -205,340 +222,391 @@ export function Planner({ project, limited, bridge, apply }: Props) {
   const W = width ?? plan?.width,
     H = depth ?? plan?.depth;
   const pad = Math.max(W || 0, H || 0) * 0.055;
-  function accept() {
+  const saveDialog = useRef<HTMLDialogElement>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const confirmation = useRef<HTMLDialogElement>(null);
+  function replaceTrack() {
+    const starter = equipment(parts, stock, project.legacy).start();
+    const hasLayout =
+      project.steps.length > 0 &&
+      (project.angle !== 0 ||
+        project.free ||
+        project.legacy ||
+        project.steps.length !== starter.length ||
+        project.steps.some(
+          ({ id, dir, attachments, ...edits }, i) =>
+            id !== starter[i].id ||
+            dir !== starter[i].dir ||
+            JSON.stringify(attachments) !==
+              JSON.stringify(starter[i].attachments) ||
+            Object.values(edits).some((value) => value !== undefined),
+        ));
+    if (hasLayout) confirmation.current?.showModal();
+    else accept("replace");
+  }
+  function accept(destination: Destination) {
     try {
       localStorage.setItem(key, JSON.stringify([form.width, form.depth]));
     } catch {}
-    apply(plan, form.limit);
+    apply(plan, form.limit, destination);
   }
   return (
     <div className="planner">
       <div className="constraints">
-        <b>{t("Espaço disponível")}</b>
-        <div className="fields">
-          {(["width", "depth"] as const).map((k) => (
-            <label key={k}>
-              {k === "width" ? t("Largura") : t("Profundidade")} (cm)
-              <input
-                type="number"
-                min="1"
-                step="any"
-                inputMode="decimal"
-                placeholder={t("Sem limite")}
-                value={form[k]}
-                onChange={(e) => patch({ [k]: e.target.value })}
-              />
-            </label>
-          ))}
+        <div className="plannerGroup">
+          <b>{t("Espaço disponível")}</b>
+          <div className="fields">
+            {(["width", "depth"] as const).map((k) => (
+              <label key={k}>
+                {k === "width" ? t("Largura") : t("Profundidade")} (cm)
+                <input
+                  type="number"
+                  min="1"
+                  step="any"
+                  inputMode="decimal"
+                  placeholder={t("Sem limite")}
+                  value={form[k]}
+                  onChange={(e) => patch({ [k]: e.target.value })}
+                />
+              </label>
+            ))}
+          </div>
         </div>
-        <b>{t("Traçado")}</b>
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={!!form.circuit}
-            onChange={() =>
-              patch({
-                circuit: form.circuit ? "" : Object.keys(series[form.group])[0],
-                fourLanes: false,
-                required: form.required.filter((id) => id !== "20603"),
-              })
-            }
-          />
-          {t("Pistas famosas")}
-        </label>
-        {form.circuit ? (
-          <>
-            <select
-              aria-label={t("Categoria de circuitos")}
-              value={form.group}
-              onChange={(e) => {
-                const group = e.target.value as keyof typeof series;
-                patch({ group, circuit: Object.keys(series[group])[0] });
-              }}
-            >
-              {Object.keys(series).map((g) => (
-                <option key={g} value={g}>
-                  {g === "Clássicos" ? t("Clássicos") : g}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label={t("Circuito")}
-              value={form.circuit}
-              onChange={(e) => patch({ circuit: e.target.value })}
-            >
-              {Object.keys(series[form.group]).map((n) => (
-                <option key={n} value={n}>
-                  {circuitName(n)}
-                </option>
-              ))}
-            </select>
-            <small>
-              {t(
-                plan?.mapped
-                  ? "Aproximação baseada no mapa do circuito. Dois trilhos, sem escala real."
-                  : "Traçados originais inspirados nos circuitos, sem escala real. Apenas dois trilhos.",
-              )}
-            </small>
-            {plan?.mapped &&
-              (suppliedMaps.has(form.circuit) ? (
-                <small>
-                  {form.circuit === "Autumn Ring"
-                    ? "StrategyWiki · Gran Turismo 5"
-                    : "GT ENG!NE · Gran Turismo 7"}
-                </small>
-              ) : Object.hasOwn(openRoutes, form.circuit) ? (
-                <small>
-                  ©{" "}
-                  <a
-                    href="https://www.openstreetmap.org/copyright"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    OpenStreetMap
-                  </a>{" "}
-                  ·{" "}
-                  <a
-                    href="https://github.com/chendo/opentrackdata"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    OpenTrackData
-                  </a>{" "}
-                  ·{" "}
-                  <a href={openData} download="openTraces.json">
-                    ODbL 1.0 ↓
-                  </a>
-                </small>
-              ) : (
-                <details>
-                  <summary>© Tomislav Bacinger · MIT</summary>
-                  <small>{license}</small>
-                </details>
-              ))}
-          </>
-        ) : (
-          <>
-            <div className="kinds">
-              {(Object.keys(styles) as Style[]).map((style) => (
-                <button
-                  key={style}
-                  aria-pressed={style === form.style}
-                  onClick={() => patch({ style })}
-                >
-                  {t(styles[style])}
-                </button>
-              ))}
-            </div>
-            <small>
-              {
-                {
-                  any: t("Combina circuitos planos e elevados."),
-                  flat: t("Curvas no mesmo sentido, sem ponte."),
-                  technical: t("Curvas e contracurvas, sem ponte."),
-                  eight: t("Dois laços com uma passagem elevada."),
-                }[form.style]
-              }
-            </small>
-          </>
-        )}
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={form.limit}
-            onChange={() => patch({ limit: !form.limit, maximize: false })}
-          />
-          {t("Só minha coleção")}
-        </label>
-        <small>
-          {line} · {usage.total} {t("peças cadastradas")}
-        </small>
-        <details className="mandatory">
-          <summary>
-            {t("Peças obrigatórias (")}
-            {form.required.length})
-          </summary>
-          <p>
-            {t("Cada pista terá pelo menos uma unidade de cada item marcado.")}
-            {options.some((p) => p.hairpin) &&
-              " " + t("O Hairpin R1 conta como um conjunto completo.")}
-          </p>
-          {options.length ? (
-            <>
-              <input
-                type="search"
-                aria-label={t("Buscar peça obrigatória")}
-                placeholder={t("Nome ou código")}
-                value={query}
-                onChange={(e) => filter(e.target.value)}
-              />
-              <div className="mandatoryList">
-                {matches.map((p) => (
-                  <label key={p.id}>
-                    <input
-                      type="checkbox"
-                      checked={form.required.includes(p.id)}
-                      onChange={(e) =>
-                        patch({
-                          ...(e.target.checked && p.id === "20603"
-                            ? { fourLanes: true, circuit: "" }
-                            : {}),
-                          ...(e.target.checked && p.bridge
-                            ? { style: "eight" as const, circuit: "" }
-                            : {}),
-                          required: e.target.checked
-                            ? [...form.required, p.id]
-                            : form.required.filter((id) => id !== p.id),
-                        })
-                      }
-                    />
-                    <span>
-                      {p.hairpin ? "Hairpin R1" : p.name}
-                      <br />#{p.id} · {availableUnits(p, stock)}{" "}
-                      {t("em estoque")}
-                    </span>
-                  </label>
-                ))}
-                {!matches.length && <p>{t("Nenhuma peça encontrada.")}</p>}
-              </div>
-              {!!form.required.length && (
-                <button
-                  onClick={() => {
-                    filter("");
-                    patch({ required: [] });
-                  }}
-                >
-                  {t("Limpar seleção")}
-                </button>
-              )}
-            </>
-          ) : (
-            <p>{t("Cadastre peças compatíveis na coleção para selecionar.")}</p>
-          )}
-        </details>
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={form.maximize}
-            onChange={() => patch({ maximize: !form.maximize, limit: true })}
-          />
-          {t("Usar o máximo de peças")}
-        </label>
-        {form.maximize && (
-          <small>
-            {t(
-              "A pista com mais peças da coleção entre as encontradas aparece primeiro. A volta ideal desempata.",
-            )}
-          </small>
-        )}
-        {["Digital 132", "Digital 124"].includes(line) && !profile && (
-          <>
-            <label className="switch">
-              <input
-                type="checkbox"
-                disabled={!!form.circuit}
-                checked={form.fourLanes}
-                onChange={() =>
-                  patch({
-                    fourLanes: !form.fourLanes,
-                    required: form.fourLanes
-                      ? form.required.filter((id) => id !== "20603")
-                      : form.required,
-                  })
-                }
-              />
-              {t("4 trilhos com retas e curvas")}
-            </label>
-            {form.fourLanes && (
-              <>
-                <small>
-                  {t(
-                    "Cada trecho usa um kit #30350 e um #30351 para as transições 2 → 4 → 2.",
-                  )}
-                </small>
-                <div className="fields">
-                  <label>
-                    {t("Trechos de 4 trilhos")}
-                    <select
-                      value={form.fourSections}
-                      onChange={(e) =>
-                        patch({ fourSections: Number(e.target.value) })
-                      }
-                    >
-                      {Array.from({ length: maxFourSections }, (_, i) => (
-                        <option key={i} value={i + 1}>
-                          {i + 1}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    {varied ? t("Máx. de pares") : t("Pares por trecho")}
-                    <input
-                      type="number"
-                      min={varied ? 2 : 1}
-                      max={123}
-                      step={1}
-                      inputMode="numeric"
-                      placeholder={t("Automático")}
-                      value={form.fourRows}
-                      onChange={(e) => patch({ fourRows: e.target.value })}
-                    />
-                  </label>
-                </div>
-                {form.fourSections > 1 && (
-                  <label className="switch">
-                    <input
-                      type="checkbox"
-                      checked={form.varyFour}
-                      onChange={() => patch({ varyFour: !form.varyFour })}
-                    />
-                    {t("Variar comprimentos e curvas")}
-                  </label>
-                )}
-                {varied && (
-                  <small>
-                    {t(
-                      "O limite de pares vale para cada trecho. Deixe em branco para variar automaticamente.",
-                    )}
-                  </small>
-                )}
-              </>
-            )}
-          </>
-        )}
-        {parts.some((p) => p.exit) && (
+        <div className="plannerGroup">
+          <b>{t("Traçado")}</b>
           <label className="switch">
             <input
               type="checkbox"
-              checked={form.digital}
-              onChange={() => patch({ digital: !form.digital })}
+              checked={!!form.circuit}
+              onChange={() =>
+                patch({
+                  circuit: form.circuit
+                    ? ""
+                    : Object.keys(series[form.group])[0],
+                  fourLanes: false,
+                  required: form.required.filter((id) => id !== "20603"),
+                })
+              }
             />
-            {t("Incluir módulos digitais adicionais")}
+            {t("Pistas famosas")}
           </label>
+          {form.circuit ? (
+            <>
+              <select
+                aria-label={t("Categoria de circuitos")}
+                value={form.group}
+                onChange={(e) => {
+                  const group = e.target.value as keyof typeof series;
+                  patch({ group, circuit: Object.keys(series[group])[0] });
+                }}
+              >
+                {Object.keys(series).map((g) => (
+                  <option key={g} value={g}>
+                    {g === "Clássicos" ? t("Clássicos") : g}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label={t("Circuito")}
+                value={form.circuit}
+                onChange={(e) => patch({ circuit: e.target.value })}
+              >
+                {Object.keys(series[form.group]).map((n) => (
+                  <option key={n} value={n}>
+                    {circuitName(n)}
+                  </option>
+                ))}
+              </select>
+              <small>
+                {t(
+                  plan?.mapped
+                    ? "Aproximação baseada no mapa do circuito. Dois trilhos, sem escala real."
+                    : "Traçados originais inspirados nos circuitos, sem escala real. Apenas dois trilhos.",
+                )}
+              </small>
+              {form.circuit === "Nürburgring Nordschleife Tourist" && (
+                <small>
+                  {t(
+                    "Largada na Döttinger Höhe. As distâncias incluem a volta completa, sem o desvio pelo estacionamento.",
+                  )}
+                </small>
+              )}
+              {plan?.mapped &&
+                (suppliedMaps.has(form.circuit) ? (
+                  <small>
+                    {form.circuit === "Autumn Ring"
+                      ? "StrategyWiki · Gran Turismo 5"
+                      : "GT ENG!NE · Gran Turismo 7"}
+                  </small>
+                ) : Object.hasOwn(openRoutes, form.circuit) ||
+                  ringNames.has(form.circuit) ? (
+                  <small>
+                    ©{" "}
+                    <a
+                      href="https://www.openstreetmap.org/copyright"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      OpenStreetMap
+                    </a>{" "}
+                    ·{" "}
+                    <a
+                      href="https://github.com/chendo/opentrackdata"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      OpenTrackData
+                    </a>{" "}
+                    ·{" "}
+                    <a href={openData} download="openTraces.json">
+                      ODbL 1.0 ↓
+                    </a>
+                  </small>
+                ) : (
+                  <details>
+                    <summary>© Tomislav Bacinger · MIT</summary>
+                    <small>{license}</small>
+                  </details>
+                ))}
+            </>
+          ) : (
+            <>
+              <div className="kinds">
+                {(Object.keys(styles) as Style[]).map((style) => (
+                  <button
+                    key={style}
+                    aria-pressed={style === form.style}
+                    onClick={() => patch({ style })}
+                  >
+                    {t(styles[style])}
+                  </button>
+                ))}
+              </div>
+              <small>
+                {
+                  {
+                    any: t("Combina circuitos planos e elevados."),
+                    flat: t("Curvas no mesmo sentido, sem ponte."),
+                    technical: t("Curvas e contracurvas, sem ponte."),
+                    eight: t("Dois laços com uma passagem elevada."),
+                  }[form.style]
+                }
+              </small>
+            </>
+          )}
+        </div>
+        <div className="plannerGroup">
+          <b>{t("Minha coleção")}</b>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={form.limit}
+              onChange={() => patch({ limit: !form.limit, maximize: false })}
+            />
+            {t("Só minha coleção")}
+          </label>
+          <small>
+            {line} · {usage.total} {t("peças cadastradas")}
+          </small>
+          <details className="mandatory">
+            <summary>
+              {t("Peças obrigatórias (")}
+              {form.required.length})
+            </summary>
+            <p>
+              {t(
+                "Cada pista terá pelo menos uma unidade de cada item marcado.",
+              )}
+              {options.some((p) => p.hairpin) &&
+                " " + t("O Hairpin R1 conta como um conjunto completo.")}
+            </p>
+            {options.length ? (
+              <>
+                <input
+                  type="search"
+                  aria-label={t("Buscar peça obrigatória")}
+                  placeholder={t("Nome ou código")}
+                  value={query}
+                  onChange={(e) => filter(e.target.value)}
+                />
+                <div className="mandatoryList">
+                  {matches.map((p) => (
+                    <label key={p.id}>
+                      <input
+                        type="checkbox"
+                        checked={form.required.includes(p.id)}
+                        onChange={(e) =>
+                          patch({
+                            ...(e.target.checked && p.id === "20603"
+                              ? { fourLanes: true, circuit: "" }
+                              : {}),
+                            ...(e.target.checked && p.bridge
+                              ? { style: "eight" as const, circuit: "" }
+                              : {}),
+                            required: e.target.checked
+                              ? [...form.required, p.id]
+                              : form.required.filter((id) => id !== p.id),
+                          })
+                        }
+                      />
+                      <span>
+                        {p.hairpin ? "Hairpin R1" : p.name}
+                        <br />#{p.id} · {availableUnits(p, stock)}{" "}
+                        {t("em estoque")}
+                      </span>
+                    </label>
+                  ))}
+                  {!matches.length && <p>{t("Nenhuma peça encontrada.")}</p>}
+                </div>
+                {!!form.required.length && (
+                  <button
+                    onClick={() => {
+                      filter("");
+                      patch({ required: [] });
+                    }}
+                  >
+                    {t("Limpar seleção")}
+                  </button>
+                )}
+              </>
+            ) : (
+              <p>
+                {t("Cadastre peças compatíveis na coleção para selecionar.")}
+              </p>
+            )}
+          </details>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={form.maximize}
+              onChange={() => patch({ maximize: !form.maximize, limit: true })}
+            />
+            {t("Usar o máximo de peças")}
+          </label>
+          {form.maximize && (
+            <small>
+              {t(
+                "A pista com mais peças da coleção entre as encontradas aparece primeiro. A volta ideal desempata.",
+              )}
+            </small>
+          )}
+        </div>
+        {(supportsFourLanes || hasDigitalModules) && (
+          <div className="plannerGroup">
+            <b>{t("Equipamento digital")}</b>
+            {supportsFourLanes && (
+              <>
+                <label className="switch">
+                  <input
+                    type="checkbox"
+                    disabled={!!form.circuit}
+                    checked={form.fourLanes}
+                    onChange={() =>
+                      patch({
+                        fourLanes: !form.fourLanes,
+                        required: form.fourLanes
+                          ? form.required.filter((id) => id !== "20603")
+                          : form.required,
+                      })
+                    }
+                  />
+                  {t("4 trilhos com retas e curvas")}
+                </label>
+                {form.fourLanes && (
+                  <>
+                    <small>
+                      {t(
+                        "Cada trecho usa um kit #30350 e um #30351 para as transições 2 → 4 → 2.",
+                      )}
+                    </small>
+                    <div className="fields">
+                      <label>
+                        {t("Trechos de 4 trilhos")}
+                        <select
+                          value={form.fourSections}
+                          onChange={(e) =>
+                            patch({ fourSections: Number(e.target.value) })
+                          }
+                        >
+                          {Array.from({ length: maxFourSections }, (_, i) => (
+                            <option key={i} value={i + 1}>
+                              {i + 1}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        {varied ? t("Máx. de pares") : t("Pares por trecho")}
+                        <input
+                          type="number"
+                          min={varied ? 2 : 1}
+                          max={123}
+                          step={1}
+                          inputMode="numeric"
+                          placeholder={t("Automático")}
+                          value={form.fourRows}
+                          onChange={(e) => patch({ fourRows: e.target.value })}
+                        />
+                      </label>
+                    </div>
+                    {form.fourSections > 1 && (
+                      <label className="switch">
+                        <input
+                          type="checkbox"
+                          checked={form.varyFour}
+                          onChange={() => patch({ varyFour: !form.varyFour })}
+                        />
+                        {t("Variar comprimentos e curvas")}
+                      </label>
+                    )}
+                    {varied && (
+                      <small>
+                        {t(
+                          "O limite de pares vale para cada trecho. Deixe em branco para variar automaticamente.",
+                        )}
+                      </small>
+                    )}
+                  </>
+                )}
+              </>
+            )}
+            {hasDigitalModules && (
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  checked={form.digital}
+                  onChange={() => patch({ digital: !form.digital })}
+                />
+                {t("Incluir módulos digitais adicionais")}
+              </label>
+            )}
+          </div>
         )}
-        <div className="fields">
-          <label>
-            {t("Volta ideal (m)")}
-            <input
-              type="number"
-              step="any"
-              min="0.01"
-              placeholder={t("Opcional")}
-              value={form.target}
-              onChange={(e) => patch({ target: e.target.value })}
-            />
-          </label>
-          <label>
-            {t("Semente")}
-            <input
-              type="text"
-              inputMode="numeric"
-              maxLength={9}
-              value={form.seed}
-              onChange={(e) => patch({ seed: e.target.value })}
-            />
-          </label>
+        <div className="plannerGroup">
+          <b>{t("Busca")}</b>
+          <div className="fields">
+            <label>
+              {t("Volta ideal (m)")}
+              <input
+                type="number"
+                step="any"
+                min="0.01"
+                placeholder={t("Opcional")}
+                value={form.target}
+                onChange={(e) => patch({ target: e.target.value })}
+              />
+            </label>
+            <label>
+              {t("Semente")}
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={9}
+                value={form.seed}
+                onChange={(e) => patch({ seed: e.target.value })}
+              />
+            </label>
+          </div>
         </div>
         <button className="shuffle" onClick={() => patch({ seed: seed() })}>
           <Dices />
@@ -623,14 +691,41 @@ export function Planner({ project, limited, bridge, apply }: Props) {
               />
               <g transform={transform(preview.start)}>
                 <Start w={w} />
+                {ringNames.has(form.circuit) && (
+                  <circle
+                    r={pad * 0.31}
+                    fill="#008465"
+                    stroke="white"
+                    strokeWidth={pad * 0.09}
+                  >
+                    <title>{t("Largada")}</title>
+                  </circle>
+                )}
               </g>
             </svg>
+            {ringNames.has(form.circuit) && (
+              <small>
+                <span style={{ color: "#008465" }} aria-hidden>
+                  ●{" "}
+                </span>
+                {t("Largada")} ·{" "}
+                {form.circuit.endsWith("Tourist")
+                  ? "Döttinger Höhe"
+                  : form.circuit.endsWith("24h")
+                    ? "GP"
+                    : "T13"}
+              </small>
+            )}
             <div className="numbers">
               <span>
                 <small>{t("Dimensões")}</small>
                 {preview.pieces.some(
                   ({ p }) => p.hairpin || p.banked || p.bridge,
-                ) && "≈ "}
+                ) && (
+                  <>
+                    <Estimate />{" "}
+                  </>
+                )}
                 {cm(preview.width)} × {cm(preview.height)}
               </span>
               <span>
@@ -638,7 +733,11 @@ export function Planner({ project, limited, bridge, apply }: Props) {
                   {t("Trilho 1")}
                   {preview.lanes[0] === 1 && " → 2"}
                 </small>
-                {preview.estimated[0] && "≈ "}
+                {preview.estimated[0] && (
+                  <>
+                    <Estimate />{" "}
+                  </>
+                )}
                 {meters(preview.one)}
               </span>
               <span>
@@ -646,7 +745,11 @@ export function Planner({ project, limited, bridge, apply }: Props) {
                   {t("Trilho 2")}
                   {preview.lanes[1] === 0 && " → 1"}
                 </small>
-                {preview.estimated[1] && "≈ "}
+                {preview.estimated[1] && (
+                  <>
+                    <Estimate />{" "}
+                  </>
+                )}
                 {meters(preview.two)}
               </span>
             </div>
@@ -787,6 +890,51 @@ export function Planner({ project, limited, bridge, apply }: Props) {
                 )}
               </small>
             )}
+            <TrackConfirmation
+              dialog={confirmation}
+              action="replace"
+              name={project.name}
+              onConfirm={() => accept("replace")}
+            />
+            <dialog
+              ref={saveDialog}
+              className="trackConfirmation"
+              aria-labelledby="saveTrackTitle"
+              onKeyDown={(event) => event.stopPropagation()}
+            >
+              <h3 id="saveTrackTitle">
+                <Save />
+                {t("Salvar como nova pista")}
+              </h3>
+              <form
+                className="saveTrackForm"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const name = nameInput.current?.value.trim();
+                  if (!name) return;
+                  saveDialog.current?.close();
+                  accept({ name });
+                }}
+              >
+                <label htmlFor="newTrackName">{t("Nome da pista")}</label>
+                <input
+                  id="newTrackName"
+                  ref={nameInput}
+                  defaultValue={defaultName}
+                  maxLength={80}
+                  required
+                  pattern=".*\S.*"
+                />
+                <div className="confirmationButtons">
+                  <button type="button" onClick={() => saveDialog.current?.close()}>
+                    {t("Cancelar")}
+                  </button>
+                  <button type="submit" className="primary">
+                    {t("Salvar")}
+                  </button>
+                </div>
+              </form>
+            </dialog>
             <div className="actions">
               <button
                 disabled={plans.length < 2}
@@ -794,9 +942,20 @@ export function Planner({ project, limited, bridge, apply }: Props) {
               >
                 {t("Outra")}
               </button>
-              <button className="primary" onClick={accept}>
-                <Check />
-                {t("Usar pista")}
+              <button
+                className="saveNewTrack"
+                onClick={() => {
+                  nameInput.current?.form?.reset();
+                  saveDialog.current?.showModal();
+                  nameInput.current?.select();
+                }}
+              >
+                <Save />
+                {t("Salvar como nova pista")}
+              </button>
+              <button className="primary" onClick={replaceTrack}>
+                <Replace />
+                {t("Substituir pista")}
               </button>
             </div>
           </>

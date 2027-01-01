@@ -1,4 +1,4 @@
-import { inventory, unpackDigitalDuo, addDigitalDuo } from "./boxes";
+import { inventory } from "./boxes";
 import { expect, it } from "vitest";
 import {
   family,
@@ -6,6 +6,7 @@ import {
   lines,
   withMeasuredBridge,
   bottleneckSet,
+  availableUnits,
 } from "./catalog";
 import { layout, counts } from "./engine";
 import { empty, schema } from "./data";
@@ -42,7 +43,11 @@ it("assigns usage groups by family", () => {
         .filter((a) => usageGroup(a) === groups[3])
         .map((a) => a.id)
         .sort(),
-    ).toEqual([]);
+    ).toEqual(
+      l === "Evolution"
+        ? ["controller-10101", "section-10101", "strap-10101", "tower-10101"]
+        : ["10102"],
+    );
     expect(
       parts
         .filter((a) => usageGroup(a) === "Medida necessária")
@@ -51,7 +56,7 @@ it("assigns usage groups by family", () => {
     ).toEqual(l === "Evolution" ? ["10102", "end-10118"] : []);
     expect(
       parts.filter((a) => usageGroup(a) === "Conjuntos").map((a) => a.id),
-    ).toEqual(l === "Evolution" ? [] : ["10102"]);
+    ).toEqual([]);
     expect(parts.every((a) => groups.includes(usageGroup(a)))).toBe(true);
   }
 });
@@ -78,6 +83,12 @@ it("extends the legacy control with its adjacent counter", () => {
     expect(layout(line, p.steps).closed).toBe(true);
     expect(counts(p.steps)).toMatchObject({ "30344": 1, "30342": 1 });
   }
+});
+it("displays only complete six-piece bottleneck shoulder sets", () => {
+  const part = family("Digital 132").parts.find((a) => a.id === "20603")!;
+  expect(availableUnits(part, bottleneckSet)).toBe(1);
+  for (const id of Object.keys(bottleneckSet))
+    expect(availableUnits(part, { ...bottleneckSet, [id]: 1 })).toBe(0);
 });
 it("counts paired transition borders and preserves the pit length", () => {
   expect(counts([{ ...step("30350"), attachments: ["20603"] }])).toMatchObject(
@@ -184,7 +195,8 @@ it.each(["Digital 132", "Digital 124"])(
     expect(plans.length).toBeGreaterThan(0);
     for (const p of plans)
       expect(layout(line, p.steps, p.angle).closed).toBe(true);
-    for (const id of ["borda-10109", "ajuste-30021"]) {
+    {
+      const id = "30359";
       const plans = solve({ line, stock: { [id]: 1 }, required: [id] });
       expect(
         plans[0].steps.find((s) => s.id === "30360")?.attachments,
@@ -201,32 +213,6 @@ it("keeps alternative transformer choices separate", () => {
   expect(schema.safeParse(input).success).toBe(true);
   project.steps[0].attachments.push("26716");
   expect(schema.safeParse(input).success).toBe(false);
-});
-
-it("unpacks only confirmed loose Duo records and preserves custom sets", () => {
-  const p = {
-    ...empty(line, "Duo"),
-    stock: { "10102": 2 },
-    customBoxes: [
-      { name: "WIRELESS+ Digital Duo #10102", q: 1, items: { "20509": 1 } },
-    ],
-  };
-  const next = { ...p, ...unpackDigitalDuo(p) };
-  expect(inventory(next)).toMatchObject({
-    "10102": 1,
-    "10111": 2,
-    "10113": 1,
-    "30360": 1,
-    "20509": 1,
-  });
-  const last = { ...next, ...unpackDigitalDuo(next) };
-  expect(last.customBoxes).toHaveLength(2);
-  expect(inventory(last)["10112"]).toBe(2);
-  expect(unpackDigitalDuo(last)).toBeUndefined();
-  expect(p.stock["10102"]).toBe(2);
-  expect(
-    schema.safeParse({ version: 1, active: 0, projects: [last] }).success,
-  ).toBe(true);
 });
 
 it.each(["10102", "end-10118"] as const)(
@@ -267,22 +253,21 @@ it.each(["10102", "end-10118"] as const)(
   },
 );
 it.each(["Digital 132", "Digital 124"])(
-  "adds the Duo directly to %s without consuming loose units",
+  "restores the legacy Duo on to %s without consuming loose units",
   (line) => {
     const p = { ...empty(line, "Pack"), stock: { "10102": 1 } };
-    const saved = { ...p, ...addDigitalDuo(p) };
+    const saved = { ...p, boxes: { 10102: 1 } };
     expect(inventory(saved)).toMatchObject({
       "10102": 1,
       "10111": 2,
       "10113": 1,
       "30360": 1,
     });
-    expect(addDigitalDuo(empty("Evolution", "Test"))).toBeUndefined();
     expect(
       solve({
         line,
         stock: inventory(saved),
-        required: ["10112", "10113", "borda-10109"],
+        required: ["10112", "10113", "30359"],
       }).length,
     ).toBeGreaterThan(0);
   },

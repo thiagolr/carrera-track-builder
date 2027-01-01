@@ -1,6 +1,7 @@
+import { EmptyCollection, matchesCollection } from "./CollectionSearch";
 import { t } from "./i18n";
 import { useState } from "react";
-import { Car, Plus, Search } from "lucide-react";
+import { Car, Plus } from "lucide-react";
 import models from "./cars.json";
 import { boxedCars } from "./boxes";
 import type { Project } from "./data";
@@ -8,7 +9,9 @@ import type { Project } from "./data";
 type Model = (typeof models)[number];
 export function modelFor(line: string, code?: string) {
   return models.find(
-    (m) => m.line === line && (m.code === code || m.code.slice(3) === code),
+    (m) =>
+      (!line || m.line === line) &&
+      (m.code === code || m.code.slice(3) === code),
   );
 }
 export function CarPhoto({ model }: { model: Model }) {
@@ -43,24 +46,21 @@ export function CarPhoto({ model }: { model: Model }) {
   );
 }
 export function CarCatalog({
+  search,
   p,
   edit,
   quantity,
 }: {
+  search: string;
   p: Project;
   edit: (patch: Partial<Project>) => void;
   quantity: (n: number, update: (q: number) => void) => React.ReactNode;
 }) {
-  const [search, setSearch] = useState("");
   const cars = p.cars ?? [];
   const included = boxedCars(p);
   const available = models.filter((m) => m.line === p.line);
   const filtered = available.filter((m) =>
-    search
-      .trim()
-      .toLowerCase()
-      .split(/\s+/)
-      .every((word) => (m.name + " " + m.code).toLowerCase().includes(word)),
+    matchesCollection(search, m.name, m.code),
   );
   if (!available.length)
     return (
@@ -74,29 +74,20 @@ export function CarCatalog({
       <h3>
         {t("Catálogo")} {p.line} · {filtered.length}
       </h3>
-      <label className="search">
-        <Search />
-        <input
-          type="search"
-          placeholder={t("Buscar carro por nome ou código")}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </label>
       <p>
         {t(
           "Fotos externas disponíveis com internet. Clique na foto para consultar o modelo.",
         )}
       </p>
-      {!filtered.length && (
-        <p>{t("Nenhum carro encontrado. Tente outro nome ou código.")}</p>
-      )}
+      {!filtered.length && <EmptyCollection filtered />}
       <div className="carGrid">
         {filtered.map((model) => {
           const { name, code } = model;
           const fromBoxes = included.get(code) ?? 0;
           const owned = cars.find(
-            (c) => c.code === code || c.code === code.slice(3),
+            (c) =>
+              c.line === p.line &&
+              (c.code === code || c.code === code.slice(3)),
           );
           return (
             <div className="carCard" key={code}>

@@ -1,7 +1,12 @@
 import { chromium } from "playwright";
-import { preview } from "vite";
+import { createServer, preview } from "vite";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+// Keep a known straight span available for the manual lane-change test.
+const fixtures = await createServer({ server: { middlewareMode: true, hmr: false } });
+const { digitalDemo } = await fixtures.ssrLoadModule("/src/data.ts");
+const { stock, extras, ...digitalTrack } = digitalDemo();
+await fixtures.close();
 const server = await preview({ preview: { host: "127.0.0.1" } });
 try {
   const browser = await chromium.launch({
@@ -10,6 +15,12 @@ try {
   try {
     for (const width of [1280, 390]) {
       const page = await browser.newPage({ viewport: { width, height: 840 } });
+      async function replaceTrack() {
+        await page.getByText("Substituir pista", { exact: true }).click();
+        const dialog = page.getByRole("dialog");
+        if (await dialog.isVisible())
+          await dialog.getByText("Substituir", { exact: true }).click();
+      }
       page.setDefaultTimeout(3500);
       await page.route(/^https:\/\//, (route) =>
         route.fulfill({
@@ -36,11 +47,27 @@ try {
       await page.locator(".collection").click();
       const openCars = () =>
         page.locator(".collectionNav nav button").nth(1).click();
-      await openCars();
-      await page.locator(".carActions button").click();
-      await page
-        .getByPlaceholder("Buscar carro por nome ou código")
-        .fill("30793");
+      for (const tab of await page.locator(".collectionNav nav button").all()) {
+        await tab.click();
+        await page.getByText("Ainda não há itens nesta aba.").waitFor();
+        await page
+          .getByPlaceholder("Buscar por nome ou código")
+          .fill("unknown-xyz");
+        await page
+          .getByText("Nenhum resultado. Tente outro nome ou código.")
+          .waitFor();
+      }
+      for (const add of await page.locator(".stockActions button").all()) {
+        await add.click();
+        const field = await page
+          .locator(".collectionSearch .search")
+          .boundingBox();
+        const line = await page.locator(".catalogLine").boundingBox();
+        assert.equal(line.height, field.height);
+        assert.ok(line.x >= field.x + field.width);
+      }
+      await page.locator(".addCars").click();
+      await page.getByPlaceholder("Buscar por nome ou código").fill("30793");
       await page.locator(".carCard button").click();
       await page.waitForFunction(
         () => document.querySelector(".carCard img")?.naturalWidth > 0,
@@ -48,13 +75,14 @@ try {
       await openCars();
       await page.locator(".stockItem .carPhoto").waitFor();
       await page.locator(".garage [aria-label^='Excluir']").click();
-      await page.locator(".carActions button").click();
+      await page.locator(".addCars").click();
       await page.locator(".garage summary").click();
       await page.getByLabel("Modelo do carro").fill("GT teste");
       await page.getByLabel("Código do carro").fill("0012");
       await page.getByLabel("Quantidade de carros").fill("2");
       await page.getByText("Adicionar carro").click();
       await openCars();
+      await page.getByPlaceholder("Buscar por nome ou código").fill("GT #0012");
       await page.getByText("#0012").waitFor();
       await page.reload();
       await page.locator(".collection").click();
@@ -79,9 +107,10 @@ try {
       await page.keyboard.press("Escape");
       await page.reload();
       assert.equal(await page.locator(".collection b").textContent(), "1");
-      await page.locator("header .primary").click();
-      await page.getByText("Usar pista").click();
+      await page.locator(".toolStrip > .generateTrack").click();
+      await replaceTrack();
       await page.locator('[title="Limpar pista"]').click();
+      await page.getByRole("dialog").getByText("Limpar", { exact: true }).click();
       const redo = page.locator('[title="Refazer"]');
       for (const shortcut of ["Control+y", "Control+Shift+z"]) {
         await page.keyboard.press("Control+z");
@@ -96,7 +125,7 @@ try {
       if (width < 760) await page.getByText("Abrir biblioteca").click();
       await page.locator(".card").first().click();
       assert.equal(await page.locator(".badge").innerText(), "Pista aberta");
-      await page.locator('[title="Configurações"]').click();
+      await page.locator(".myTracks").click();
       assert.deepEqual(
         await page.locator("[name=line] option").allTextContents(),
         ["Digital 132", "Digital 124", "Evolution"],
@@ -119,7 +148,7 @@ try {
             .waitFor();
         }
         await page.keyboard.press("Escape");
-        await page.locator('[title="Configurações"]').click();
+        await page.locator(".myTracks").click();
       }
       await page.locator("[name=line]").selectOption("Evolution");
       await page.getByText("Criar", { exact: true }).click();
@@ -137,16 +166,21 @@ try {
         0,
       );
       await page.keyboard.press("Escape");
-      await page.locator("header .primary").click();
-      await page.getByText("Usar pista").click();
+      await page.locator(".toolStrip > .generateTrack").click();
+      await replaceTrack();
       assert.equal(
         await page.locator(".badge").innerText(),
         "Circuito fechado",
       );
-      await page.locator('[title="Configurações"]').click();
-      await page.locator("article button.row").first().click();
-      if (width < 760) await page.locator('[title="Biblioteca"]').click();
-      await page.getByRole("button", { name: "Abrir exemplo digital" }).click();
+      await page.locator(".line").click();
+      await page.locator(".pickerResults button").first().click();
+      await page.evaluate((track) => {
+        const key = "trackbuilder.v2";
+        const data = JSON.parse(localStorage.getItem(key));
+        data.active = data.projects.push(track) - 1;
+        localStorage.setItem(key, JSON.stringify(data));
+      }, digitalTrack);
+      await page.reload();
       await page.locator(".routes").waitFor();
       assert.equal(
         await page.locator(".badge").innerText(),
@@ -155,12 +189,14 @@ try {
       if (width > 760) await page.getByText("Trocas", { exact: true }).click();
       await page.screenshot({ path: ".verification/digital" + width + ".png" });
       await page.locator(".routes").click();
-      await page.locator("article button.row").first().click();
+      const route = page.locator("article button.row").first();
+      const wasDirect = (await route.innerText()).includes("Direta");
+      await route.click();
       await page.reload();
       await page.locator(".routes").click();
       assert.match(
         await page.locator("article button.row").first().innerText(),
-        /Direta/,
+        wasDirect ? /Desvio ativo/ : /Direta/,
       );
       await page.keyboard.press("Escape");
       if (width < 760) await page.locator('[title="Biblioteca"]').click();
@@ -174,9 +210,9 @@ try {
         await page.locator(".badge").innerText(),
         "Circuito fechado",
       );
-      await page.locator("header .primary").click();
+      await page.locator(".toolStrip > .generateTrack").click();
       await page.getByText("Incluir módulos digitais").click();
-      await page.getByText("Usar pista").click();
+      await replaceTrack();
       assert.equal(await page.locator(".routes").count(), 1);
       assert.equal(
         await page.locator(".badge").innerText(),
@@ -185,45 +221,47 @@ try {
       await page.locator(".collection").click();
       assert.equal(await page.locator(".packPane").count(), 0);
       await page.locator(".addSets").click();
-      await page
-        .getByPlaceholder("Buscar set por nome ou código")
-        .fill("20030367");
+      await page.getByPlaceholder("Buscar por nome ou código").fill("20030367");
       await page.locator(".boxCard .qty button").last().click();
       assert.equal(await page.locator("article").count(), 0);
       assert.equal(await page.locator(".stockRows").count(), 0);
       await page.locator(".collectionNav nav button").nth(2).click();
       assert.equal(await page.locator(".boxCard").count(), 1);
-      assert.equal(await page.locator(".packPane .search").count(), 0);
+      await page.getByPlaceholder("Buscar por nome ou código").fill("#30367");
+      assert.equal(await page.locator(".boxCard").count(), 1);
       assert.ok(
         await page
           .locator(".packPane")
           .evaluate((el) => el.scrollWidth <= el.clientWidth),
       );
       await page.reload();
-      assert.equal(await page.locator(".collection b").textContent(), "7");
+      assert.equal(await page.locator(".collection b").textContent(), "8");
       await page.locator(".collection").click();
       assert.equal(await page.locator(".packPane").count(), 0);
       await page.locator(".addSets").click();
-      await page.getByText("+ Cadastrar caixa personalizada").click();
-      await page.getByPlaceholder("Nome ou código da caixa").fill("Teste");
-      await page.locator(".packPane .qty button").nth(1).click();
-
-      await page.getByText("Adicionar caixa", { exact: true }).click();
-      assert.equal(await page.locator(".collection b").textContent(), "8");
+      assert.equal(
+        await page.getByText("+ Cadastrar caixa personalizada").count(),
+        0,
+      );
+      await page.locator(".addParts").click();
+      await page.locator(".stockRows .qty button").nth(1).click();
+      assert.equal(await page.locator(".collection b").textContent(), "9");
       await page.keyboard.press("Escape");
-      await page.locator(".collection").click();
+      await page.locator('[title="Configurações"]').click();
       const saved = () =>
         page.evaluate(() =>
-          JSON.parse(localStorage.getItem("trackbuilder.v1")),
+          JSON.parse(localStorage.getItem("trackbuilder.v2")),
         );
       const before = await saved();
       assert.ok(before.projects.length > 1);
       const [download] = await Promise.all([
         page.waitForEvent("download"),
-        page.getByText("Exportar biblioteca e pistas (JSON)").click(),
+        page.getByText("Exportar backup").click(),
       ]);
       const file = await download.path();
       assert.deepEqual(JSON.parse(await readFile(file, "utf8")), before);
+      await page.keyboard.press("Escape");
+      await page.locator(".collection").click();
       await page.locator(".stockActions button").first().click();
       assert.deepEqual(
         (await page.locator(".stockRows h4").allTextContents()).slice(0, 2),
@@ -236,14 +274,14 @@ try {
       assert.notDeepEqual(await saved(), before);
       await page.keyboard.press("Escape");
       await page.locator('[title="Configurações"]').click();
-      page.once("dialog", (dialog) => dialog.accept());
       await page.locator('input[type="file"]').setInputFiles(file);
+      await page.getByRole("dialog").getByText("Importar", { exact: true }).click();
       await page.waitForSelector("article", { state: "hidden" });
       assert.deepEqual(await saved(), before);
       await page.locator(".collection").click();
       assert.equal(await page.locator(".packPane").count(), 0);
       await page.locator(".addSets").click();
-      const setSearch = page.getByPlaceholder("Buscar set por nome ou código");
+      const setSearch = page.getByPlaceholder("Buscar por nome ou código");
       for (const code of [
         "30021",
         "30052",
@@ -281,7 +319,7 @@ try {
       await page.getByText("Só minhas caixas").click();
       assert.equal(await page.locator(".boxCard").count(), 1);
       await page.reload();
-      assert.equal(await page.locator(".collection b").textContent(), "37");
+      assert.equal(await page.locator(".collection b").textContent(), "38");
       await page.locator(".collection").click();
       await openCars();
       assert.equal(await page.locator("article").count(), 0);

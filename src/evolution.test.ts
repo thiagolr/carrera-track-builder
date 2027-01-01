@@ -15,8 +15,8 @@ it("keeps Evolution track, shoulders and inventory separate from digital equipme
     expect(ids.has(p.mount!)).toBe(true);
   for (const id of ["20574", "20575", "20576", "20579", "20587"])
     expect(parts.find((p) => p.id === id)?.group).not.toBe("Inventário");
-  expect(parts).toHaveLength(66);
-  expect(boxes.filter((b) => b.lines.includes(line))).toHaveLength(49);
+  expect(parts).toHaveLength(70);
+  expect(boxes.filter((b) => b.lines.includes(line))).toHaveLength(50);
 });
 it.each(["20515", "20518"])(
   "replaces a standard straight with #%s without changing either slot",
@@ -68,4 +68,20 @@ it("expands analog packs and restores loose stock independently", () => {
     20599: 2,
   });
   expect(inventory({ ...saved, boxes: {} })).toEqual(project.stock);
+});
+
+it("keeps the four-lane extension separate from the WIRELESS set", () => {
+  expect(boxes.some((b) => b.id === "10102")).toBe(false);
+  const p = {
+    ...empty(line, "Wireless"),
+    stock: { 10102: 1 },
+    boxes: { 10101: 2 },
+  };
+  expect(inventory(p)).toEqual({
+    10102: 1,
+    "controller-10101": 4,
+    "tower-10101": 2,
+    "section-10101": 2,
+    "strap-10101": 4,
+  });
 });

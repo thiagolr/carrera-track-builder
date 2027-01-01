@@ -14,8 +14,10 @@ it.each(["Digital 132", "Digital 124"])(
     expect(ids.has("20768")).toBe(line === "Digital 124");
     expect(ids.has("20518")).toBe(false);
     expect(ids.has("30371")).toBe(true);
+    expect(ids.has("85245")).toBe(true);
+    expect(ids.has("trava-10109")).toBe(false);
     expect(boxes.filter((b) => b.lines.includes(line))).toHaveLength(
-      line === "Digital 132" ? 219 : 91,
+      line === "Digital 132" ? 220 : 91,
     );
     const pit = { id: "30356", dir: 1 as const, divert: true };
     const project = {

@@ -1,4 +1,4 @@
-import { boxes } from "./boxes";
+import { savedBoxes as boxes } from "./boxes";
 import { validBoard } from "./free";
 import { z } from "zod";
 import {
@@ -11,6 +11,20 @@ import {
 import { assemblyPart, circuit } from "./engine";
 const label = z.string().trim().min(1).max(80);
 const qty = z.number().int().min(0).max(9999);
+// Older backups keyed some shared parts by the package they came in.
+function canonicalPart(id: string) {
+  if (id === "trava-10109") return "85245";
+  return id === "borda-10109" || id === "ajuste-30021" ? "30359" : id;
+}
+function mergeLegacyParts(items: Record<string, number>) {
+  for (const id of Object.keys(items)) {
+    const key = canonicalPart(id);
+    if (key === id) continue;
+    items[key] = (items[key] ?? 0) + items[id];
+    delete items[id];
+  }
+  return items;
+}
 const dimension = z.number().min(1).max(10000);
 export const measured = z
   .object({
@@ -29,7 +43,7 @@ export const measured = z
       180 % a.angle === 0 &&
       a.straight !== a.curve,
   );
-const project = z
+export const project = z
   .object({
     legacy: z.boolean().optional(),
     wirelessMM: z
@@ -66,6 +80,13 @@ const project = z
         z.enum(["85204", "85209", "85245", "trava-10109"]),
         z.number().int().min(0).max(99),
       )
+      .transform(mergeLegacyParts)
+      .pipe(
+        z.partialRecord(
+          z.enum(["85204", "85209", "85245"]),
+          z.number().int().min(0).max(99),
+        ),
+      )
       .optional(),
     equipmentUpdated: z.boolean().optional(),
     profile: measured.optional(),
@@ -75,7 +96,11 @@ const project = z
         z.object({
           name: label,
           q: qty,
-          items: z.record(z.string(), qty.min(1)),
+          line: label.refine((l) => lines.includes(l)).optional(),
+          items: z
+            .record(z.string(), qty.min(1))
+            .transform(mergeLegacyParts)
+            .pipe(z.record(z.string(), qty.min(1))),
         }),
       )
       .optional(),
@@ -92,13 +117,17 @@ const project = z
       .optional(),
     line: label,
     name: label,
-    stock: z.record(z.string().regex(/^[a-z0-9-]+$/), qty),
+    stock: z
+      .record(z.string().regex(/^[a-z0-9-]+$/), qty)
+      .transform(mergeLegacyParts)
+      .pipe(z.record(z.string(), qty)),
     extras: z.array(z.object({ name: label, id: label, q: qty })),
     cars: z
       .array(
         z.object({
           name: z.string().trim().min(1).max(120),
           code: label.optional(),
+          line: label.refine((l) => lines.includes(l)).optional(),
           q: qty,
         }),
       )
@@ -128,7 +157,10 @@ const project = z
           guardrail: z.enum(["left", "right", "both"]).optional(),
           elevated: z.boolean().optional(),
           divert: z.boolean().optional(),
-          attachments: z.array(z.string()).max(16).optional(),
+          attachments: z
+            .array(z.string().transform(canonicalPart))
+            .max(16)
+            .optional(),
           dir: z.union([z.literal(-1), z.literal(1)]),
         }),
       )

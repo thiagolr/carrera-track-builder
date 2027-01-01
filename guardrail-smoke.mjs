@@ -7,7 +7,7 @@ try {
     page.setDefaultTimeout(3000);
     await page.goto(new URL("./dist/CarreraTrackBuilder.html",import.meta.url).href);
     await page.locator('[data-index="1"]').click();
-    const select = page.locator('.selected select');
+    const select = page.getByLabel("Guard rail", {exact:true});
     for (const [value,count] of [["left",1],["right",1],["",0],["both",2]]) {
       await select.selectOption(value);
       assert.equal(await page.locator("[data-guardrail]").count(),count);
@@ -25,10 +25,15 @@ try {
     assert.match(await report.innerText(), /0.69 m/);
     assert.equal(await report.locator("tbody tr").nth(1).locator("td").last().innerText(),"6");
     await report.screenshot({path:".verification/report"+width+".png"});
+    await page.keyboard.press("Escape");
+    await page.locator(".myTracks").click();
+    await page.locator(".cardMissing summary").click();
+    const caps = page.locator(".cardMissing li").filter({hasText:"Guardrail End Piece"});
+    assert.equal(await caps.locator("strong").innerText(),"× 4");
     await page.evaluate(() => {
-      const key = "trackbuilder.v1";
+      const key = "trackbuilder.v2";
       const data = JSON.parse(localStorage.getItem(key));
-      data.projects[data.active].boxes = {"85509":1,"85219":1};
+      data.collection.boxes = {"85509":1,"85219":1};
       localStorage.setItem(key, JSON.stringify(data));
     });
     await page.reload();
