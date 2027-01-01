@@ -60,6 +60,15 @@ export function PartImage({
 }) {
   return !a ? (
     <Box />
+  ) : a.id === "30341" ? (
+    <svg viewBox="-45 -130 435 260" height="65" aria-hidden="true">
+      <g transform="rotate(-10 172.5 0)">
+        <rect y="-49.5" width="345" height="99" fill="#292b30" />
+        <path d="M0 -43H345M0 43H345" stroke="#51545a" strokeWidth="3" />
+        <path d="M0 -9H345M0 9H345" stroke="#ccd0d3" strokeWidth="6" />
+        <path d="M0 0H345" stroke="#090a0b" strokeWidth="8" />
+      </g>
+    </svg>
   ) : ["30359", "20603", "exit-20603"].includes(a.id) ? (
     <ShoulderImage id={a.id} />
   ) : a.l || a.r ? (

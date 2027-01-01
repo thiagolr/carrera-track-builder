@@ -1,3 +1,4 @@
+import { laneDividers } from "./dividers";
 import { measurement } from "./Estimate";
 import { useState, memo, useMemo, useRef } from "react";
 import { TrackConfirmation } from "./TrackConfirmation";
@@ -82,6 +83,7 @@ export const Preview = memo(function Preview({
 }) {
   const { w, gap } = family(project.line, project.profile);
   const { left, top, width, height, pieces } = track;
+  const dividers = laneDividers(track);
   return (
     <svg
       aria-hidden="true"
@@ -89,7 +91,7 @@ export const Preview = memo(function Preview({
     >
       {pieces.map(({ at, p, dir }, i) => (
         <g key={i} transform={transform(at)}>
-          <Rail p={p} w={w} gap={gap} dir={dir} />
+          <Rail divider={dividers[i]} p={p} w={w} gap={gap} dir={dir} />
         </g>
       ))}
     </svg>

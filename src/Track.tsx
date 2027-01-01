@@ -1,3 +1,4 @@
+import { centerLength, dividerPeriod, type Divider } from "./dividers";
 import { Device, isDevice } from "./Device";
 import { stripeLength, type Stripes, type ShoulderEnd } from "./shoulders";
 import { railOffset } from "./guardrails";
@@ -31,6 +32,7 @@ export function Rail({
   guardrail,
   fittings = [],
   extensions = [],
+  divider,
   stripes,
   selectedShoulder,
   shoulderEnds = [],
@@ -50,11 +52,22 @@ export function Rail({
   guardrail?: import("./engine").Step["guardrail"];
   fittings?: import("./guardrails").RailFitting[];
   extensions?: import("./guardrails").RailExtension[];
+  divider?: Divider;
   stripes?: Stripes;
   selectedShoulder?: string;
   shoulderEnds?: ShoulderEnd[];
   shoulderOnly?: Part;
 }) {
+  const period = divider?.period ?? dividerPeriod;
+  const dashLength = (period * 31) / dividerPeriod;
+  const centerLine = {
+    fill: "none",
+    stroke: "#efeee8",
+    strokeWidth: (3 * w) / 198,
+    pathLength: (divider?.length ?? centerLength(p)) || undefined,
+    strokeDasharray: dashLength + " " + (period - dashLength),
+    strokeDashoffset: (divider?.offset ?? 0) % period,
+  };
   if (p.exit === "four") {
     const edge = error
       ? "#ef4444"
@@ -135,6 +148,10 @@ export function Rail({
               />
             );
           })}
+          <polyline
+            {...centerLine}
+            points={ts.map((t) => coords(point(origin, p, dir, t))).join(" ")}
+          />
           {[0, 1].map((lane) => (
             <g key={lane}>
               <polyline
@@ -175,6 +192,7 @@ export function Rail({
             strokeWidth={3}
           />
         ))}
+        <path {...centerLine} d={"M0 0h" + l} />
         {[0, 1].map((lane) => (
           <g key={lane}>
             <path
@@ -390,7 +408,7 @@ export function Rail({
       )}
       {p.banked && stroke(-dir * 84, "#e39a38", 12, "13 8")}
       {addons.filter((a) => a.edge).map((a) => shoulder(edgeSide(a, dir), a))}
-      {!taper && stroke(0, "#efeee8", 3, 31 * k + " " + 26 * k)}
+      {!taper && <path {...centerLine} d={path(0)} />}
       {!p.fixed &&
         [-1, 1].map((i) => (
           <g key={i}>

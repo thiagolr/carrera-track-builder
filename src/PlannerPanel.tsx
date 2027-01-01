@@ -1,3 +1,4 @@
+import { laneDividers } from "./dividers";
 import { Estimate } from "./Estimate";
 import { TrackConfirmation } from "./TrackConfirmation";
 import { equipment } from "./equipment";
@@ -198,6 +199,7 @@ export function Planner({ project, limited, defaultName, apply }: Props) {
   const plan = plans[index];
   const expansions = plan?.steps.filter((s) => s.fourBends?.length) ?? [];
   const drawing = plan && layout(line, plan.steps, plan.angle, profile);
+  const dividers = drawing ? laneDividers(drawing) : [];
   const preview = drawing && {
     ...drawing,
     ...siteBounds(drawing, project.scene),
@@ -671,6 +673,7 @@ export function Planner({ project, limited, defaultName, apply }: Props) {
                   <g key={i} transform={transform(at)}>
                     <Rail
                       {...{ p, dir, w, gap }}
+                      divider={dividers[i]}
                       stripes={stripes[i]}
                       shoulderEnds={ends[i]}
                       guardrail={plan.steps[i].guardrail}
@@ -926,7 +929,10 @@ export function Planner({ project, limited, defaultName, apply }: Props) {
                   pattern=".*\S.*"
                 />
                 <div className="confirmationButtons">
-                  <button type="button" onClick={() => saveDialog.current?.close()}>
+                  <button
+                    type="button"
+                    onClick={() => saveDialog.current?.close()}
+                  >
                     {t("Cancelar")}
                   </button>
                   <button type="submit" className="primary">

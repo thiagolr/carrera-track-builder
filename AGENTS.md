@@ -101,6 +101,8 @@ Build a bilingual web app for planning Carrera slot car circuits. Users can reco
 
 ## Library
 
+- Keep the Pit Stop Adapter replacement #30361 in My Collection and out of the editor library.
+
 - Show each complete Hairpin R1 (17 pieces) and Bottleneck Shoulder #20603 (6 pieces) as one item in the editor library. Show the composition beside the code. Count the #10109 and #30021 spacers as #30359. Keep physical component accounting elsewhere.
 
 - Temporarily hide Installation in Settings, the toolbar and library shortcuts. Preserve saved installation data. Hide Auto and inventory-only items and unavailable installation shortcuts from the editor library, including remaining stock. Keep them in My Collection.

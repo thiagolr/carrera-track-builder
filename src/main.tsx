@@ -1,3 +1,4 @@
+import { laneDividers } from "./dividers";
 import { Estimate, measurement } from "./Estimate";
 import { ConfirmationDialog, TrackConfirmation } from "./TrackConfirmation";
 import {
@@ -39,11 +40,7 @@ import { Unlink, RotateCcw, Link2, Move, MousePointer2 } from "lucide-react";
 import { Boxes as BoxPanel } from "./BoxPanel";
 import { Car } from "lucide-react";
 import { CarCatalog, CarPhoto, modelFor } from "./CarCatalog";
-import {
-  inventory,
-  boxedCars,
-  collectionUsage,
-} from "./boxes";
+import { inventory, boxedCars, collectionUsage } from "./boxes";
 import { CollectionUsage, usagePercent } from "./CollectionUsage";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -302,6 +299,7 @@ function App() {
       stock,
       free ? assembly.current.free : undefined,
     );
+  const dividers = laneDividers(track);
   const conflicts = sceneConflicts(track, p.scene);
   const usage = collectionUsage(stock, used, p.extras);
   function exceedsRails(candidate: Step[], nodes?: Project["free"]) {
@@ -408,6 +406,7 @@ function App() {
     (name + " 200" + id).toLowerCase().includes(search.trim().toLowerCase());
   const editorParts = parts.filter(
     (a) =>
+      a.id !== "30361" &&
       ![useGroups[2], useGroups[3]].includes(usageGroup(a)) &&
       (installationEnabled || !installationTab(a)),
   );
@@ -1830,6 +1829,7 @@ function App() {
                         selectedShoulder={
                           shoulder?.index === i ? shoulder.id : undefined
                         }
+                        divider={dividers[i]}
                         stripes={stripes[i]}
                         shoulderEnds={ends[i]}
                         elevated={steps[i].elevated}
